@@ -28,12 +28,12 @@ class CredMal {
 
   ///Client Id
   static String get clientId {
-    return '${environment['MAL_CLIENT_ID']}';
+    return environment['MAL_CLIENT_ID'] as String? ?? '';
   }
 
   ///Client Secret
   static String get clientSecret {
-    return '${environment['MAL_CLIENT_SECRET']}';
+    return environment['MAL_CLIENT_SECRET'] as String? ?? '';
   }
 
   /// Mobile OAuth callback: custom URL scheme, registered on MainActivity
@@ -104,7 +104,7 @@ class CredMal {
   static const String externalApiUrl = "https://api.tenrai.org/v1/";
 
   static String get errorReportingUrl {
-    return '${environment['ERROR_REPORT_URL']}';
+    return environment['ERROR_REPORT_URL'] as String? ?? '';
   }
 
   static String get defaultConfig {
@@ -120,11 +120,11 @@ class CredMal {
   }
 
   static String get supabaseUrl {
-    return '${environment['SUPABASE_URL']}';
+    return environment['SUPABASE_URL'] as String? ?? '';
   }
 
   static String get supabaseKey {
-    return '${environment['SUPABASE_KEY']}';
+    return environment['SUPABASE_KEY'] as String? ?? '';
   }
 
   static String get apiURL {
@@ -132,6 +132,6 @@ class CredMal {
   }
 
   static String get apiSecret {
-    return '${environment['API_SECRET']}';
+    return environment['API_SECRET'] as String? ?? '';
   }
 }

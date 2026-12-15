@@ -85,11 +85,12 @@ Looking for the phone app? It is in the
 | local profile | `lib/util/local_profile_service.dart` |
 | episode notifications | `lib/notifservice.dart`, `lib/util/episode_alert_planner.dart` |
 | windows shell | `windows/` |
-| local API | `dal-api/` (in-process by default; `dal-rust-api/` is the optional deployment) |
+| local API | `dal-api/` (runs in-process) |
 
 Data sources: MyAnimeList API v2, Tenrai (`api.tenrai.org`) and LiveChart
-(airing schedule). MAL credentials belong in the gitignored
-`assets/local/env.local` — never commit secrets.
+(airing schedule). MAL credentials belong in the gitignored `env.local`
+(repo root, next to `hiemal.exe`, or `%APPDATA%\hiemal\`) — never commit
+secrets.
 
 ## contributing
 

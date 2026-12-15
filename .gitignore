@@ -55,6 +55,7 @@ assets/n8TN5qDG22PAuP50Il
 assets/local/env.local
 .env*
 *.env
+/env.local
 *.apk
 trailer/*.mp4
 

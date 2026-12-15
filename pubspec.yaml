@@ -124,10 +124,6 @@ flutter:
     - assets/images/youtube.png
     - assets/images/error_image.png
     - assets/animations/
-    - assets/n8TN5qDG22PAuP50Il
-    # Directory asset (not the file): a listed file must exist at build
-    # time, so the optional gitignored override lives in here.
-    - assets/local/
     # - images/a_dot_ham.jpeg
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware.

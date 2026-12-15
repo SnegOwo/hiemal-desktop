@@ -28,7 +28,7 @@ rankings · lists · forums.
 
 ## Rebuild
 
-Captures live in `%TEMP%\opencode` as 1600x900 window screenshots. Then:
+Captures are 1600x900 window screenshots. Then:
 
     python store-assets/build.py
 

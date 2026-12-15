@@ -16,6 +16,7 @@ import 'package:hiemal/widgets/hiemal/app_frost_overlay.dart';
 import 'package:hiemal/update/update_check.dart';
 import 'package:hiemal/widgets/hiemal/star_prompt.dart';
 import 'package:hiemal/widgets/hiemal/frost_horse_background.dart';
+import 'package:hiemal/util/env_loader.dart';
 import 'package:hiemal/util/error/error_reporting.dart';
 import 'package:hiemal/util/pathutils.dart';
 import 'package:hiemal/theme/design_system.dart';
@@ -35,7 +36,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_phoenix/flutter_phoenix.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:window_manager/window_manager.dart';
 
 /// Global UserData
@@ -56,15 +56,6 @@ final int settingsIndex = 8;
 GlobalKey<ScaffoldMessengerState> messenger = GlobalKey();
 final SmoothScrollController _smoothScroll = SmoothScrollController();
 
-/// Restores bundled env entries the override load did not set.
-/// dotenv.load clears the whole env first and its parser is
-/// first-wins, so a mergeWith map would beat the override file
-/// instead of the other way round.
-void restoreBundledEnvKeys(Map<String, String> bundled) {
-  dotenv.env.addAll(Map<String, String>.fromEntries(
-      bundled.entries.where((e) => !dotenv.env.containsKey(e.key))));
-}
-
 /// Local API server start, errors logged like the old sequential block.
 Future<void> _runLocalApi() async {
   try {
@@ -84,27 +75,16 @@ void main() async {
     // Universal Log Config for Hiemal
     dalLogConfig.debugMode = kDebugMode;
     WidgetsFlutterBinding.ensureInitialized();
-    await dotenv.load(fileName: 'assets/n8TN5qDG22PAuP50Il');
-    // Own MAL app registration wins over the bundled upstream one (whose
-    // consent screen says "DailyAL"): put MAL_CLIENT_ID /
-    // MAL_CLIENT_SECRET from your own MAL panel app into the gitignored
-    // assets/local/env.local. Absent file = bundled fallback, unchanged.
-    try {
-      final bundled = Map<String, String>.from(dotenv.env);
-      await dotenv.load(
-        fileName: 'assets/local/env.local',
-        isOptional: true,
-      );
-      restoreBundledEnvKeys(bundled);
-    } catch (_) {
-      // Empty/unreadable override: load() cleared env before failing,
-      // so restore the bundled values.
-      await dotenv.load(fileName: 'assets/n8TN5qDG22PAuP50Il');
-    }
+    // Credentials are never bundled: env.local on disk only.
+    await loadEnvFrom([
+      'env.local',
+      if (Platform.isWindows)
+        '${Platform.environment['APPDATA'] ?? ''}\\hiemal\\env.local',
+    ]);
     Environment.i.malClientId = CredMal.clientId;
     PaintingBinding.instance.imageCache.maximumSizeBytes = 128 * 1024 * 1024;
     ErrorReporting.init();
-    // Independent inits run together; the dotenv chain above stays first
+    // Independent inits run together; the env load above stays first
     // and awaited. Display mode + notifications defer to post-first-frame.
     await Future.wait([
       StreamUtils.i.init(),

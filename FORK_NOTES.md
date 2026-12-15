@@ -67,28 +67,28 @@ Everything else talks only to MyAnimeList or your own `dal-rust-api` server.
 
 ## MAL app registration (login shows "DailyAL")
 
-The bundled MAL client_id is the upstream DailyAL registration, so MAL's
-consent screen asks to connect "DailyAL", not Hiemal. Code cannot rename
-someone else's MAL registration. To use your own:
+The MAL client_id is no longer bundled, so login needs your own MAL app
+registration in `env.local`. MAL's consent screen shows the name of that
+registration, so create it as **Hiemal**. To set it up:
 
 1. On myanimelist.net, open your API panel (`panel.php?go=api`) and create
    an application named **Hiemal** with TWO redirect URIs (one per line,
    keep the existing localhost line):
    `http://localhost:8585/callback` (desktop/web, `CredMal.registeredRedirectUri`)
    and `com.sneg.hiemal://login-callback` (mobile, `CredMal.mobileRedirectUri`).
-2. Copy the new client_id and client_secret into a local file
-   `assets/local/env.local` (gitignored, never commit it):
+2. Copy the new client_id and client_secret into `env.local` (gitignored,
+   never commit it), in the repo root or `%APPDATA%\hiemal\`:
 
    ```
    MAL_CLIENT_ID=<yours>
    MAL_CLIENT_SECRET=<yours>
    ```
 
-3. Rebuild/reinstall the app (`flutter run` or a new APK): `main.dart`
-   loads `assets/local/env.local` after the bundled env and its values
-   win; with no such file the bundled fallback is used unchanged. (The
-   override lives in a directory asset on purpose: a listed single file
-   must exist for the build, a directory need not contain it.)
+3. Rebuild/restart the app (`flutter run` or a new Windows build): at startup
+   hiemal reads `env.local` from disk and the first existing file wins
+   (working directory, next to `hiemal.exe`, or `%APPDATA%\hiemal\`).
+   Nothing is bundled with the app, so without one of those files there
+   are no MAL credentials.
 
 ## Rename
 

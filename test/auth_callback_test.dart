@@ -112,37 +112,11 @@ void main() {
     });
   });
 
-  group('local credential override (assets/local/env.local)', () {
-    // Mirrors main(): bundled env first, override load second (which
-    // clears env), then restoreBundledEnvKeys. The override must win
-    // for the keys it sets and leave bundled keys it omits intact;
-    // with no override file the bundled values stand.
-    test('override wins, untouched bundled keys survive', () {
-      dotenv.testLoad(
-        fileInput: 'MAL_CLIENT_ID=bundled\nMAL_CLIENT_SECRET=bundled-secret\n'
-            'SUPABASE_URL=https://example.test',
-      );
-      final bundled = Map<String, String>.from(dotenv.env);
-      dotenv.testLoad(
-        fileInput: 'MAL_CLIENT_ID=mine\nMAL_CLIENT_SECRET=mine-secret',
-      );
-      restoreBundledEnvKeys(bundled);
-
-      expect(CredMal.clientId, 'mine');
-      expect(CredMal.clientSecret, 'mine-secret');
-      expect(CredMal.supabaseUrl, 'https://example.test');
-    });
-
-    test('absent override keeps the bundled values', () {
-      dotenv.testLoad(
-        fileInput: 'MAL_CLIENT_ID=bundled\nMAL_CLIENT_SECRET=bundled-secret',
-      );
-      final bundled = Map<String, String>.from(dotenv.env);
+  group('missing credentials', () {
+    test('absent env keys read as empty strings, never "null"', () {
       dotenv.testLoad(fileInput: '');
-      restoreBundledEnvKeys(bundled);
-
-      expect(CredMal.clientId, 'bundled');
-      expect(CredMal.clientSecret, 'bundled-secret');
+      expect(CredMal.clientId, '');
+      expect(CredMal.apiSecret, '');
     });
   });
 
