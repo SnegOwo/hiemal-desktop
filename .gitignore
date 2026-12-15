@@ -1,0 +1,102 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+.cxx
+target/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+
+# Web related
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+.vscode/settings.json
+.vscode/PythonImportHelper-v2-Completion.json
+.dockerrun
+
+android/app/proguard-rules.prop
+CLAUDE.md
+
+# Linux Packaging
+linux/packaging/AppDir/
+linux/packaging/*.AppImage
+linux/packaging/.DirIcon
+
+# Secrets and large binaries (hiemal private repo)
+assets/n8TN5qDG22PAuP50Il
+assets/local/env.local
+.env*
+*.env
+build/
+*.apk
+trailer/*.mp4
+ios/Flutter/ephemeral/
+
+# Website kept local for later release
+/website/
+
+# signing credentials (never commit)
+*.jks
+*.keystore
+key.properties.file
+
+
+# promo builder + raw captures: local only, finished PNGs are tracked
+store-assets/build.py
+store-assets/source-*.png
+
+# secrets/signing (public-repo hygiene)
+android/local.properties
+key.properties
+*.p12
+*.pem
+*.key
+assets/local/*
+!assets/local/.gitkeep
+
+# promo/asset builders + raw asset library: local only
+web_assets/
+python/
+trailer/index.html
+trailer/render.py
+trailer/render.ps1
+trailer/assets/
+
+ios/Flutter/ephemeral/
+

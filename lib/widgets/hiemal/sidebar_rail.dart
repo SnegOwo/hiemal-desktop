@@ -1,0 +1,535 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:hiemal/theme/design_system.dart';
+import 'package:hiemal/util/image_decode.dart';
+import 'package:line_icons/line_icons.dart';
+
+/// One destination in [HiemalPillRail]. [index] is the page index the
+/// caller selects; [child] overrides the icon pair (avatar slot).
+class HiemalRailItem {
+  const HiemalRailItem({
+    required this.index,
+    required this.label,
+    this.icon,
+    this.selectedIcon,
+    this.child,
+    this.selectedChild,
+  });
+
+  final int index;
+  final String label;
+  final IconData? icon;
+  final IconData? selectedIcon;
+  final Widget? child;
+  final Widget? selectedChild;
+}
+
+/// Floating pill sidebar for expanded layouts. Expanded, each item is
+/// an icon + label row; the selected item gets a rime fill, glacier
+/// ink and a 3dp leading indicator. Collapsed, the rail narrows to
+/// icon-only items with hover tooltips. Collapsing is the chevron tab
+/// on the rail's right edge.
+class HiemalPillRail extends StatelessWidget {
+  const HiemalPillRail({
+    super.key,
+    required this.items,
+    this.bottomItems = const [],
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    this.collapsed = false,
+    this.onToggleCollapsed,
+    this.collapseLabel = '',
+    this.expandLabel = '',
+    this.logo,
+  });
+
+  final List<HiemalRailItem> items;
+
+  /// Pinned below the scrolling main list (profile, settings) so they
+  /// never scroll or clip away on short screens.
+  final List<HiemalRailItem> bottomItems;
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final bool collapsed;
+  final VoidCallback? onToggleCollapsed;
+  final String collapseLabel;
+  final String expandLabel;
+  final Widget? logo;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = HiemalPalette.of(context);
+    final reduce = HiemalMotion.reduceMotion(context);
+    // A slab, not a capsule: 20dp matches the poster/card radii and
+    // keeps a 200x800 rail from reading as a stretched phone pill.
+    final railShape = BorderRadius.circular(20);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bounded = constraints.maxHeight.isFinite;
+        final fullHeight = bounded
+            ? (constraints.maxHeight > 24 ? constraints.maxHeight - 24 : 0.0)
+            : null;
+        // Compress spacing on short screens (720p); the main list
+        // scrolls inside the pill, the pinned bottom items never do.
+        final gap = (fullHeight ?? 600) < 600 ? 4.0 : 8.0;
+        final pillWidth = collapsed ? 56.0 : 72.0;
+        // 1dp border each side + 8dp item margin each side.
+        final itemWidth = pillWidth - 18;
+        // The 44dp toggle hit area is centred on the pill edge, so 22dp
+        // of it lies past the pill. Widening the Stack by that much puts
+        // the whole target inside every ancestor's bounds, where hit
+        // testing reaches it; Clip.none alone left the overhang to
+        // ancestor size checks.
+        final toggleAllowance = onToggleCollapsed != null ? 24.0 : 0.0;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          child: SizedBox(
+            width: pillWidth + toggleAllowance,
+            height: fullHeight,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.topLeft,
+              children: [
+                AnimatedContainer(
+                  width: pillWidth,
+                  height: fullHeight,
+                  duration: reduce ? Duration.zero : HiemalMotion.large,
+                  curve: HiemalMotion.air,
+                  decoration: BoxDecoration(
+                    // Collapsed: no slab, only the logo with a small shadow.
+                    color: collapsed
+                        ? Colors.transparent
+                        : palette.frost.withValues(alpha: .82),
+                    borderRadius: railShape,
+                    border: Border.all(
+                      color: collapsed ? Colors.transparent : palette.rime,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: railShape,
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 12),
+                        _railLogo(collapsed, logo),
+                        if (onToggleCollapsed != null)
+                          const SizedBox(height: 64)
+                        else
+                          SizedBox(height: gap < 10 ? 8 : 16),
+                        if (bounded)
+                          Expanded(
+                            child: IgnorePointer(
+                              ignoring: collapsed,
+                              child: AnimatedOpacity(
+                                opacity: collapsed ? 0 : 1,
+                                duration:
+                                    reduce ? Duration.zero : HiemalMotion.large,
+                                curve: HiemalMotion.air,
+                                child: _mainList(context, gap, itemWidth),
+                              ),
+                            ),
+                          )
+                        else
+                          IgnorePointer(
+                            ignoring: collapsed,
+                            child: AnimatedOpacity(
+                              opacity: collapsed ? 0 : 1,
+                              duration:
+                                  reduce ? Duration.zero : HiemalMotion.large,
+                              curve: HiemalMotion.air,
+                              child: _mainList(context, gap, itemWidth,
+                                  shrinkWrap: true),
+                            ),
+                          ),
+                        IgnorePointer(
+                          ignoring: collapsed,
+                          child: AnimatedOpacity(
+                            opacity: collapsed ? 0 : 1,
+                            duration:
+                                reduce ? Duration.zero : HiemalMotion.large,
+                            curve: HiemalMotion.air,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _divider(palette),
+                                _spaced(bottomItems, gap, itemWidth),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    ),
+                  ),
+                ),
+                if (onToggleCollapsed != null)
+                  Positioned(
+                    left: (pillWidth - 44) / 2,
+                    top: 52,
+                    child: _toggle(palette),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _railLogo(bool collapsed, Widget? logo) {
+    final child = logo ?? const HiemalRailLogo();
+    final reduce = HiemalMotion.reduceMotionGlobal;
+    // The drop shadow fades in as the slab fades out, so the collapse reads
+    // as one morph instead of a swap.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: AnimatedOpacity(
+            opacity: collapsed ? 1 : 0,
+            duration: reduce ? Duration.zero : HiemalMotion.large,
+            curve: HiemalMotion.air,
+            child: Transform.translate(
+              offset: const Offset(0, 2),
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                child: ColorFiltered(
+                  colorFilter: const ColorFilter.mode(
+                    Color(0x99000000),
+                    BlendMode.srcIn,
+                  ),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+
+  Widget _divider(HiemalPalette palette) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Container(
+        height: 1,
+        color: palette.rime.withValues(alpha: .7),
+      ),
+    );
+  }
+
+  Widget _mainList(BuildContext context, double gap, double itemWidth,
+      {bool shrinkWrap = false}) {
+    if (shrinkWrap) return _spaced(items, gap, itemWidth);
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: SingleChildScrollView(
+        child: _spaced(items, gap, itemWidth),
+      ),
+    );
+  }
+
+  Widget _spaced(List<HiemalRailItem> railItems, double gap, double itemWidth) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < railItems.length; i++) ...[
+          if (i > 0) SizedBox(height: gap),
+          _RailItemButton(
+            item: railItems[i],
+            selected: railItems[i].index == selectedIndex,
+            collapsed: collapsed,
+            width: itemWidth,
+            onTap: () => onDestinationSelected(railItems[i].index),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _toggle(HiemalPalette palette) {
+    final label = collapsed ? expandLabel : collapseLabel;
+    // 44dp hit area (keyed for tests) centred on the pill edge, small
+    // visible circle centred inside it. InkWell is keyboard-focusable.
+    final button = Semantics(
+      key: const Key('rail-collapse-toggle'),
+      button: true,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onToggleCollapsed,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: palette.frost,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: palette.rime),
+                ),
+                child: Icon(
+                  Icons.view_sidebar_outlined,
+                  size: 15,
+                  color: palette.glacier,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return label.isEmpty ? button : Tooltip(message: label, child: button);
+  }
+}
+
+/// Animated rail logo: the plain glyph (no circular background), a slow
+/// breathing scale, and a hover sheen through opacity. The asset is a
+/// white glyph on opaque black, so black is keyed to transparency by
+/// driving alpha from the red channel, then the glyph is tinted to
+/// ice (white on dark, black on light). Reduced motion: static.
+class HiemalRailLogo extends StatefulWidget {
+  const HiemalRailLogo({super.key, this.size = 24});
+
+  final double size;
+
+  @override
+  State<HiemalRailLogo> createState() => _HiemalRailLogoState();
+}
+
+class _HiemalRailLogoState extends State<HiemalRailLogo>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _breath = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  );
+  bool _hovered = false;
+
+  // No perpetual ticker: a repeating breath controller forces a full
+  // frame render every vsync forever (measured >100% CPU at idle).
+  // The breath now plays once on hover and reverses on exit.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (HiemalMotion.reduceMotion(context)) {
+      if (_breath.isAnimating) _breath.stop();
+      _breath.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  // Alpha from red: white glyph pixels stay opaque, black ground and
+  // its anti-aliased greys fade out proportionally.
+  static final _cutout = ColorFilter.matrix(const [
+    1, 0, 0, 0, 0, //
+    0, 1, 0, 0, 0,
+    0, 0, 1, 0, 0,
+    1, 0, 0, 0, 0,
+  ]);
+
+  Widget _glyph(Color tint) {
+    // Glyph bbox measured from the asset: 41.2% wide, 44.6% tall,
+    // centred at (0.499, 0.484) of the square, so scale the square up
+    // and let the overflow crop it to the glyph.
+    final side = widget.size / 0.446;
+    return OverflowBox(
+      minWidth: side,
+      maxWidth: side,
+      minHeight: side,
+      maxHeight: side,
+      alignment: const Alignment(0, -0.03),
+      child: ColorFiltered(
+        colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
+        child: ColorFiltered(
+          colorFilter: _cutout,
+          child: Image(
+            image: appLogoImage,
+            width: side,
+            height: side,
+            fit: BoxFit.cover,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = HiemalPalette.of(context);
+    final reduce = HiemalMotion.reduceMotion(context);
+    return MouseRegion(
+      onEnter: (e) {
+        if (e.kind == PointerDeviceKind.mouse && !_hovered) {
+          setState(() => _hovered = true);
+          if (!reduce) _breath.forward();
+        }
+      },
+      onExit: (_) {
+        if (_hovered) setState(() => _hovered = false);
+        if (!reduce) _breath.reverse();
+      },
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 1, end: 1.06).animate(
+            CurvedAnimation(parent: _breath, curve: Curves.easeInOut),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              _glyph(palette.ice),
+              AnimatedOpacity(
+                opacity: (_hovered && !reduce) ? .55 : 0,
+                duration: reduce ? Duration.zero : HiemalMotion.micro,
+                curve: HiemalMotion.air,
+                child: _glyph(palette.flurry),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RailItemButton extends StatefulWidget {
+  const _RailItemButton({
+    required this.item,
+    required this.selected,
+    required this.collapsed,
+    required this.width,
+    required this.onTap,
+  });
+
+  final HiemalRailItem item;
+  final bool selected;
+  final bool collapsed;
+  final double width;
+  final VoidCallback onTap;
+
+  @override
+  State<_RailItemButton> createState() => _RailItemButtonState();
+}
+
+class _RailItemButtonState extends State<_RailItemButton> {
+  bool _hovered = false;
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = HiemalPalette.of(context);
+    final reduce = HiemalMotion.reduceMotion(context);
+    final item = widget.item;
+    final lifted = widget.selected || _hovered;
+    final bg = widget.selected
+        ? palette.snowbank
+        : (_hovered ? palette.rime : Colors.transparent);
+    final ink = lifted ? palette.glacier : palette.flurry;
+    final reveal = reduce ? Duration.zero : HiemalMotion.reveal;
+
+    final Widget iconSlot;
+    if (item.child != null) {
+      final raw =
+          widget.selected ? (item.selectedChild ?? item.child!) : item.child!;
+      iconSlot = SizedBox(
+        width: 40,
+        height: 40,
+        child: FittedBox(fit: BoxFit.scaleDown, child: raw),
+      );
+    } else {
+      final data =
+          widget.selected ? (item.selectedIcon ?? item.icon) : item.icon;
+      iconSlot = SizedBox(
+        width: 40,
+        height: 40,
+        child: TweenAnimationBuilder<Color?>(
+          tween: ColorTween(begin: palette.flurry, end: ink),
+          duration: reveal,
+          curve: HiemalMotion.air,
+          builder: (context, color, _) => Icon(
+            data ?? Icons.circle,
+            size: 20,
+            color: color,
+          ),
+        ),
+      );
+    }
+
+    // Hover gives the glyph a barely-there lift, so the rail feels alive
+    // without the icon jumping or the row moving.
+    final animatedIcon = AnimatedScale(
+      scale: _hovered && !reduce ? 1.06 : 1,
+      duration: reduce ? Duration.zero : HiemalMotion.micro,
+      curve: HiemalMotion.air,
+      child: iconSlot,
+    );
+
+    Widget button = MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) {
+        if (!_hovered) setState(() => _hovered = true);
+      },
+      onExit: (_) {
+        if (_hovered) setState(() => _hovered = false);
+      },
+      child: Semantics(
+        button: true,
+        selected: widget.selected,
+        label: item.label,
+        child: SizedBox(
+          width: widget.width,
+          height: 44,
+          child: Center(
+            child: AnimatedContainer(
+              duration: reveal,
+              curve: HiemalMotion.air,
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: bg,
+                shape: BoxShape.circle,
+                border: _focused
+                    ? Border.all(color: palette.glacier, width: 2)
+                    : null,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: widget.onTap,
+                  onFocusChange: (value) {
+                    if (value != _focused) {
+                      setState(() => _focused = value);
+                    }
+                  },
+                  focusColor: Colors.transparent,
+                  hoverColor: Colors.transparent,
+                  customBorder: const CircleBorder(),
+                  child: Center(child: animatedIcon),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (widget.collapsed) {
+      button = Tooltip(message: item.label, child: button);
+    }
+    return button;
+  }
+}
