@@ -29,23 +29,12 @@ MyAnimeList, and it does not use their logo.
 
 ## screenshots
 
-![Hiemal home](screenshots/home.png)
+![Hiemal home](store-assets/desktop-01-home.png)
 
+![Hiemal detail](store-assets/desktop-02-detail.png)
 
-<div align="center">
-  <img src="store-assets/phone-01-home.png" width="23%" alt="this season, sorted — seasonal anime, rankings & news"/>
-  <img src="store-assets/phone-02-detail.png" width="23%" alt="know before you start — scores, studios and reviews"/>
-  <img src="store-assets/phone-03-profile.png" width="23%" alt="no account needed — your stats stay on this device"/>
-  <img src="store-assets/phone-04-explore.png" width="23%" alt="one search, every answer — anime, manga, people, clubs"/>
-  <br/>
-  <img src="store-assets/phone-05-settings.png" width="23%" alt="set it once, forget it — dubs, tabs, themes, storage"/>
-  <img src="store-assets/phone-06-forums.png" width="23%" alt="same show, same people — forums, clubs, episode threads"/>
-  <img src="store-assets/phone-07-connect.png" width="23%" alt="your list, everywhere — connect myanimelist, sync stays optional"/>
-</div>
+![Hiemal explore](store-assets/desktop-04-explore.png)
 
-<div align="center">
-  <img src="trailer/hiemal-trailer.gif" alt="Hiemal trailer" width="640"/>
-</div>
 
 ## features
 
