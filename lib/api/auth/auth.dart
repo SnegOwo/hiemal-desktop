@@ -236,10 +236,12 @@ class MalAuth {
     String cc = codeChallenge(127);
     String url = buildAuthorizeUrl(cc);
 
-    // A missing env value reads as the literal string 'null'; launching
-    // with that client_id makes MAL reject the authorize request outright.
-    if (CredMal.clientId.isEmpty || CredMal.clientId == 'null') {
+    // Without env.local there is no client_id; MAL would reject the
+    // authorize request outright.
+    if (CredMal.clientId.isEmpty) {
       logDal('MAL_CLIENT_ID missing: cannot start MAL sign-in');
+      showSnackBar(const Text(
+          'MAL sign-in needs env.local with MAL_CLIENT_ID and MAL_CLIENT_SECRET.'));
       user.status = AuthStatus.UNAUTHENTICATED;
       user.updateUserStatus();
       return;

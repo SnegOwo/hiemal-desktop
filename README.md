@@ -89,7 +89,7 @@ Looking for the phone app? It is in the
 
 Data sources: MyAnimeList API v2, Tenrai (`api.tenrai.org`) and LiveChart
 (airing schedule). MAL credentials belong in the gitignored `env.local`
-(repo root, next to `hiemal.exe`, or `%APPDATA%\hiemal\`) — never commit
+(next to `hiemal.exe`, `%APPDATA%\hiemal\`, or the repo root) - never commit
 secrets.
 
 ## contributing

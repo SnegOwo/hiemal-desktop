@@ -80,10 +80,14 @@ void main() async {
       // Next to the executable first, then the per-user config, then the
       // working directory (flutter run from the repo root).
       '${File(Platform.resolvedExecutable).parent.path}${Platform.pathSeparator}env.local',
-      if (Platform.isWindows)
-        '${Platform.environment['APPDATA'] ?? ''}\\hiemal\\env.local',
+      if (Platform.isWindows &&
+          (Platform.environment['APPDATA'] ?? '').isNotEmpty)
+        '${Platform.environment['APPDATA']}\\hiemal\\env.local',
       'env.local',
     ]);
+    if (CredMal.clientId.isEmpty) {
+      logDal('No env.local found: MAL sign-in needs MAL_CLIENT_ID/SECRET.');
+    }
     Environment.i.malClientId = CredMal.clientId;
     PaintingBinding.instance.imageCache.maximumSizeBytes = 128 * 1024 * 1024;
     ErrorReporting.init();

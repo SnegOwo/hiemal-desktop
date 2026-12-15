@@ -21,7 +21,7 @@ fix a reasonable chance to land before disclosing publicly.
 ## secrets & credentials
 
 - MyAnimeList client id/secret belong in the gitignored `env.local`
-  (repo root, next to `hiemal.exe`, or `%APPDATA%\hiemal\`) — never in git.
+  (next to `hiemal.exe`, `%APPDATA%\hiemal\`, or the repo root) — never in git.
 - If you ever committed a secret by accident, treat it as compromised:
   rotate it in the MAL panel immediately, then tell us privately so the
   history can be cleaned.

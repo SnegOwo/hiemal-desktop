@@ -22,7 +22,7 @@ For MyAnimeList sync/search you need your own MAL panel app credentials:
 
 ```text
 # create the gitignored env.local with your own keys
-# (copy assets/env.example), in the repo root or %APPDATA%\hiemal\:
+# (copy assets/env.example), next to hiemal.exe, in %APPDATA%\hiemal\ or the repo root:
 MAL_CLIENT_ID=<yours>
 MAL_CLIENT_SECRET=<yours>
 ```

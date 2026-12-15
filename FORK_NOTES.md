@@ -63,7 +63,7 @@ Third-party data sources kept on purpose:
 2. **LiveChart** (`dal-api/lib/handlers/handler_core.dart:394`) - airing
    schedule timestamps used by episode alerts and the calendar.
 
-Everything else talks only to MyAnimeList or your own `dal-rust-api` server.
+Everything else talks only to MyAnimeList or the local `dal-api` server.
 
 ## MAL app registration (login shows "DailyAL")
 
@@ -77,7 +77,7 @@ registration, so create it as **Hiemal**. To set it up:
    `http://localhost:8585/callback` (desktop/web, `CredMal.registeredRedirectUri`)
    and `com.sneg.hiemal://login-callback` (mobile, `CredMal.mobileRedirectUri`).
 2. Copy the new client_id and client_secret into `env.local` (gitignored,
-   never commit it), in the repo root or `%APPDATA%\hiemal\`:
+   never commit it), next to `hiemal.exe`, in `%APPDATA%\hiemal\` or the repo root:
 
    ```
    MAL_CLIENT_ID=<yours>
@@ -86,7 +86,7 @@ registration, so create it as **Hiemal**. To set it up:
 
 3. Rebuild/restart the app (`flutter run` or a new Windows build): at startup
    hiemal reads `env.local` from disk and the first existing file wins
-   (working directory, next to `hiemal.exe`, or `%APPDATA%\hiemal\`).
+   (next to `hiemal.exe`, `%APPDATA%\hiemal\`, or the working directory).
    Nothing is bundled with the app, so without one of those files there
    are no MAL credentials.
 
