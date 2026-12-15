@@ -241,7 +241,7 @@ class MalAuth {
     if (CredMal.clientId.isEmpty) {
       logDal('MAL_CLIENT_ID missing: cannot start MAL sign-in');
       showSnackBar(const Text(
-          'MAL sign-in needs env.local with MAL_CLIENT_ID and MAL_CLIENT_SECRET.'));
+          "Sign-in isn't set up in this build. You can keep using hiemal without an account."));
       user.status = AuthStatus.UNAUTHENTICATED;
       user.updateUserStatus();
       return;
