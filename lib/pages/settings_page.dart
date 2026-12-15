@@ -559,7 +559,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _buildMenuTile(_SettingsItem item, int index, bool isSelected) {
-    final autofocus = isSelected && !_menuAutofocusClaimed;
+    final autofocus = false;
     if (autofocus) {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _menuAutofocusClaimed = true);
