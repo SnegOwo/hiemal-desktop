@@ -7,6 +7,10 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 /// disk (next to the executable, %APPDATA%\hiemal\env.local, or the working
 /// directory). Returns the path that was loaded, or null.
 Future<String?> loadEnvFrom(List<String> candidates) async {
+  if (!dotenv.isInitialized) {
+    // Empty bundled defaults; env.local below overrides them.
+    await dotenv.load(fileName: 'assets/env.example', isOptional: true);
+  }
   for (final path in candidates) {
     final file = File(path);
     if (!await file.exists()) continue;

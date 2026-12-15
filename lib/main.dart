@@ -77,9 +77,12 @@ void main() async {
     WidgetsFlutterBinding.ensureInitialized();
     // Credentials are never bundled: env.local on disk only.
     await loadEnvFrom([
-      'env.local',
+      // Next to the executable first, then the per-user config, then the
+      // working directory (flutter run from the repo root).
+      '${File(Platform.resolvedExecutable).parent.path}${Platform.pathSeparator}env.local',
       if (Platform.isWindows)
         '${Platform.environment['APPDATA'] ?? ''}\\hiemal\\env.local',
+      'env.local',
     ]);
     Environment.i.malClientId = CredMal.clientId;
     PaintingBinding.instance.imageCache.maximumSizeBytes = 128 * 1024 * 1024;
@@ -95,7 +98,9 @@ void main() async {
       // Run the API inside the app: no server hosting is needed.
       _runLocalApi(),
     ]);
-  } catch (e) {}
+  } catch (e) {
+    logDal('Startup init failed: $e');
+  }
 
   runApp(Phoenix(child: _buildProvider(null)));
   WidgetsBinding.instance.addPostFrameCallback((_) async {
