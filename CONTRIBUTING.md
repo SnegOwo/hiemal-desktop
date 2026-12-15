@@ -5,9 +5,8 @@ that keep it calm, fast and monochrome are very welcome.
 
 ## before u start
 
-- **Flutter SDK** with the pinned Android toolchain in `android/`
-  (Gradle 9.5, AGP 9.3, Kotlin 2.4, compileSdk 36, Java 17).
-  `versions` at the repo root lists the exact Flutter/Rust versions.
+- **Flutter SDK** (see `versions` for the pinned Flutter/Rust versions) plus
+  **Visual Studio 2022** with the "Desktop development with C++" workload.
 - On Windows, enable Developer Mode for plugin symlinks:
   `start ms-settings:developers`
 
@@ -15,7 +14,7 @@ that keep it calm, fast and monochrome are very welcome.
 
 ```bash
 flutter pub get
-flutter run -d <device>     # or: flutter emulators --launch <avd>
+flutter run -d windows
 ```
 
 No account or API key is needed to browse or use a local profile.
@@ -53,7 +52,7 @@ flutter test      # full suite must pass
   short screen recording in the PR.
 - **Localization:** English copy goes in `lib/l10n/intl_en.arb`, then
   regenerate (`intl generate`). Other locales can stay untouched.
-- Keep the MIT license + original copyright notice. No upstream
+- Keep the GPL-3.0 license and the original MIT notice (`NOTICE`). No upstream
   hosting/update links from the original project.
 
 ## opening a PR

@@ -9,11 +9,15 @@
 a calm, monochrome MyAnimeList client for anime & manga, on your desktop.
 zero accent hues — the artwork brings every colour, hiemal keeps the room quiet.
 
+<p>
+  <img alt="you are here: desktop (Windows)" src="https://img.shields.io/badge/you_are_here-desktop_%28Windows%29-7C5CFF?style=for-the-badge"/>
+  <a href="https://github.com/SnegOwo/hiemal"><img alt="android version" src="https://img.shields.io/badge/android_version-hiemal-3DDC84?style=for-the-badge&logo=android&logoColor=white"/></a>
+</p>
+
 [![Website](https://img.shields.io/badge/website-hiemal.vercel.app-black?style=flat-square)](https://hiemal.vercel.app/)
 [![Flutter](https://img.shields.io/badge/built%20with-flutter-02569B?style=flat-square&logo=flutter&logoColor=white)](#)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-black?style=flat-square)](/LICENSE)
 [![Platform](https://img.shields.io/badge/platform-windows%20desktop-111111?style=flat-square)](#getting-started)
-[![Android](https://img.shields.io/badge/android-hiemal-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/SnegOwo/hiemal)
 [![Version](https://img.shields.io/badge/version-0.1.1--alpha-2A2A2A?style=flat-square)](#getting-started)
 
 🌐 **[hiemal.vercel.app](https://hiemal.vercel.app/)** · 📖 **[docs](https://hiemal.vercel.app/docs)** · 📱 **[android app](https://github.com/SnegOwo/hiemal)**
@@ -53,7 +57,7 @@ MyAnimeList, and it does not use their logo.
 - **friends, clubs & forums** — the MAL community, inside the app, with animated profile stats.
 - **monochrome by design** — frost/black/greys only; depth is one grey step plus a hairline. springs, staggers and crossfades everywhere, smoother section transitions and rapid taps handled, reduced motion respected.
 - **quiet frost touches** — a frost horse drifts behind Settings → About → Special Thanks, snowfall and stars and all. leave Settings untouched for 8 seconds and frost crystallisation creeps in; touch anything and it thaws.
-- **windows desktop** — built and tested on Windows. the mobile app lives in the [hiemal Android repo](https://github.com/SnegOwo/hiemal); the ios/macos/linux/web shells in the tree are untested and unsupported.
+- **windows desktop** — built and tested on Windows. the mobile app lives in the [hiemal Android repo](https://github.com/SnegOwo/hiemal).
 
 ## getting started
 
@@ -104,7 +108,7 @@ For any problem or question, contact me at
 
 ## license
 
-MIT — see [LICENSE](/LICENSE). The original copyright notice is kept.
+GPL-3.0 - see [LICENSE](/LICENSE). DailyAL's original MIT notice is kept in [NOTICE](NOTICE).
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/images/sneg-signature-white.png"/><img src="assets/images/sneg-signature-black.png" alt="Sneg" width="180"/></picture></p>
 

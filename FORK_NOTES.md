@@ -1,7 +1,9 @@
 # Fork notes
 
+Desktop version: this repository is the Windows desktop build; the Android app lives at https://github.com/SnegOwo/hiemal. Android/APK references below belong to that repo.
+
 Local fork of [DailyAL](https://github.com/JICA98/DailyAL) by Sneg.
-MIT license: original copyright (Jica98) is kept in `LICENSE`, next to Sneg's.
+GPL-3.0 project; upstream DailyAL's MIT notice (Jica98, Sneg) is kept verbatim in `NOTICE`.
 
 Base: the current `psycho` branch, plus the unmerged upstream PR #112
 ("Stability and performance fixes, Tenrai replaces Jikan, desktop UX"),
