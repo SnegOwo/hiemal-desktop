@@ -15,7 +15,6 @@ import 'package:hiemal/pages/settings/optiontile.dart';
 import 'package:hiemal/pages/settings/settingheader.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/update/update_check.dart';
-import 'package:hiemal/widgets/hiemal/star_prompt.dart';
 import 'package:hiemal/pages/settings/themesettings.dart';
 import 'package:hiemal/pages/settings/userprefsetting.dart';
 import 'package:hiemal/screens/intro/introscreen.dart';
@@ -382,15 +381,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: TextButton(
-                          onPressed: () => showStarPromptNow(context),
-                          child: const Text('Show star prompt'),
-                        ),
-                      ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: TextButton(
                           onPressed: () =>
                               checkForUpdates(context, manual: true),
                           child: const Text('Check for updates'),
@@ -606,12 +596,6 @@ class _SettingsPageState extends State<SettingsPage> {
   // disc leading, compact pairs side-by-side. Same destinations throughout.
   List<Widget> _buildCompactSettingOptions(BuildContext context) {
     final rows = <Widget>[
-      OptionTile(
-        text: 'Show star prompt',
-        desc: 'Preview the star-the-repo popup',
-        iconData: Icons.star_outline,
-        onPressed: () => showStarPromptNow(context),
-      ),
       _versionCard(
           () => gotoPage(context: context, newPage: const AboutPage())),
       const SettingHeader('Personalization', inset: 4),

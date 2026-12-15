@@ -82,17 +82,6 @@ class _StarPromptState extends State<StarPrompt> {
   Widget build(BuildContext context) => widget.child;
 }
 
-Future<void> showStarPromptNow(BuildContext context) async {
-  final result = await StarPrompt.showNow(context);
-  if (result == 'issue') {
-    await launchUrl(Uri.parse(StarPrompt.issuesUrl),
-        mode: LaunchMode.externalApplication);
-  } else if (result == 'star') {
-    await launchUrl(Uri.parse(StarPrompt.repoUrl),
-        mode: LaunchMode.externalApplication);
-  }
-}
-
 class _StarDialog extends StatelessWidget {
   const _StarDialog();
 
