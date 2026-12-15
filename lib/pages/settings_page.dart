@@ -14,6 +14,7 @@ import 'package:hiemal/pages/settings/notifsettings.dart';
 import 'package:hiemal/pages/settings/optiontile.dart';
 import 'package:hiemal/pages/settings/settingheader.dart';
 import 'package:hiemal/theme/design_system.dart';
+import 'package:hiemal/update/update_check.dart';
 import 'package:hiemal/widgets/hiemal/star_prompt.dart';
 import 'package:hiemal/pages/settings/themesettings.dart';
 import 'package:hiemal/pages/settings/userprefsetting.dart';
@@ -383,6 +384,16 @@ class _SettingsPageState extends State<SettingsPage> {
                         child: TextButton(
                           onPressed: () => showStarPromptNow(context),
                           child: const Text('Show star prompt'),
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: TextButton(
+                          onPressed: () =>
+                              checkForUpdates(context, manual: true),
+                          child: const Text('Check for updates'),
                         ),
                       ),
                     ),

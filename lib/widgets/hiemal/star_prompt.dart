@@ -15,7 +15,7 @@ class StarPrompt extends StatefulWidget {
 
   static const String _key = 'star_prompt_shown';
   static const Duration delay = Duration(seconds: 300);
-  static const String repoUrl = 'https://github.com/your/repo';
+  static const String repoUrl = 'https://github.com/SnegOwo/hiemal-desktop';
   static const String issuesUrl = 'https://tally.so/r/9Ndz0K';
 
   static Future<String?> showNow(BuildContext context) {

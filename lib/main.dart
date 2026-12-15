@@ -13,6 +13,7 @@ import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/app_scroll_behavior.dart';
 import 'package:hiemal/widgets/common/desktop_shortcuts.dart';
 import 'package:hiemal/widgets/hiemal/app_frost_overlay.dart';
+import 'package:hiemal/update/update_check.dart';
 import 'package:hiemal/widgets/hiemal/star_prompt.dart';
 import 'package:hiemal/widgets/hiemal/frost_horse_background.dart';
 import 'package:hiemal/util/error/error_reporting.dart';
@@ -253,15 +254,18 @@ class MyApp extends StatelessWidget {
                 // AppFrostOverlay wraps only the content area, so on
                 // Windows the frost edges sit below the WindowCaption
                 // and never creep over the caption buttons.
-                final content = StarPrompt(
+                final content = UpdatePrompt(
                   navigatorKey: MyApp.navigatorKey,
-                  child: AppFrostOverlay(
-                    child: DesktopShortcuts(
-                      child: PrimaryScrollController(
-                        controller: _smoothScroll,
-                        automaticallyInheritForPlatforms:
-                            TargetPlatform.values.toSet(),
-                        child: child ?? const SizedBox.shrink(),
+                  child: StarPrompt(
+                    navigatorKey: MyApp.navigatorKey,
+                    child: AppFrostOverlay(
+                      child: DesktopShortcuts(
+                        child: PrimaryScrollController(
+                          controller: _smoothScroll,
+                          automaticallyInheritForPlatforms:
+                              TargetPlatform.values.toSet(),
+                          child: child ?? const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),
