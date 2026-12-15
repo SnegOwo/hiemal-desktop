@@ -100,3 +100,7 @@ trailer/assets/
 
 ios/Flutter/ephemeral/
 
+
+# build artifacts (the release zip bundled app credentials)
+/release/
+

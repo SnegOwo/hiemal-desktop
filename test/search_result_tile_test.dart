@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dal_commons/commons.dart';
 import 'package:dal_commons/dal_commons.dart';
 import 'package:flutter/material.dart';
@@ -65,7 +67,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
             const MethodChannel('plugins.flutter.io/path_provider'),
-            (call) async => 'C:\\Users\\snego\\AppData\\Local\\Temp\\opencode');
+            (call) async => Directory.systemTemp.path);
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     dotenv.testLoad(
