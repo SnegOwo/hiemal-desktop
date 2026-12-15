@@ -24,7 +24,6 @@ target/
 
 # Flutter/Dart/Pub related
 **/doc/api/
-**/ios/Flutter/.last_build_id
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
@@ -32,6 +31,10 @@ target/
 .pub-cache/
 .pub/
 /build/
+
+# Test artifacts
+coverage/
+test/failures/
 
 # Web related
 
@@ -41,32 +44,19 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-
 .vscode/settings.json
 .vscode/PythonImportHelper-v2-Completion.json
 .dockerrun
 
-android/app/proguard-rules.prop
 CLAUDE.md
-
-# Linux Packaging
-linux/packaging/AppDir/
-linux/packaging/*.AppImage
-linux/packaging/.DirIcon
 
 # Secrets and large binaries (hiemal private repo)
 assets/n8TN5qDG22PAuP50Il
 assets/local/env.local
 .env*
 *.env
-build/
 *.apk
 trailer/*.mp4
-ios/Flutter/ephemeral/
 
 # Website kept local for later release
 /website/
@@ -82,7 +72,6 @@ store-assets/build.py
 store-assets/source-*.png
 
 # secrets/signing (public-repo hygiene)
-android/local.properties
 key.properties
 *.p12
 *.pem
@@ -97,9 +86,6 @@ trailer/index.html
 trailer/render.py
 trailer/render.ps1
 trailer/assets/
-
-ios/Flutter/ephemeral/
-
 
 # build artifacts (the release zip bundled app credentials)
 /release/
