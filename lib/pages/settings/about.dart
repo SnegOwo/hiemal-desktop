@@ -13,7 +13,26 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 String _malAgreement = 'https://myanimelist.net/static/apiagreement.html';
 
-const appVersion = '0.1.1-alpha';
+/// Real build version from the pubspec (PackageInfo), loaded once per run:
+/// every place that shows a version reads it from here, so it can never go
+/// stale when the version is bumped.
+final Future<String> appVersionFuture =
+    PackageInfo.fromPlatform().then((info) => info.version);
+
+/// Shows [appVersionFuture] with a caller-supplied style.
+class AppVersionText extends StatelessWidget {
+  const AppVersionText({super.key, this.style, this.maxLines});
+
+  final TextStyle? style;
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String>(
+        future: appVersionFuture,
+        builder: (context, snapshot) =>
+            Text(snapshot.data ?? '', maxLines: maxLines, style: style),
+      );
+}
 
 class AppBadge extends StatelessWidget {
   const AppBadge({super.key, required this.size});
@@ -187,7 +206,7 @@ class _AboutPageState extends State<AboutPage> {
                         fontWeight: FontWeight.w700,
                         letterSpacing: -1.5,
                         color: p.glacier))),
-            Text('hiemal | ${_info?.version ?? appVersion}',
+            Text('hiemal | ${_info?.version ?? ''}',
                 textAlign: TextAlign.center,
                 style: body.copyWith(color: p.flurry)),
           ]),

@@ -849,7 +849,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: p.glacier)),
-                          Text(appVersion,
+                          AppVersionText(
                               maxLines: 1,
                               style: TextStyle(
                                   fontFamily: 'Geist',
@@ -895,7 +895,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         const SizedBox(height: 20),
                         FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(appVersion,
+                            child: AppVersionText(
                                 style: TextStyle(
                                     fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w700,
