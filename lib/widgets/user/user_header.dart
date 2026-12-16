@@ -1,6 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:hiemal/api/credmal.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/external_api.dart';
 import 'package:hiemal/api/malforum.dart';
 import 'package:hiemal/cache/history_data.dart';
@@ -16,8 +16,8 @@ import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/headerwidget.dart';
 import 'package:hiemal/widgets/home/animecard.dart';
 import 'package:hiemal/widgets/loading/shimmerwidget.dart';
-import 'package:dal_commons/commons.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -34,7 +34,7 @@ class UserHeader {
             useImageRenderer: true,
           );
     return StateFullFutureWidget<UserAbout?>(
-      future: () => DalApi.i.getUserAbout(username),
+      future: () => HiemalApi.i.getUserAbout(username),
       loadingChild: _loadingBelow(S.current.About),
       done: (snap) => SingleChildScrollView(
         controller: scrollController,
@@ -124,7 +124,7 @@ class UserHeader {
         }
       },
       loadingChild: _loadingBelow(S.current.Friends),
-      future: () => DalApi.i.getUserFriends(username),
+      future: () => HiemalApi.i.getUserFriends(username),
     );
   }
 
@@ -231,7 +231,7 @@ class UserHeader {
   Widget favoritesWidget(String username,
       {ScrollController? scrollController}) {
     return StateFullFutureWidget<ExternalUserFavorites>(
-      future: () => DalApi.i.getUserFavorites(username),
+      future: () => HiemalApi.i.getUserFavorites(username),
       loadingChild: _loadingBelow(S.current.Favorites),
       done: (snapshot) => Padding(
         padding: EdgeInsets.only(left: 15),
@@ -401,7 +401,7 @@ class _UserHistoryWidgetState extends State<UserHistoryWidget> {
 
   Widget historyWidget(String username) {
     return StateFullFutureWidget<UserHistoryData>(
-      future: () => DalApi.i.getUserHistory(username),
+      future: () => HiemalApi.i.getUserHistory(username),
       done: (snapshot) {
         final history = (snapshot.data?.data ?? []).where((element) {
           if (_category == null) return true;

@@ -11,7 +11,7 @@ import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';

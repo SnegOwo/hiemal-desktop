@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hiemal/api/auth/auth.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/extensions.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -25,7 +25,7 @@ import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/user/stats_screen.dart';
 import 'package:hiemal/widgets/user/user_header.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -61,7 +61,7 @@ class UserProfService {
       return await MalUser.getUserInfo(
           fields: ["anime_statistics", "manga_statistics"], fromCache: true);
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       _failed = true;
       rethrow;
     }
@@ -69,19 +69,19 @@ class UserProfService {
 
   Future<String?> getProfileBGDownloadUrl(int id) async {
     try {
-      return await DalApi.i.getSignedImageUrl('user-bgs', id.toString());
+      return await HiemalApi.i.getSignedImageUrl('user-bgs', id.toString());
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     return null;
   }
 
   Future<void> saveImage(int id, Uint8List bytes, String extension) async {
-    await DalApi.i.saveImage('user-bgs', id.toString(), bytes, extension);
+    await HiemalApi.i.saveImage('user-bgs', id.toString(), bytes, extension);
   }
 
   Future<void> removeImage(int id) async {
-    await DalApi.i.removeImage('user-bgs', id.toString());
+    await HiemalApi.i.removeImage('user-bgs', id.toString());
   }
 
   static String getProfileBGPath(int id) => 'public/$id.image';
@@ -452,7 +452,7 @@ class _AppSideBarState extends State<AppSideBar> with TickerProviderStateMixin {
       await UserProfService.i.removeImage(id);
       return true;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
 
     return false;
@@ -478,7 +478,7 @@ class _AppSideBarState extends State<AppSideBar> with TickerProviderStateMixin {
       await UserProfService.i.saveImage(id, bytes, extension);
       return true;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
 
     return false;

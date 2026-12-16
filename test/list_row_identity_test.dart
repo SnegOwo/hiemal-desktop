@@ -4,7 +4,7 @@ import 'package:hiemal/screens/generalsearchscreen.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';

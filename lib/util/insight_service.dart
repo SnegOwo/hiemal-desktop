@@ -3,7 +3,7 @@ import 'dart:collection';
 import 'package:collection/collection.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/enums.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 
 enum Distribution {
   genre,

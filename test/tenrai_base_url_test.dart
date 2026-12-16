@@ -1,7 +1,7 @@
 import 'package:hiemal/api/external_api.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/user/user.dart';
-import 'package:dal_commons/commons.dart' as commons;
+import 'package:hiemal_commons/commons.dart' as commons;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

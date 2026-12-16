@@ -5,7 +5,7 @@ import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/image_decode.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/custombutton.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -181,7 +181,7 @@ class _SigninWidgetState extends State<SigninWidget> {
     MalAuth.handleSignIn();
     Future.delayed(Duration(seconds: 45)).then((value) {
       if (user.status != AuthStatus.AUTHENTICATED) {
-        logDal("timed out");
+        logHiemal("timed out");
         showToast(S.current.Setup_timed_out);
         if (mounted)
           setState(() {

@@ -3,7 +3,7 @@ import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/common/image_preview.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 
 class AnimePictures extends StatelessWidget {

@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -26,9 +26,15 @@ class CredMal {
   ///Character Endpoint
   static final String charaEnd = "${htmlEnd}character.php";
 
+  /// Client id of the public MAL app (App Type Android/iOS/Other).
+  /// Not a secret: MAL treats it as distributable, and public clients
+  /// receive no secret at all. Fill once the app is registered.
+  static const String bundledClientId = '9d3630b3d38af078de23a0249e963b50';
+
   ///Client Id
   static String get clientId {
-    return environment['MAL_CLIENT_ID'] as String? ?? '';
+    final fromEnv = environment['MAL_CLIENT_ID'] as String? ?? '';
+    return fromEnv.isNotEmpty ? fromEnv : bundledClientId;
   }
 
   ///Client Secret
@@ -82,10 +88,6 @@ class CredMal {
   static final String otokenEndPoint =
       "https://myanimelist.net/v1/oauth2/token";
 
-  //TokenEndPoint
-  static final String tokenEndPoint =
-      "https://api.myanimelist.net/v2/auth/token";
-
   static final String authority = "myanimelist.net";
 
   static final String unencodedPath = "/v1/oauth2/authorize";
@@ -117,14 +119,6 @@ class CredMal {
           "strategy": "load"
         }
 ''';
-  }
-
-  static String get supabaseUrl {
-    return environment['SUPABASE_URL'] as String? ?? '';
-  }
-
-  static String get supabaseKey {
-    return environment['SUPABASE_KEY'] as String? ?? '';
   }
 
   static String get apiURL {

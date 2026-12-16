@@ -1,6 +1,6 @@
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/cache/cachemanager.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:html/parser.dart';
 import 'package:http/http.dart' as http;
 
@@ -21,7 +21,7 @@ class MalClub {
 
     var response = await http.get(Uri.parse(url));
     if (response == null || response.statusCode != 200) {
-      logDal(response.body);
+      logHiemal(response.body);
     } else {
       result = HtmlParsers.clubListHtmlFromHtml(parse(response.body));
       result.fromCache = true;

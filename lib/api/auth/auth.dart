@@ -10,7 +10,7 @@ import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/local_mal_sync.dart';
 import 'package:hiemal/util/local_profile_service.dart';
 import 'package:hiemal/widgets/web/c_webview.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
@@ -57,11 +57,12 @@ class MalAuth {
   }
 
   static Future<void> _refreshToken() async {
-    String url = CredMal.otokenEndPoint;
-
     Map<String, String> body = {
       "client_id": CredMal.clientId,
-      "client_secret": CredMal.clientSecret,
+      // Public MAL clients (App Type Android/iOS/Other) have no secret;
+      // only a BYO web-app key sets one.
+      if (CredMal.clientSecret.isNotEmpty)
+        "client_secret": CredMal.clientSecret,
       "grant_type": "refresh_token",
       // MAL's refresh docs list no redirect_uri; keep the exact value
       // sent before the mobile scheme switch (still panel-registered).
@@ -70,22 +71,30 @@ class MalAuth {
     };
 
     try {
-      var response = await httpPostAsync(url, body: body);
+      var response = await httpPostAsync(CredMal.otokenEndPoint, body: body);
       if (response.statusCode != 200) {
-        logDal('token refresh failed: ${response.statusCode}');
+        logHiemal('token refresh failed: ${response.statusCode}');
+        // invalid_grant / unauthenticated = the grant is dead (app deleted,
+        // access revoked). Drop to signed-out so the UI offers sign-in again
+        // instead of keeping a session that can never recover. Tokens stay in
+        // storage: a transient failure must never destroy them.
+        if (response.statusCode == 400 || response.statusCode == 401) {
+          user.status = AuthStatus.UNAUTHENTICATED;
+          user.updateUserStatus();
+        }
         return;
       }
       AuthResponse authResponse =
           AuthResponse.fromJson(jsonDecode(response.body));
       if (authResponse.accessToken == null) {
-        logDal('token refresh returned no access token');
+        logHiemal('token refresh returned no access token');
         return;
       }
       user.authResponse = authResponse;
       user.status = AuthStatus.AUTHENTICATED;
       user.setIntance();
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -127,7 +136,7 @@ class MalAuth {
       await attempt();
       return user.status == AuthStatus.AUTHENTICATED;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       return false;
     } finally {
       _authenticating = false;
@@ -145,11 +154,12 @@ class MalAuth {
 
   static Future<bool> onCodeReceived(String code, String cc,
       {String? redirectUri}) async {
-    String url = CredMal.otokenEndPoint;
-
     Map<String, String> body = {
       "client_id": CredMal.clientId,
-      "client_secret": CredMal.clientSecret,
+      // Public MAL clients (App Type Android/iOS/Other) have no secret;
+      // only a BYO web-app key sets one.
+      if (CredMal.clientSecret.isNotEmpty)
+        "client_secret": CredMal.clientSecret,
       "grant_type": "authorization_code",
       "code": code,
       "code_verifier": cc,
@@ -160,9 +170,9 @@ class MalAuth {
     };
 
     try {
-      var response = await httpPostAsync(url, body: body);
+      var response = await httpPostAsync(CredMal.otokenEndPoint, body: body);
       if (response.statusCode != 200) {
-        logDal('code exchange failed: ${response.statusCode}');
+        logHiemal('code exchange failed: ${response.statusCode}');
         user.status = AuthStatus.UNAUTHENTICATED;
         user.updateUserStatus();
         return false;
@@ -170,7 +180,7 @@ class MalAuth {
       AuthResponse authResponse =
           AuthResponse.fromJson(jsonDecode(response.body));
       if (authResponse.accessToken == null) {
-        logDal('code exchange returned no access token');
+        logHiemal('code exchange returned no access token');
         user.status = AuthStatus.UNAUTHENTICATED;
         user.updateUserStatus();
         return false;
@@ -184,13 +194,13 @@ class MalAuth {
       try {
         await LocalMalSync.syncLocalToMal();
       } catch (e) {
-        logDal(e);
+        logHiemal(e);
       }
       return true;
     } catch (e) {
       user.status = AuthStatus.UNAUTHENTICATED;
       user.updateUserStatus();
-      logDal(e);
+      logHiemal(e);
       return false;
     }
   }
@@ -236,10 +246,10 @@ class MalAuth {
     String cc = codeChallenge(127);
     String url = buildAuthorizeUrl(cc);
 
-    // Without env.local there is no client_id; MAL would reject the
-    // authorize request outright.
+    // Boundary guard: with no client id at all, MAL rejects the authorize
+    // request outright.
     if (CredMal.clientId.isEmpty) {
-      logDal('MAL_CLIENT_ID missing: cannot start MAL sign-in');
+      logHiemal('MAL_CLIENT_ID missing: cannot start MAL sign-in');
       showSnackBar(const Text(
           "Sign-in isn't set up in this build. You can keep using hiemal without an account."));
       user.status = AuthStatus.UNAUTHENTICATED;
@@ -265,7 +275,7 @@ class MalAuth {
     // loopback fallback on error would reopen the browser after a
     // deliberate cancel and race the in-flight exchange below.
     // The callback can arrive twice — as the authenticate() result and
-    // as a MainActivity deep link (DalPathUtils.handleUri) — so both
+    // as a MainActivity deep link (HiemalPathUtils.handleUri) — so both
     // go through checkIfSignIn, whose single-exchange guard dedupes.
     try {
       final result = await FlutterWebAuth2.authenticate(
@@ -275,7 +285,7 @@ class MalAuth {
       );
 
       if (!await checkIfSignIn(Uri.tryParse(result))) {
-        logDal('No code received from OAuth callback');
+        logHiemal('No code received from OAuth callback');
         user.status = AuthStatus.UNAUTHENTICATED;
         user.updateUserStatus();
       }
@@ -287,7 +297,7 @@ class MalAuth {
         await Future.wait(List.of(_inFlightExchanges.values));
       }
       if (user.status != AuthStatus.AUTHENTICATED) {
-        logDal('OAuth error: $e');
+        logHiemal('OAuth error: $e');
         user.status = AuthStatus.UNAUTHENTICATED;
         user.updateUserStatus();
       }
@@ -332,7 +342,7 @@ class MalAuth {
   static Future<bool> _exchangeWithStoredVerifier(String code, Uri? uri) async {
     final cc = await CacheManager.instance.getValue('cc');
     if (cc == null) {
-      logDal('MAL callback code received but no stored code_verifier; '
+      logHiemal('MAL callback code received but no stored code_verifier; '
           'sign-in cannot complete');
       return false;
     }

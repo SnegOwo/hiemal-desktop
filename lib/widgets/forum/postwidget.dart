@@ -4,7 +4,7 @@ import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/widgets/forum/bbcodewidget.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
@@ -238,7 +238,7 @@ class _PostWidgetState extends State<PostWidget>
           // body = body.substring(body.lastIndexOf("</quote>") + 8);
         }
       } catch (e) {
-        logDal(e);
+        logHiemal(e);
       }
     }
     body = "<div> $body </div>";

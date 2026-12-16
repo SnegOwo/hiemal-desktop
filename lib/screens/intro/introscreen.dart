@@ -15,7 +15,7 @@ import 'package:hiemal/util/homepageutils.dart';
 import 'package:hiemal/util/image_decode.dart';
 import 'package:hiemal/util/local_profile_service.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 
 import '../../constant.dart';

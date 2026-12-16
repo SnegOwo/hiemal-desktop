@@ -1,6 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hiemal/api/credmal.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/enums.dart';
@@ -32,7 +32,7 @@ import 'package:hiemal/widgets/random_loading_sheet.dart';
 import 'package:hiemal/widgets/loading/loadingcard.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
 import 'package:hiemal/widgets/translator.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 
 class ExplorePage extends StatefulWidget {
@@ -74,7 +74,7 @@ class _ExplorePageState extends State<ExplorePage> {
           fields: ["anime_statistics", "manga_statistics"], fromCache: true);
       if (mounted) setState(() {});
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -211,7 +211,7 @@ class _ExplorePageState extends State<ExplorePage> {
         width: 300,
         listPadding: EdgeInsets.symmetric(horizontal: horizPadding),
       ),
-      future: () => DalApi.i.getReviews(category: revCat),
+      future: () => HiemalApi.i.getReviews(category: revCat),
       refKey: revCat,
     );
   }
@@ -227,7 +227,7 @@ class _ExplorePageState extends State<ExplorePage> {
 
   Widget get _characterBuilder {
     return StateFullFutureWidget<CharacterListData>(
-      future: () => DalApi.i.getCharacters(),
+      future: () => HiemalApi.i.getCharacters(),
       done: (data) => _characterPeopleListWidget(
           data.data?.data?.map((e) => CharPeopleCommon.fromChar(e)).toList()),
       loadingChild: _characterPeopleListWidget(null),
@@ -236,7 +236,7 @@ class _ExplorePageState extends State<ExplorePage> {
 
   Widget get _seiyuuBuilder {
     return StateFullFutureWidget<PeopleListData>(
-      future: () => DalApi.i.getPeople(),
+      future: () => HiemalApi.i.getPeople(),
       done: (data) => _characterPeopleListWidget(
           data.data?.data?.map((e) => CharPeopleCommon.fromPerson(e)).toList(),
           'person'),
@@ -470,7 +470,7 @@ class _ExplorePageState extends State<ExplorePage> {
                   : S.current.Loading_Random_Manga;
               openFutureAndNavigate<int?>(
                 text: text,
-                future: DalApi.i.getRandom(category),
+                future: HiemalApi.i.getRandom(category),
                 onData: _onGetId,
                 context: context,
                 loadingBuilder: (_) => RandomLoadingSheet(text: text),
@@ -511,7 +511,7 @@ class _ExplorePageState extends State<ExplorePage> {
           '${isAnime ? S.current.Loading_Random_Anime_From : S.current.Loading_Random_Manga_From} \'$status\' list';
       openFutureAndNavigate<int?>(
         text: text,
-        future: DalApi.i.getRandomFromList(category, status),
+        future: HiemalApi.i.getRandomFromList(category, status),
         onData: _onGetId,
         context: context,
         loadingBuilder: (_) => RandomLoadingSheet(text: text, listName: status),
@@ -582,7 +582,7 @@ class _ExplorePageState extends State<ExplorePage> {
     return StateFullFutureWidget<List<InterestStack>>(
       done: (sp) => _interestStackList(sp.data ?? [], axis),
       loadingChild: _interestStackList([], axis),
-      future: () => DalApi.i.searchInterestStacksAsList(type: category),
+      future: () => HiemalApi.i.searchInterestStacksAsList(type: category),
     );
   }
 
@@ -661,7 +661,7 @@ class RecomBuilderWidget extends StatelessWidget {
     return StateFullFutureWidget<List<RecomCompare?>?>(
       done: (data) => _recommendationsWidget(context, data.data),
       loadingChild: _recommendationsWidget(context),
-      future: () => DalApi.i.getRecommendations(category),
+      future: () => HiemalApi.i.getRecommendations(category),
       refKey: category,
     );
   }

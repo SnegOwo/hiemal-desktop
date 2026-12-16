@@ -3,7 +3,7 @@ import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
 import 'package:flutter/material.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 
 class TabScreen<T> extends StatefulWidget {
   final String title;

@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/cache/cachemanager.dart';
@@ -18,8 +18,8 @@ import 'package:hiemal/widgets/loading/expandedwidget.dart';
 import 'package:hiemal/widgets/search/filtermodal.dart';
 import 'package:hiemal/widgets/selectbottom.dart';
 import 'package:hiemal/widgets/will_pop_widget.dart';
-import 'package:dal_commons/commons.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
@@ -173,7 +173,7 @@ class _ContentEditWidgetState extends State<ContentEditWidget>
           preferred == 'text' ? EpisodeSelectMode.text : EpisodeSelectMode.bar;
     }
     if (widget.category.equals('anime') && _id != null) {
-      _scheduleData = DalApi.i.scheduleForMalIdsSync[_id];
+      _scheduleData = HiemalApi.i.scheduleForMalIdsSync[_id];
       if (_totalEpisodeCount == null) {
         _episodeSelectMode = EpisodeSelectMode.text;
       }
@@ -186,7 +186,7 @@ class _ContentEditWidgetState extends State<ContentEditWidget>
         try {
           _scrollToEpisodeCount();
         } catch (e) {
-          logDal(e);
+          logHiemal(e);
           if (e is Error) {
             ErrorReporting.reportError(e);
           }
@@ -958,7 +958,7 @@ class _ContentEditWidgetState extends State<ContentEditWidget>
             '';
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       if (e is Error) {
         ErrorReporting.reportError(e);
       }

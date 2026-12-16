@@ -5,7 +5,7 @@ import 'dart:collection';
 import 'package:hiemal/cache/book_marks.dart';
 import 'package:hiemal/cache/cachemanager.dart';
 import 'package:hiemal/cache/history_data.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 
 enum StreamType {
   search_page,

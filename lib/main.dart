@@ -26,8 +26,8 @@ import 'package:hiemal/util/windows_desktop_helper.dart';
 import 'package:hiemal/util/local_profile_service.dart';
 import 'package:hiemal/util/streamutils.dart';
 import 'package:hiemal/widgets/customfuture.dart';
-import 'package:dal_api/dal_local_api.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_api/hiemal_local_api.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -59,9 +59,9 @@ final SmoothScrollController _smoothScroll = SmoothScrollController();
 /// Local API server start, errors logged like the old sequential block.
 Future<void> _runLocalApi() async {
   try {
-    if (!kIsWeb) await DalLocalApi.i.runApp();
+    if (!kIsWeb) await HiemalLocalApi.i.runApp();
   } catch (e) {
-    logDal('Local API could not start: $e');
+    logHiemal('Local API could not start: $e');
   }
 }
 
@@ -73,7 +73,7 @@ Future<void> _loadAndroidSdk() async {
 void main() async {
   try {
     // Universal Log Config for Hiemal
-    dalLogConfig.debugMode = kDebugMode;
+    hiemalLogConfig.debugMode = kDebugMode;
     WidgetsFlutterBinding.ensureInitialized();
     // Credentials are never bundled: env.local on disk only.
     await loadEnvFrom([
@@ -86,7 +86,7 @@ void main() async {
       'env.local',
     ]);
     if (CredMal.clientId.isEmpty) {
-      logDal('No env.local found: MAL sign-in needs MAL_CLIENT_ID/SECRET.');
+      logHiemal('No MAL client id (bundled or env.local): sign-in unavailable.');
     }
     Environment.i.malClientId = CredMal.clientId;
     PaintingBinding.instance.imageCache.maximumSizeBytes = 128 * 1024 * 1024;
@@ -103,7 +103,7 @@ void main() async {
       _runLocalApi(),
     ]);
   } catch (e) {
-    logDal('Startup init failed: $e');
+    logHiemal('Startup init failed: $e');
   }
 
   runApp(Phoenix(child: _buildProvider(null)));
@@ -120,7 +120,7 @@ void main() async {
         gotoPage(context: ctx, newPage: OpenScreen(notifNode: node));
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   });
   Future.delayed(
@@ -338,7 +338,7 @@ class MyApp extends StatelessWidget {
                 } catch (e) {}
                 return MaterialPageRoute(
                   builder: (context) => CFutureBuilder<Widget>(
-                    future: DalPathUtils.resolveRoute(
+                    future: HiemalPathUtils.resolveRoute(
                       route.name,
                       fromExistingScreen: fromExistingScreen,
                     ),

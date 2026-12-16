@@ -3,7 +3,7 @@
 Desktop version: this repository is the Windows desktop build; the Android app lives at https://github.com/SnegOwo/hiemal. Android/APK references below belong to that repo.
 
 Local fork of [DailyAL](https://github.com/JICA98/DailyAL) by Sneg.
-GPL-3.0 project; upstream DailyAL's MIT notice (Jica98, Sneg) is kept verbatim in `NOTICE`.
+MIT project; upstream DailyAL's MIT notice (Jica98, Sneg) is kept verbatim in `NOTICE`.
 
 Base: the current `psycho` branch, plus the unmerged upstream PR #112
 ("Stability and performance fixes, Tenrai replaces Jikan, desktop UX"),
@@ -65,23 +65,22 @@ Third-party data sources kept on purpose:
 
 Everything else talks only to MyAnimeList or the local `dal-api` server.
 
-## MAL app registration (login shows "DailyAL")
+## MAL app registration (login shows "Hiemal")
 
-The MAL client_id is no longer bundled, so login needs your own MAL app
-registration in `env.local`. MAL's consent screen shows the name of that
-registration, so create it as **Hiemal**. To set it up:
+The bundled MAL client id is Hiemal's own **public** app (App Type `other`), so
+login works out of the box, the consent screen says "Hiemal", and no client
+secret exists anywhere. To use your own registration instead:
 
 1. On myanimelist.net, open your API panel (`panel.php?go=api`) and create
-   an application named **Hiemal** with TWO redirect URIs (one per line,
-   keep the existing localhost line):
+   an application named **Hiemal**, App Type `other` (public — no secret), with
+   TWO redirect URIs (one per line, keep the existing localhost line):
    `http://localhost:8585/callback` (desktop/web, `CredMal.registeredRedirectUri`)
    and `com.sneg.hiemal://login-callback` (mobile, `CredMal.mobileRedirectUri`).
-2. Copy the new client_id and client_secret into `env.local` (gitignored,
+2. Copy the new client_id into `env.local` (gitignored,
    never commit it), next to `hiemal.exe`, in `%APPDATA%\hiemal\` or the repo root:
 
    ```
    MAL_CLIENT_ID=<yours>
-   MAL_CLIENT_SECRET=<yours>
    ```
 
 3. Rebuild/restart the app (`flutter run` or a new Windows build): at startup

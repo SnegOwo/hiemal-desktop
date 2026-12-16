@@ -17,7 +17,7 @@ import 'package:hiemal/widgets/listsortfilter.dart';
 import 'package:hiemal/widgets/loading/expandedwidget.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/widgets/user/customizedlist.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:line_icons/line_icons.dart';
 import 'package:hiemal/theme/design_system.dart';
@@ -112,7 +112,7 @@ class _UserContentBuilderState extends State<UserContentBuilder>
         await SortFilterDisplay.fromCache(_cacheKey, key, _defaultObject());
     _sortFilterDisplay =
         _sortFilterDisplay!.copyWith(category: widget.category);
-    logDal('SortFilterDisplay: $_cacheKey ${jsonEncode(_sortFilterDisplay)}');
+    logHiemal('SortFilterDisplay: $_cacheKey ${jsonEncode(_sortFilterDisplay)}');
     if (widget.sortOption != null) {
       _sortFilterDisplay = _sortFilterDisplay!.copyWith(
         sort: widget.sortOption!,
@@ -156,7 +156,7 @@ class _UserContentBuilderState extends State<UserContentBuilder>
       _sortFilterDisplay = sortFilterDisplay.clone();
       return _getFuture(fromCache, sortFilterDisplay, offset);
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       showToast(S.current.Couldnt_connect_network);
       return [];
     }
@@ -187,7 +187,7 @@ class _UserContentBuilderState extends State<UserContentBuilder>
 
   Future<void> _refresh() async {
     if (_isRefreshing) return;
-    logDal('Refreshing');
+    logHiemal('Refreshing');
     _isRefreshing = true;
     refKey = MalAuth.codeChallenge(10);
     if (mounted) setState(() {});

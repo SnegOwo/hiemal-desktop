@@ -9,7 +9,7 @@ import 'package:hiemal/main.dart';
 import 'package:hiemal/cache/cachemanager.dart';
 import 'package:hiemal/screens/generalsearchscreen.dart';
 import 'package:hiemal/widgets/search/filtermodal.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 
 class ExternalApi {
   static Future<SearchResult> getGenre({
@@ -93,7 +93,7 @@ class ExternalApi {
   static Future<ExternalAnimeStatistics?> getAnimeScoreStatistics(int id) async {
     try {
       final url = '${CredMal.externalApiUrl}anime/$id/statistics';
-      logDal('Fetching score statistics from: $url');
+      logHiemal('Fetching score statistics from: $url');
 
       final response = await MalConnect.getContent(
         url,
@@ -104,17 +104,17 @@ class ExternalApi {
       );
 
       if (response != null && response is Map<String, dynamic>) {
-        logDal('Score statistics response received, parsing...');
+        logHiemal('Score statistics response received, parsing...');
         // MalConnect.getContent already returns decoded JSON, no need to jsonDecode
         final stats = ExternalAnimeStatistics.fromJson(response['data']);
-        logDal('Score statistics parsed successfully: ${stats.scores?.length ?? 0} scores');
+        logHiemal('Score statistics parsed successfully: ${stats.scores?.length ?? 0} scores');
         return stats;
       } else {
-        logDal('Score statistics response is null or invalid type');
+        logHiemal('Score statistics response is null or invalid type');
       }
       return null;
     } catch (e, stackTrace) {
-      logDal('Error fetching anime statistics: $e\n$stackTrace');
+      logHiemal('Error fetching anime statistics: $e\n$stackTrace');
       return null;
     }
   }
@@ -145,7 +145,7 @@ class ExternalApi {
     try {
       String searchUrl =
           '${CredMal.externalApiUrl}$category?q=${query ?? ''}&page=$pageNumber$custom';
-      logDal(searchUrl);
+      logHiemal(searchUrl);
       var response = await MalConnect.retryGet(searchUrl, Map());
       if (response != null && response.statusCode == 200) {
         Map<String, dynamic> result = jsonDecode(response.body) ?? {};
@@ -158,7 +158,7 @@ class ExternalApi {
                 : Paging(next: (pageNumber + 1).toString()));
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
 
     return searchResult;

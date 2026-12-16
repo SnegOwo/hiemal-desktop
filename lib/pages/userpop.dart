@@ -21,7 +21,7 @@ import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:flutter/material.dart';
 
@@ -651,6 +651,25 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
                 ),
               ),
             ),
+          // Left wash: softens the artwork's left edge behind the avatar
+          // without hiding it - a narrow falloff, gone by ~30% width.
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  stops: const [0, .06, .15, .3],
+                  colors: [
+                    palette.frost.withValues(alpha: .85),
+                    palette.frost.withValues(alpha: .4),
+                    palette.frost.withValues(alpha: .12),
+                    palette.frost.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
           // Dimmed backdrop fading to frost (the one allowed gradient).
           Positioned.fill(
             child: DecoratedBox(
@@ -915,7 +934,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
       await UserProfService.i.removeImage(id);
       return true;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
 
     return false;
@@ -941,7 +960,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
       await UserProfService.i.saveImage(id, bytes, extension);
       return true;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
 
     return false;

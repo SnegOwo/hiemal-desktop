@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/notifservice.dart';
 import 'package:hiemal/pages/settings/customsettings.dart';
 import 'package:hiemal/pages/settings/optiontile.dart';
@@ -9,7 +9,7 @@ import 'package:hiemal/pages/settings/settingheader.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/togglebutton.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:hiemal/generated/l10n.dart';
 

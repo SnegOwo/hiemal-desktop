@@ -1,5 +1,5 @@
 {
-  "dalAPIUrl": "http://127.0.0.1:8080",
+  "hiemalAPIUrl": "http://127.0.0.1:8080",
   "errorLogging": false,
   "maxLoad": 100,
   "preferredServers": [

@@ -28,7 +28,7 @@ import 'package:hiemal/widgets/forum/bbcodewidget.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/user/contenteditwidget.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -632,7 +632,7 @@ void launchURLWithConfirmation(
     if (uri != null && uri.host.isNotBlank) {
       launchURL(url);
     } else {
-      final widget = await DalPathUtils.handleUri(uri, context);
+      final widget = await HiemalPathUtils.handleUri(uri, context);
       if (widget != null) {
         gotoPage(context: context, newPage: widget);
       }
@@ -669,7 +669,7 @@ void launchLogOutConfirmation({required BuildContext context}) async {
       await MalAuth.signOut();
       restartApp(context);
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       showToast(S.current.Couldnt_sign_out_now);
     }
   }
@@ -1580,7 +1580,7 @@ class _HtmlWState extends State<HtmlW> {
 }
 
 void onLinkTap(String? url, BuildContext context) {
-  logDal(url);
+  logHiemal(url);
   if (url != null) {
     try {
       Uri uri = Uri.parse(url);
@@ -1654,7 +1654,7 @@ Future<void> _openImageLink(String href, BuildContext context) async {
   final uri = Uri.tryParse(href);
   final host = uri?.host ?? '';
   if (uri != null && (host.isEmpty || host.endsWith('myanimelist.net'))) {
-    final widget = await DalPathUtils.handleUri(uri, context);
+    final widget = await HiemalPathUtils.handleUri(uri, context);
     if (widget != null && context.mounted) {
       gotoPage(context: context, newPage: widget);
     }
@@ -1849,7 +1849,7 @@ Future<void> openFutureAndNavigate<T>({
       }
     }
   } catch (e) {
-    logDal(e);
+    logHiemal(e);
     Navigator.pop(context);
     showToast(customError ?? S.current.Couldnt_connect_network);
   }

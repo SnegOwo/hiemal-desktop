@@ -1,6 +1,6 @@
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
 
@@ -11,7 +11,7 @@ import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/headerwidget.dart';
 import 'package:hiemal/widgets/slivers.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 
 import '../../main.dart';
@@ -343,7 +343,7 @@ class _AllCharsWidgetState extends State<AllCharsWidget> {
   void initState() {
     super.initState();
     allCharsAndStaffFuture =
-        DalApi.i.getAllCharsAndStaff(widget.category, widget.id);
+        HiemalApi.i.getAllCharsAndStaff(widget.category, widget.id);
   }
 
   @override

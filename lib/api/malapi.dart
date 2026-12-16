@@ -2,7 +2,7 @@ import 'dart:collection';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:hiemal/api/credmal.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/malconnect.dart';
 import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/constant.dart';
@@ -11,8 +11,8 @@ import 'package:hiemal/main.dart';
 import 'package:hiemal/pages/settings/about.dart';
 import 'package:hiemal/user/anime_manga_pref.dart';
 import 'package:hiemal/user/user.dart';
-import 'package:dal_commons/dal_commons.dart';
-import 'package:dal_commons/dal_commons.dart' as commons;
+import 'package:hiemal_commons/hiemal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart' as commons;
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 
@@ -388,7 +388,7 @@ class MalApi {
               ));
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     return null;
   }
@@ -415,7 +415,7 @@ class MalApi {
         return '$formatted (${timeZoneName(nowDate)})';
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     return null;
   }
@@ -436,7 +436,7 @@ class MalApi {
     if (!await _checkIfDeviceIsConnected()) {
       return false;
     }
-    final config = await DalApi.i.dalConfigFuture;
+    final config = await HiemalApi.i.hiemalConfigFuture;
     var maintenances = config?.platformMaintenances ?? [];
     if (maintenances.isNotEmpty) {
       final platform = maintenances.firstWhere((e) => e.platform == type,

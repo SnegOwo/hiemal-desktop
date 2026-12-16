@@ -6,7 +6,7 @@ import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:collection/collection.dart';
 import 'package:hiemal/api/auth/auth.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/cache/cachemanager.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -25,7 +25,7 @@ import 'package:hiemal/widgets/loading/shimmerwidget.dart';
 import 'package:hiemal/widgets/selectbottom.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/translator.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
@@ -277,7 +277,7 @@ class _ContentReviewPageState extends State<ContentReviewPage> {
                 [
                   ShareInput(
                       title: S.current.Url,
-                      content: DalPathUtils.browserUrl(_buildDalNode())),
+                      content: HiemalPathUtils.browserUrl(_buildHiemalNode())),
                   ...filteredReviews
                       .map((e) => ShareInput(
                             title: '${S.current.Review_By} ${e.userName}',
@@ -290,16 +290,16 @@ class _ContentReviewPageState extends State<ContentReviewPage> {
               ),
         browserMenuItem()
           ..onTap =
-              () => DalPathUtils.launchNodeInBrowser(_buildDalNode(), context),
+              () => HiemalPathUtils.launchNodeInBrowser(_buildHiemalNode(), context),
       ],
     ));
   }
 
-  DalNode _buildDalNode() {
-    return DalNode(
+  HiemalNode _buildHiemalNode() {
+    return HiemalNode(
       category: widget.category,
       id: widget.id,
-      dalSubType: DalSubType.reviews,
+      hiemalSubType: HiemalSubType.reviews,
     );
   }
 

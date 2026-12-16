@@ -2,7 +2,7 @@ import 'package:hiemal/widgets/common/max_content_width.dart';
 import 'dart:async' as async;
 import 'dart:io';
 import 'package:hiemal/api/credmal.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/cache/cachemanager.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -33,7 +33,7 @@ import 'package:hiemal/widgets/home/bookmarks_widget.dart';
 import 'package:hiemal/widgets/home/feature_first.dart';
 import 'package:hiemal/widgets/rail_profile_icon.dart';
 import 'package:hiemal/widgets/will_pop_widget.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:line_icons/line_icons.dart';
@@ -144,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await setupScheduledNotifications();
-      DalApi.i.scheduleForMalIds.then((value) => logDal('loaded'));
+      HiemalApi.i.scheduleForMalIds.then((value) => logHiemal('loaded'));
       if (widget.uri != null) {
         Navigator.pushNamed(context, widget.uri!.path);
       } else if (widget.notifNode?.id == -1) {

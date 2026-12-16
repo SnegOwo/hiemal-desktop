@@ -2,7 +2,7 @@ import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/pages/animedetailed/synopsiswidget.dart';
@@ -24,7 +24,7 @@ import 'package:hiemal/widgets/translator.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -209,9 +209,9 @@ Widget _usernameWidget(
   }
 }
 
-DalNode? _buildDalNode(InterestStack? stack) {
+HiemalNode? _buildHiemalNode(InterestStack? stack) {
   if (stack == null) return null;
-  return DalNode(
+  return HiemalNode(
     category: 'stacks',
     id: stack!.id!,
   );
@@ -369,7 +369,7 @@ class InterestStackDetailedWidget extends StatelessWidget {
         child: IconButton(
       icon: Icon(Icons.open_in_browser),
       onPressed: () => launchURLWithConfirmation(
-          _buildDalNode(stack)?.toUrl() ?? '',
+          _buildHiemalNode(stack)?.toUrl() ?? '',
           context: context),
     ));
   }
@@ -389,7 +389,7 @@ class InterestStackDetailedWidget extends StatelessWidget {
       onPressed: () => openShareBuilder(
           context,
           buildShareInputs(
-              detailed?.node ?? stack, _buildDalNode(stack)?.toUrl() ?? ''),
+              detailed?.node ?? stack, _buildHiemalNode(stack)?.toUrl() ?? ''),
           S.current.Interest_Stack),
     ));
   }
@@ -472,7 +472,7 @@ class InterestStackDetailedWidget extends StatelessWidget {
   StateFullFutureWidget<InterestStackDetailed?> _buildFutureWidget(
       Widget Function(InterestStackDetailed?) child) {
     return StateFullFutureWidget<InterestStackDetailed>(
-      future: () => DalApi.i.getInterestStackDetailed(stack!.id!),
+      future: () => HiemalApi.i.getInterestStackDetailed(stack!.id!),
       done: (sp) {
         if (sp.data == null) {
           return child(null);
@@ -550,11 +550,11 @@ class InterestStackDetailedWidget extends StatelessWidget {
                   ..onTap = () => openShareBuilder(
                       context,
                       buildShareInputs(detailed?.node ?? stack,
-                          _buildDalNode(stack)?.toUrl() ?? ''),
+                          _buildHiemalNode(stack)?.toUrl() ?? ''),
                       S.current.Interest_Stack),
                 browserMenuItem()
                   ..onTap = () => launchURLWithConfirmation(
-                      _buildDalNode(stack)?.toUrl() ?? '',
+                      _buildHiemalNode(stack)?.toUrl() ?? '',
                       context: context),
               ],
             )),

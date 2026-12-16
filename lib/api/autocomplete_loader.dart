@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:hiemal/cache/cachemanager.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
@@ -22,17 +22,17 @@ class AutoCompleteLoader {
   }) async {
     final cached = await _fromFile() ?? await _migrateFromPreferences();
     if (cached != null) {
-      logDal('Using cached data for autocomplete');
+      logHiemal('Using cached data for autocomplete');
       return cached;
     }
     try {
       final apiURL = await baseUrl();
-      logDal('Sending request to $apiURL for autocomplete');
+      logHiemal('Sending request to $apiURL for autocomplete');
       final response = await http
           .get(Uri.parse('$apiURL/anime'), headers: {...headers()})
           .timeout(_requestTimeout);
       if (response.statusCode != 200) {
-        logDal('autocomplete request failed: ${response.statusCode}');
+        logHiemal('autocomplete request failed: ${response.statusCode}');
         return null;
       }
       final decodedBody = utf8.decode(response.bodyBytes);
@@ -40,7 +40,7 @@ class AutoCompleteLoader {
       await _writeFile(decodedBody);
       return list;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       return null;
     }
   }
@@ -56,7 +56,7 @@ class AutoCompleteLoader {
       if (age.inSeconds > _cacheSeconds) return null;
       return AnimeAutoComplete.fromList(jsonDecode(await file.readAsString()));
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       return null;
     }
   }
@@ -68,7 +68,7 @@ class AutoCompleteLoader {
       await temp.writeAsString(body);
       await temp.rename(file.path);
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -86,7 +86,7 @@ class AutoCompleteLoader {
         await _writeFile(body);
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     await manager.removeValueForService(_service, _key);
     return list;

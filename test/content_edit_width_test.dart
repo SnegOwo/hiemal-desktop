@@ -4,7 +4,7 @@ import 'package:hiemal/main.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:hiemal/widgets/user/contenteditwidget.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';

@@ -18,11 +18,13 @@ flutter run -d windows
 ```
 
 No account or API key is needed to browse or use a local profile.
-For MyAnimeList sync/search you need your own MAL panel app credentials:
+MyAnimeList sync/search works out of the box — the app ships a public
+(secretless) MAL client id. Optionally override it with your own MAL panel app:
 
 ```text
-# create the gitignored env.local with your own keys
-# (copy assets/env.example), next to hiemal.exe, in %APPDATA%\hiemal\ or the repo root:
+# gitignored and optional (copy assets/env.example) — env.local next to hiemal.exe,
+# in %APPDATA%\hiemal\ or the repo root. Leave MAL_CLIENT_SECRET empty unless you
+# registered a confidential `web` app:
 MAL_CLIENT_ID=<yours>
 MAL_CLIENT_SECRET=<yours>
 ```
@@ -50,7 +52,7 @@ flutter test      # full suite must pass
   short screen recording in the PR.
 - **Localization:** English copy goes in `lib/l10n/intl_en.arb`, then
   regenerate (`intl generate`). Other locales can stay untouched.
-- Keep the GPL-3.0 license and the original MIT notice (`NOTICE`). No upstream
+- Keep the MIT license and the original MIT notice (`NOTICE`). No upstream
   hosting/update links from the original project.
 
 ## opening a PR

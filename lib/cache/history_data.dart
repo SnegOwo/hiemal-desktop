@@ -1,7 +1,7 @@
 import 'dart:collection';
 
 import 'package:hiemal/util/streamutils.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 
 enum HistoryDataType {

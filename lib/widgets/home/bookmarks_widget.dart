@@ -13,8 +13,8 @@ import 'package:hiemal/widgets/forum/forumtopicwidget.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
-import 'package:dal_commons/commons.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 
 enum BookmarkType {

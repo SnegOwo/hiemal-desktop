@@ -11,7 +11,7 @@ import 'package:hiemal/theme/design_system.dart';
 
 import 'package:hiemal/widgets/home/animecard.dart';
 import 'package:hiemal/widgets/selectbottom.dart';
-import 'package:dal_commons/commons.dart' as dal;
+import 'package:hiemal_commons/commons.dart' as hiemal;
 import 'package:flutter/material.dart';
 import 'package:graphview/GraphView.dart';
 import 'package:flutter/services.dart';
@@ -27,9 +27,9 @@ enum _GraphOrderType {
 }
 
 class AnimeGraphWidget extends StatefulWidget {
-  final dal.AnimeGraph graph;
+  final hiemal.AnimeGraph graph;
   final int id;
-  final Map<int, dal.MyListStatus> statusMap;
+  final Map<int, hiemal.MyListStatus> statusMap;
   final List<Widget> actions;
   const AnimeGraphWidget({
     super.key,
@@ -46,13 +46,13 @@ class AnimeGraphWidget extends StatefulWidget {
 class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
   Graph _graph = Graph()..isTree = false;
   late SugiyamaAlgorithm _algorithm;
-  final Map<int, dal.GraphNode> _nodeMap = HashMap();
+  final Map<int, hiemal.GraphNode> _nodeMap = HashMap();
   final List<int> _expandedIds = [];
   final TransformationController _controller = TransformationController();
   HiemalPalette? _palette;
   final _edgeStrokeWidthMap = {
-    dal.GRelationType.sequel: 3.0,
-    dal.GRelationType.prequel: 3.0,
+    hiemal.GRelationType.sequel: 3.0,
+    hiemal.GRelationType.prequel: 3.0,
   };
   final _graphTypeMap = {
     _GraphOrderType.by_sequel: S.current.Graph_Order_By_Sequel,
@@ -94,15 +94,15 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
     edges.forEach(_addEdge);
   }
 
-  dal.GraphEdge _mapEdges(edge) {
+  hiemal.GraphEdge _mapEdges(edge) {
     if (_graphOrderType == _GraphOrderType.by_sequel) {
-      if (edge.relationType == dal.GRelationType.prequel) {
-        return dal.GraphEdge(
+      if (edge.relationType == hiemal.GRelationType.prequel) {
+        return hiemal.GraphEdge(
           source: edge.target,
           target: edge.source,
-          relationType: dal.GRelationType.sequel,
+          relationType: hiemal.GRelationType.sequel,
         );
-      } else if (edge.relationType != dal.GRelationType.sequel) {
+      } else if (edge.relationType != hiemal.GRelationType.sequel) {
         final getEdge = _getEdge(edge);
         if (getEdge != null) return getEdge;
       }
@@ -110,7 +110,7 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
     return edge;
   }
 
-  dal.GraphEdge? _getEdge(dal.GraphEdge edge) {
+  hiemal.GraphEdge? _getEdge(hiemal.GraphEdge edge) {
     int? source, target;
     final seasonOne = _nodeMap[edge.source!]?.startSeason;
     final seasonTwo = _nodeMap[edge.target!]?.startSeason;
@@ -140,7 +140,7 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
       } catch (e) {}
     }
     if (source != null && target != null) {
-      return dal.GraphEdge(
+      return hiemal.GraphEdge(
         source: source,
         target: target,
         relationType: edge.relationType,
@@ -149,13 +149,13 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
     return null;
   }
 
-  DateTime _getTimeUsingGSeason(dal.GStartSeason? seasonOne) {
+  DateTime _getTimeUsingGSeason(hiemal.GStartSeason? seasonOne) {
     return MalApi.getDateTimeForSeason(
-        seasonMapInverse[dal.seasonValues.reverse[seasonOne!.season]]!,
+        seasonMapInverse[hiemal.seasonValues.reverse[seasonOne!.season]]!,
         seasonOne.year!);
   }
 
-  void _addEdge(dal.GraphEdge edge) {
+  void _addEdge(hiemal.GraphEdge edge) {
     final fromNodeId = Node.Id(edge.source);
     final toNodeId = Node.Id(edge.target);
     _graph.addEdge(fromNodeId, toNodeId)
@@ -178,9 +178,9 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
       );
   }
 
-  Color _getColorByRelationType(dal.GRelationType? relationType) {
-    if (relationType == dal.GRelationType.sequel) return _palette!.glacier;
-    if (relationType == dal.GRelationType.prequel) return _palette!.flurry;
+  Color _getColorByRelationType(hiemal.GRelationType? relationType) {
+    if (relationType == hiemal.GRelationType.sequel) return _palette!.glacier;
+    if (relationType == hiemal.GRelationType.prequel) return _palette!.flurry;
     return _palette!.rimeStrong;
   }
 
@@ -337,7 +337,7 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
     ];
   }
 
-  Widget rectangleWidget(dal.GraphNode a) {
+  Widget rectangleWidget(hiemal.GraphNode a) {
     return Column(
       children: [
         _imageCover(a),
@@ -347,7 +347,7 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
     );
   }
 
-  Widget _textWidget(dal.GraphNode a) {
+  Widget _textWidget(hiemal.GraphNode a) {
     bool isExpanded = _expandedIds.contains(a.id);
     final textWidget = SizedBox(
       width: 130.0,
@@ -377,7 +377,7 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
   }
 
   Widget _getNodeDetails(
-      bool isExpanded, dal.GraphNode a, SizedBox textWidget) {
+      bool isExpanded, hiemal.GraphNode a, SizedBox textWidget) {
     var starField2 = starField(
       a.mean?.toString() ?? '?',
       starHeight: 15,
@@ -436,7 +436,7 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
     );
   }
 
-  void _setExpanded(dal.GraphNode a) {
+  void _setExpanded(hiemal.GraphNode a) {
     if (mounted) {
       setState(() {
         if (_expandedIds.contains(a.id)) {
@@ -448,7 +448,7 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
     }
   }
 
-  Widget _imageCover(dal.GraphNode a) {
+  Widget _imageCover(hiemal.GraphNode a) {
     final imageUrl = a.mainPicture?.large ?? a.mainPicture?.medium ?? "";
     var image = SizedBox(
       width: 120,
@@ -506,14 +506,14 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
     );
   }
 
-  void _onNodeTap(dal.GraphNode a) {
+  void _onNodeTap(hiemal.GraphNode a) {
     gotoPage(
         context: context,
         newPage: ContentDetailedScreen(
-          node: dal.Node(
+          node: hiemal.Node(
               id: a.id,
               title: a.title,
-              mainPicture: dal.Picture(
+              mainPicture: hiemal.Picture(
                 large: a.mainPicture?.large,
                 medium: a.mainPicture?.medium,
               )),
@@ -594,7 +594,7 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
         style: TextStyle(
           color: _palette!.glacier,
           fontSize: (footerHeight * 0.35).clamp(24.0, 100.0),
-          fontFamily: 'Roboto', // Default flutter font or app font
+          fontFamily: 'Geist', // Default flutter font or app font
           fontWeight: FontWeight.bold,
         ),
       );
@@ -629,12 +629,12 @@ class _AnimeGraphWidgetState extends State<AnimeGraphWidget> {
 
       await Share.shareXFiles([XFile(file.path)], text: fileName);
     } catch (e) {
-      dal.logDal(e.toString());
+      hiemal.logHiemal(e.toString());
       if (mounted) showToast(S.current.Couldnt_generate_graph);
     }
   }
 
-  void _onNodeSelect(dal.GraphNode a) {
+  void _onNodeSelect(hiemal.GraphNode a) {
     if (a.id != null) {
       _selectedId = a.id!;
       _setInitialPosition();

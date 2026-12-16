@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -216,7 +216,7 @@ class LocalProfileService {
     try {
       await (await SharedPreferences.getInstance()).setBool(_chosenKey, value);
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -232,7 +232,7 @@ class LocalProfileService {
         await _persistChosen(true);
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -241,7 +241,7 @@ class LocalProfileService {
     try {
       stored = (await SharedPreferences.getInstance()).getBool(_chosenKey);
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     _choseLocal = stored ?? false;
     try {
@@ -253,7 +253,7 @@ class LocalProfileService {
           // Corrupt profile: keep the local gate (flag set / file exists)
           // and show the local screen with a default profile instead of
           // silently falling through to the MAL path.
-          logDal(e);
+          logHiemal(e);
           _profile = {'name': ''};
         }
         // Migration: profiles created before the flag existed were only
@@ -261,7 +261,7 @@ class LocalProfileService {
         if (stored == null) await _persistChosen(true);
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     try {
       final libraryFile = await _file(_libraryFile);
@@ -269,11 +269,11 @@ class LocalProfileService {
         try {
           _library = jsonDecode(await libraryFile.readAsString());
         } catch (e) {
-          logDal(e);
+          logHiemal(e);
         }
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 

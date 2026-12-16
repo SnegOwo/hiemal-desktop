@@ -3,7 +3,7 @@ import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'package:carousel_slider/carousel_slider.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/cache/topcharactermanager.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -21,7 +21,7 @@ import 'package:hiemal/widgets/shimmecolor.dart';
 import 'package:hiemal/widgets/translator.dart';
 import 'package:hiemal/util/image_decode.dart';
 import 'package:hiemal/util/responsive_helper.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 
 enum VoiceSortType { mostRecent, favorites, title }
@@ -75,7 +75,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
 
   getSeiyuuDetails() async {
     var _personInfo =
-        await DalApi.i.getCharaPeopleInfo(id, DataUnionType.people);
+        await HiemalApi.i.getCharaPeopleInfo(id, DataUnionType.people);
     if (_personInfo != null) {
       personInfo = _personInfo as ExternalPeopleData;
 
@@ -99,7 +99,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
   }
 
   getSeiyuuPics() async {
-    var _characterPics = await DalApi.i.getPictures(id, 'people');
+    var _characterPics = await HiemalApi.i.getPictures(id, 'people');
     if (_characterPics != null && _characterPics.isNotEmpty) {
       characterPics.addAll(_characterPics);
       applyChanges();
@@ -108,7 +108,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
 
   getCharacterDetails() async {
     var _characterInfo =
-        await DalApi.i.getCharaPeopleInfo(id, DataUnionType.character);
+        await HiemalApi.i.getCharaPeopleInfo(id, DataUnionType.character);
     if (_characterInfo != null) {
       characterInfo = _characterInfo as ExternalCharacterData;
       characterPics.insert(0, characterInfo!.images?.jpg?.imageUrl ?? '');
@@ -119,7 +119,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
   }
 
   getCharacterPictures() async {
-    var _characterPics = await DalApi.i.getPictures(id, 'character');
+    var _characterPics = await HiemalApi.i.getPictures(id, 'character');
     if (_characterPics != null && _characterPics.isNotEmpty) {
       characterPics.addAll(_characterPics);
       applyChanges();
@@ -171,8 +171,8 @@ class _CharacterScreenState extends State<CharacterScreen> {
     );
   }
 
-  DalNode get _buildNode {
-    return DalNode(
+  HiemalNode get _buildNode {
+    return HiemalNode(
       category: chara.equals("character") ? "character" : "people",
       id: id,
     );
@@ -571,7 +571,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
       if (id != null && !_favoritesCache.containsKey(id)) {
         try {
           final data =
-              await DalApi.i.getCharaPeopleInfo(id, DataUnionType.character);
+              await HiemalApi.i.getCharaPeopleInfo(id, DataUnionType.character);
           if (data is ExternalCharacterData) {
             _favoritesCache[id] = data.favorites ?? 0;
           } else {
@@ -598,7 +598,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
       }
     } catch (_) {}
 
-    // 2) Fetch the rest via DalApi (characters not present in the top dataset)
+    // 2) Fetch the rest via HiemalApi (characters not present in the top dataset)
     final remaining = <VoicesFull>[];
     for (final v in _originalVoices) {
       final id = v.character?.malId;
@@ -695,10 +695,10 @@ class _CharacterCardLoaderState extends State<CharacterCardLoader> {
       }
     } catch (_) {}
 
-    // 2) Refresh via DalApi (also updates image if needed)
+    // 2) Refresh via HiemalApi (also updates image if needed)
     try {
       final data =
-          await DalApi.i.getCharaPeopleInfo(_node.id!, DataUnionType.character);
+          await HiemalApi.i.getCharaPeopleInfo(_node.id!, DataUnionType.character);
       if (data is ExternalCharacterData && mounted) {
         final imageUrl =
             data.images?.webp?.imageUrl ?? data.images?.jpg?.imageUrl;

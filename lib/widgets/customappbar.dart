@@ -13,7 +13,7 @@ import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/home/bookmarks_widget.dart';
 import 'package:hiemal/widgets/selectbottom.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 

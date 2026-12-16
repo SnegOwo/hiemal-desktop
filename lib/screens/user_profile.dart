@@ -32,7 +32,7 @@ import 'package:hiemal/widgets/user/signinpage.dart';
 import 'package:hiemal/widgets/user/stats_screen.dart';
 import 'package:hiemal/widgets/user/user_header.dart';
 import 'package:hiemal/widgets/will_pop_widget.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 
 /// `identityInHeader` is true when the caller (userpop) already renders

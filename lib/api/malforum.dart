@@ -9,8 +9,8 @@ import 'package:hiemal/main.dart';
 import 'package:hiemal/cache/cachemanager.dart';
 import 'package:hiemal/notifservice.dart';
 import 'package:hiemal/widgets/search/filtermodal.dart';
-import 'package:dal_commons/dal_commons.dart';
-import 'package:dal_commons/dal_commons.dart' as nn;
+import 'package:hiemal_commons/hiemal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart' as nn;
 import 'package:flutter/cupertino.dart';
 
 import 'package:html/parser.dart' show parse;
@@ -27,13 +27,13 @@ class MalForum {
   }
 
   static String getEndPoint(int? boardId, int? subBoardId,
-      {bool useDalEndPoint = false, bool fromHtml = false}) {
+      {bool useHiemalEndPoint = false, bool fromHtml = false}) {
     if (fromHtml) {
       return CredMal.htmlEnd;
     }
     try {
       tz.initializeTimeZones();
-      if (!useDalEndPoint ||
+      if (!useHiemalEndPoint ||
           (boardId == null &&
               subBoardId == null &&
               tz.local.name.equals("US"))) {
@@ -58,12 +58,12 @@ class MalForum {
       String? q,
       String? topicUserName,
       String? userName,
-      bool useDalEndPoint = false,
+      bool useHiemalEndPoint = false,
       bool fromHtml = false,
       Map<String, FilterOption>? filters,
       bool fromCache = false}) async {
     String endPoint = getEndPoint(boardId, subBoardId,
-        useDalEndPoint: useDalEndPoint, fromHtml: fromHtml);
+        useHiemalEndPoint: useHiemalEndPoint, fromHtml: fromHtml);
     String url = "", nextUrl = "";
     String? custom = ExternalApi.filterUrlBuilder(filters, category: "forum");
     if (fromHtml) {
@@ -104,7 +104,7 @@ class MalForum {
         url += "&user_name=$userName";
       }
     }
-    logDal(url);
+    logHiemal(url);
     if (fromHtml) {
       return getForumTopicsPage(url, nextUrl: nextUrl, fromCache: fromCache);
     } else {
@@ -142,7 +142,7 @@ class MalForum {
     int limit = 14,
     int offset = 0,
   }) async {
-    logDal("${CredMal.endPoint}forum/topic/$id?limit=$limit&offset=$offset");
+    logHiemal("${CredMal.endPoint}forum/topic/$id?limit=$limit&offset=$offset");
     return ForumTopicData.fromJson(await MalConnect.getContent(
         "${CredMal.endPoint}forum/topic/$id?limit=$limit&offset=$offset",
         fromCache: fromCache));
@@ -160,7 +160,7 @@ class MalForum {
     }
     var response = await MalConnect.httpGetAsync(url, usePlainOld: true);
     if (response == null || response.statusCode != 200) {
-      logDal(response.body);
+      logHiemal(response.body);
     } else {
       result = HtmlParsers.forumTopicsHtmlFromHtml(parse(response.body));
       result.fromCache = true;
@@ -191,7 +191,7 @@ class MalForum {
       }
       var response = await MalConnect.httpGetAsync(url, usePlainOld: true);
       if (response == null || response.statusCode != 200) {
-        logDal(response.body);
+        logHiemal(response.body);
       } else {
         result = _getClubForUserHtml(parse(response.body ?? ''), url);
         result.fromCache = true;

@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:hiemal/api/credmal.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/util/error/error_details.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -20,13 +20,13 @@ class ErrorReporting {
     PlatformDispatcher.instance.onError = (error, stack) {
       final details = FlutterErrorDetails(exception: error, stack: stack);
       FlutterError.presentError(details);
-      _processError(details).catchError((Object e) => logDal(e));
+      _processError(details).catchError((Object e) => logHiemal(e));
       return true;
     };
   }
 
   static Future<void> _processError(FlutterErrorDetails details) async {
-     final config = await DalApi.i.dalConfigFuture;
+     final config = await HiemalApi.i.hiemalConfigFuture;
     final loggingEnabled = (config)?.errorLogging;
     final includeSilent = !details.silent || (config?.includeSilent ?? false);
     if (loggingEnabled != null && loggingEnabled && includeSilent) {
@@ -65,9 +65,9 @@ class ErrorReporting {
       final url =
           '${CredMal.errorReportingUrl}/errorReporting${kDebugMode ? 'Dev' : ''}.json';
       final response = await http.post(Uri.parse(url), body: jsonEncode(data));
-      logDal(response);
+      logHiemal(response);
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 }

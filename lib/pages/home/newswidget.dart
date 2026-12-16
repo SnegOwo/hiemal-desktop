@@ -6,7 +6,7 @@ import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/common/image_preview.dart';
 import 'package:hiemal/widgets/hiemal/skeleton.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:hiemal/widgets/featured/tagswidget.dart';
 

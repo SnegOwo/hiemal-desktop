@@ -3,13 +3,13 @@ import 'package:hiemal/widgets/hiemal/pressable.dart';
 // import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import 'dart:async';
 
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/widgets/translator.dart';
-import 'package:dal_commons/commons.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -87,7 +87,7 @@ class _SysonpsisWidgetState extends State<SysonpsisWidget>
   }
 
   void setScheduleData() async {
-    final schedules = await DalApi.i.scheduleForMalIds;
+    final schedules = await HiemalApi.i.scheduleForMalIds;
     if (widget.id != null && schedules.containsKey(widget.id)) {
       scheduleData = schedules[widget.id];
     }
@@ -258,7 +258,7 @@ class _SysonpsisWidgetState extends State<SysonpsisWidget>
       buttonPadding: EdgeInsets.zero,
       reversed: true,
       onError: (error) {
-        logDal(error);
+        logHiemal(error);
         showToast("couldn't translate that 🪶");
       },
     );

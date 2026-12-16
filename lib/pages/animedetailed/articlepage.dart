@@ -1,13 +1,13 @@
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/screens/featurescreen.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/forum/nextprev.dart';
 import 'package:hiemal/widgets/loading/shimmerwidget.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 
 import '../../constant.dart';
@@ -37,7 +37,7 @@ class _ArticlePageState extends State<ArticlePage>
   int page = 1;
 
   Future<FeaturedResult> _getArticles() async {
-    return DalApi.i.searchFeaturedArticles(
+    return HiemalApi.i.searchFeaturedArticles(
       id: widget.id,
       category: widget.additonalCategory!,
       additonalCategory: widget.category!,

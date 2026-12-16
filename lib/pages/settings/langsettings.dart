@@ -5,7 +5,7 @@ import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/homepageutils.dart';
 import 'package:flutter/material.dart';
 import 'package:hiemal/generated/l10n.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import '../../constant.dart';
 
 class LangOpt {

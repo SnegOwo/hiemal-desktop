@@ -1,7 +1,7 @@
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/widgets/custombutton.dart';
 import 'package:hiemal/widgets/home/animecard.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:flutter/services.dart';

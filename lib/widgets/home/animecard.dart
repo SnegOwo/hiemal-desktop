@@ -25,8 +25,8 @@ import 'package:hiemal/widgets/home/nodebadge.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/widgets/user/stats_screen.dart';
-import 'package:dal_commons/commons.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -261,7 +261,7 @@ class AnimeGridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     String nodeTitle = getNodeTitle(node);
     if (node?.mainPicture?.large == null) {
-      logDal(node);
+      logHiemal(node);
     }
     String? time;
     if (showTime && node.broadcast != null) {
@@ -956,7 +956,7 @@ class NodeStatusValue {
       dynStatus = dynStatus.status;
     }
     setDynStatus(dynStatus);
-    // logDal(status);
+    // logHiemal(status);
   }
 
   NodeStatusValue.fromString(String _status) {

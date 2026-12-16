@@ -7,7 +7,7 @@ import 'package:hiemal/util/episode_alert_planner.dart';
 import 'package:hiemal/util/upcoming_releases.dart';
 import 'package:hiemal/pages/animedetailed/synopsiswidget.dart';
 import 'package:hiemal/widgets/home/anime_calendar.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';

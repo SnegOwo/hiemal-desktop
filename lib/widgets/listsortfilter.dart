@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/cache/cachemanager.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/enums.dart';
@@ -14,8 +14,8 @@ import 'package:hiemal/widgets/search/filtermodal.dart';
 import 'package:hiemal/widgets/user/contentbuilder.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/widgets/will_pop_widget.dart';
-import 'package:dal_commons/dal_commons.dart';
-import 'package:dal_commons/src/model/anime/schedule_data.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
+import 'package:hiemal_commons/src/model/anime/schedule_data.dart';
 import 'package:flutter/material.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
@@ -110,7 +110,7 @@ Future<List<BaseNode>> getSortedFilteredData(
           _filterCustomList(list, _sortFilterDisplay.filterOutputs, category);
     }
     if (!isSorted) {
-      final scheduleForMalIds = await DalApi.i.scheduleForMalIds;
+      final scheduleForMalIds = await HiemalApi.i.scheduleForMalIds;
       list = _sortListCustom(list, _sortFilterDisplay, scheduleForMalIds);
     }
   }
@@ -803,7 +803,7 @@ class _SortFilterPopupState extends State<SortFilterPopup> {
                         DisplaySubType.custom)
                     ? _sortFilterDisplay.displayOption.id
                     : _sortFilterDisplay.displayOption.displaySubType.name;
-            logDal('currentValue: $currentValue, groupValue: $groupValue');
+            logHiemal('currentValue: $currentValue, groupValue: $groupValue');
             return RadioListTile<String>(
               value: currentValue,
               groupValue: groupValue,

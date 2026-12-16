@@ -2,7 +2,7 @@ import 'package:hiemal/util/genre_lookup.dart';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/external_api.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/api/malforum.dart';
@@ -37,7 +37,7 @@ import 'package:hiemal/widgets/search/sliderwidget.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/widgets/will_pop_widget.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:line_icons/line_icons.dart';
@@ -483,13 +483,13 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
           fetched = await MalUser.searchUser(query, filters: _filterOutputs);
           handleUserSearchResult(query, fetched);
         } else if (["featured", "news"].contains(category)) {
-          fetched = await DalApi.i.searchFeaturedArticles(
+          fetched = await HiemalApi.i.searchFeaturedArticles(
             query: query,
             category: category,
             tag: _filterOutputs['tags']?.value,
           );
         } else if (category.equals('interest_stack')) {
-          fetched = await DalApi.i.searchInterestStacks(
+          fetched = await HiemalApi.i.searchInterestStacks(
             query: query,
             type: _filterOutputs['type']?.apiValues?.elementAt(
                 (_filterOutputs['type']
@@ -524,7 +524,7 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
     } catch (e) {
       if (isStale()) return;
       showToast(S.current.Couldnt_connect_network);
-      logDal(e);
+      logHiemal(e);
     }
 
     if (isStale()) return;
@@ -575,13 +575,13 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
               filters: _filterOutputs,
               offset: int.tryParse(searchResult!.paging!.next!) ?? 24);
         } else if (["featured", "news"].contains(category)) {
-          _searchResult = await DalApi.i.searchFeaturedArticles(
+          _searchResult = await HiemalApi.i.searchFeaturedArticles(
               query: query,
               category: category,
               tag: _filterOutputs['tags']?.value,
               page: int.tryParse(searchResult!.paging!.next!) ?? 2);
         } else if (category.equals('interest_stack')) {
-          _searchResult = await DalApi.i.searchInterestStacks(
+          _searchResult = await HiemalApi.i.searchInterestStacks(
             query: query,
             page: int.tryParse(searchResult?.paging?.next ?? '1') ?? 1,
             type: _filterOutputs['type']?.apiValues?.elementAt(
@@ -613,7 +613,7 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
         }
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
 
     if (mounted) setState(() {});
@@ -874,8 +874,8 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
   Widget _streamSimilarNames(HistoryData? data) {
     if (category.equals('anime') || category.equals('all')) {
       return StreamBuilder<bool>(
-        stream: DalApi.i.autoCompleteCacheLoaded.stream,
-        initialData: DalApi.i.autoCompleteCacheLoaded.currentValue,
+        stream: HiemalApi.i.autoCompleteCacheLoaded.stream,
+        initialData: HiemalApi.i.autoCompleteCacheLoaded.currentValue,
         builder: (_, snapshot) {
           final autoCompleteCacheLoaded = snapshot.data ?? false;
           return StreamBuilder<String>(
@@ -905,7 +905,7 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
     return CFutureBuilder<List<AnimeAutoComplete>>(
       done: (animeLink) => _buildHistory(data, animeLink.data),
       loadingChild: _buildHistory(data),
-      future: DalApi.i.autoCompleteAnime(text),
+      future: HiemalApi.i.autoCompleteAnime(text),
     );
   }
 

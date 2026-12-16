@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_custom_tabs/flutter_custom_tabs_lite.dart' as cc;
@@ -42,7 +42,7 @@ Future<void> _openInWebView(BuildContext? context, String url) async {
       ),
     );
   } catch (e) {
-    logDal(e.toString());
+    logHiemal(e.toString());
     showToast(S.current.No_Connection);
   }
 }

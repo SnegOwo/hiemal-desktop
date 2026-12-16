@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:hiemal/api/server_selection.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PreferredServers _server(String url, int load) =>

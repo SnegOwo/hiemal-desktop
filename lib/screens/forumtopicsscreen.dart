@@ -5,7 +5,7 @@ import 'package:hiemal/constant.dart';
 import 'package:hiemal/screens/plainscreen.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/forum/forumtopicwidget.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/util/responsive_helper.dart';
@@ -67,7 +67,7 @@ class _ForumTopicsScreenLessState extends State<ForumTopicsScreenLess> {
       );
       return topics?.data ?? [];
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       showToast(S.current.Couldnt_connect_network);
       return [];
     }

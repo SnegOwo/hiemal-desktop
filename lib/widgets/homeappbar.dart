@@ -7,7 +7,7 @@ import 'package:hiemal/util/image_decode.dart';
 import 'package:hiemal/widgets/custombutton.dart';
 import 'package:hiemal/widgets/home/bookmarks_widget.dart';
 import 'package:hiemal/widgets/home/anime_calendar.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 
 import '../api/maluser.dart';
@@ -66,7 +66,7 @@ class _AppBarHomeState extends State<AppBarHome> {
       userProf = await _userProfileFuture;
       if (mounted) setState(() {});
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 

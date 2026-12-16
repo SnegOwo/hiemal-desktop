@@ -10,7 +10,7 @@ import 'package:hiemal/util/local_profile_service.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 
 class BottomNavBar extends StatefulWidget {

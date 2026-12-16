@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:hiemal/api/auth/auth.dart';
 import 'package:hiemal/api/auth/authresp.dart';
+import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/cache/cachemanager.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/user/user.dart';
@@ -201,7 +202,7 @@ void main() {
     final ok = await http.runWithClient(
       () => MalAuth.onCodeReceived('code-1', 'verifier-1'),
       () => MockClient((req) async {
-        expect(req.url.host, 'myanimelist.net');
+        expect(req.url, Uri.parse(CredMal.otokenEndPoint));
         return http.Response(
           jsonEncode({
             'access_token': 'new-access',

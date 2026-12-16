@@ -9,7 +9,7 @@ import 'package:hiemal/widgets/home/animecard.dart';
 import 'package:hiemal/widgets/selectbottom.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/user/stats_screen.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 
 /// Table width under which the rows-per-page selector is dropped from the

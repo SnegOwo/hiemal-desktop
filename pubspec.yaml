@@ -12,7 +12,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # build by specifying --build-name and --build-number, respectively.
 # On Windows the build name and number are informational only.
 
-version: 0.1.1-alpha+2
+version: 0.0.1-lambda+1
 
 environment:
   sdk: '>=3.2.6 <4.0.0'
@@ -61,10 +61,10 @@ dependencies:
   dynamic_color: ^1.7.0
   device_info_plus: ^10.1.2
   flutter_dotenv: ^5.1.0
-  dal_api:
-    path: ./dal-api
-  dal_commons:
-    path: ./dal-api/dal_commons
+  hiemal_api:
+    path: ./hiemal-api
+  hiemal_commons:
+    path: ./hiemal-api/hiemal_commons
 
   flutter_localizations:
     sdk: flutter
@@ -124,7 +124,8 @@ flutter:
     - assets/images/user-unknown.jpg
     - assets/images/youtube.png
     - assets/images/error_image.png
-    - assets/animations/
+    - assets/animations/frost_horse.png
+    - assets/animations/frost_horse.webp
     # - images/a_dot_ham.jpeg
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware.
@@ -145,14 +146,6 @@ flutter:
         - asset: assets/fonts/Poppins-Italic.ttf
           style: italic
         - asset: assets/fonts/Poppins-Bold.ttf
-          weight: 700
-
-    - family: Roboto
-      fonts:
-        - asset: assets/fonts/Roboto-Regular.ttf
-        - asset: assets/fonts/Roboto-Italic.ttf
-          style: italic
-        - asset: assets/fonts/Roboto-Bold.ttf
           weight: 700
 
     - family: OpenSans

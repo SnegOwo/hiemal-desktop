@@ -9,7 +9,7 @@ void main() {
 
   test('a numeric anime ID resolves without a title slug', () async {
     for (final existing in [true, false]) {
-      final route = await DalPathUtils.resolveRoute('anime/1',
+      final route = await HiemalPathUtils.resolveRoute('anime/1',
           fromExistingScreen: existing);
       final page = existing ? route : (route as OpenScreen).loadWidget;
       expect(page, isA<ContentDetailedScreen>());
@@ -20,7 +20,7 @@ void main() {
   group('opened from inside the app', () {
     for (final route in unresolvable) {
       test('"$route" shows the unhandled link page', () async {
-        final widget = await DalPathUtils.resolveRoute(
+        final widget = await HiemalPathUtils.resolveRoute(
           route,
           fromExistingScreen: true,
         );
@@ -29,7 +29,7 @@ void main() {
     }
 
     test('a valid route resolves to its page', () async {
-      final widget = await DalPathUtils.resolveRoute(
+      final widget = await HiemalPathUtils.resolveRoute(
         'anime/1/Naruto',
         fromExistingScreen: true,
       );
@@ -40,7 +40,7 @@ void main() {
   group('opened at app start', () {
     for (final route in unresolvable) {
       test('"$route" falls back to the normal start screen', () async {
-        final widget = await DalPathUtils.resolveRoute(
+        final widget = await HiemalPathUtils.resolveRoute(
           route,
           fromExistingScreen: false,
         );
@@ -50,7 +50,7 @@ void main() {
     }
 
     test('a valid route is passed to the start screen', () async {
-      final widget = await DalPathUtils.resolveRoute(
+      final widget = await HiemalPathUtils.resolveRoute(
         'anime/1/Naruto',
         fromExistingScreen: false,
       );

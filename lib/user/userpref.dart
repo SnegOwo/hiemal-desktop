@@ -4,7 +4,7 @@ import 'package:hiemal/screens/contentdetailedscreen.dart';
 import 'package:hiemal/screens/generalsearchscreen.dart';
 import 'package:hiemal/user/anime_manga_pref.dart';
 import 'package:hiemal/user/hompagepref.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/services.dart';
 
 class UserPreferences {
@@ -211,7 +211,7 @@ class UserPreferences {
           _animeMangaPagePreferences = AnimeMangaPagePreferences.fromJson(
               json['animeMangaPagePreferences']);
         } catch (e) {
-          logDal(e);
+          logHiemal(e);
         }
       }
     }

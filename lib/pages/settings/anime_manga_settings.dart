@@ -9,7 +9,7 @@ import 'package:hiemal/user/anime_manga_tab_pref.dart';
 import 'package:hiemal/widgets/selectbottom.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/togglebutton.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:hiemal/enums.dart';
 

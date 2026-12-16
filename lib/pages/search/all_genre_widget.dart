@@ -1,6 +1,6 @@
 import 'package:auto_size_text/auto_size_text.dart';
 
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/maps.dart';
 import 'package:hiemal/main.dart';
@@ -14,7 +14,7 @@ import 'package:hiemal/widgets/home/animecard.dart';
 import 'package:hiemal/widgets/loading/loadingcard.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
 import 'package:hiemal/widgets/translator.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 
 class AllGenreWidget extends StatelessWidget {
@@ -29,7 +29,7 @@ class AllGenreWidget extends StatelessWidget {
     return StateFullFutureWidget<List<GenreType>>(
       done: (data) => _buildExpandableGenreCategories(data.data ?? [], context),
       loadingChild: _loading(),
-      future: () => DalApi.i.getGenreTypes(category),
+      future: () => HiemalApi.i.getGenreTypes(category),
     );
   }
 

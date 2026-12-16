@@ -16,7 +16,7 @@ zero accent hues — the artwork brings every colour, hiemal keeps the room quie
 
 [![Website](https://img.shields.io/badge/website-hiemal.vercel.app-black?style=flat-square)](https://hiemal.vercel.app/)
 [![Flutter](https://img.shields.io/badge/built%20with-flutter-02569B?style=flat-square&logo=flutter&logoColor=white)](#)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-black?style=flat-square)](/LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-black?style=flat-square)](/LICENSE)
 [![Platform](https://img.shields.io/badge/platform-windows%20desktop-111111?style=flat-square)](#getting-started)
 [![Version](https://img.shields.io/badge/version-0.1.1--alpha-2A2A2A?style=flat-square)](#getting-started)
 
@@ -109,7 +109,7 @@ For any problem or question, contact me at
 
 ## license
 
-GPL-3.0 - see [LICENSE](/LICENSE). DailyAL's original MIT notice is kept in [NOTICE](NOTICE).
+MIT — see [LICENSE](/LICENSE). DailyAL's original MIT notice is kept in [NOTICE](NOTICE).
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/images/sneg-signature-white.png"/><img src="assets/images/sneg-signature-black.png" alt="Sneg" width="180"/></picture></p>
 

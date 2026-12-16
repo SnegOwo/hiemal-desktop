@@ -1,5 +1,5 @@
 import 'package:hiemal/widgets/hiemal/pressable.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/screens/generalsearchscreen.dart';
 import 'package:hiemal/screens/plainscreen.dart';
@@ -12,8 +12,8 @@ import 'package:hiemal/widgets/custombutton.dart';
 import 'package:hiemal/widgets/listsortfilter.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
-import 'package:dal_commons/dal_commons.dart';
-import 'package:dal_commons/src/model/anime/anime_graph.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
+import 'package:hiemal_commons/src/model/anime/anime_graph.dart';
 import 'package:flutter/material.dart';
 import 'package:hiemal/generated/l10n.dart';
 
@@ -72,7 +72,7 @@ class _RelatedAnimeWidgetState extends State<RelatedAnimeWidget>
   void _setAnimeGraph() async {
     final now = DateTime.now().millisecondsSinceEpoch / 1000;
     try {
-      _graph = await DalApi.i.getAnimeGraph(widget.id);
+      _graph = await HiemalApi.i.getAnimeGraph(widget.id);
       final then = DateTime.now().millisecondsSinceEpoch / 1000;
       if (_graph is AnimeGraph && nullOrEmpty(_graph.edges)) {
         throw Error();
@@ -207,7 +207,7 @@ class _RelatedAnimeWidgetState extends State<RelatedAnimeWidget>
                               .map((f) => buildShareOutput(
                                     buildShareInputs(
                                       f.content,
-                                      DalPathUtils.browserUrl(DalNode(
+                                      HiemalPathUtils.browserUrl(HiemalNode(
                                         category: widget.category,
                                         id: f.content!.id!,
                                       )),
@@ -225,11 +225,11 @@ class _RelatedAnimeWidgetState extends State<RelatedAnimeWidget>
           AppbarMenuItem(
             S.current.Edit,
             createIcon(Icons.edit),
-            onTap: () => DalPathUtils.launchNodeInBrowser(
-              DalNode(
+            onTap: () => HiemalPathUtils.launchNodeInBrowser(
+              HiemalNode(
                   id: widget.id,
                   category: widget.category,
-                  dalSubType: DalSubType.relations,
+                  hiemalSubType: HiemalSubType.relations,
                   queryParams: {
                     '${widget.category.equals('anime') ? "aid" : "mid"}':
                         widget.id,

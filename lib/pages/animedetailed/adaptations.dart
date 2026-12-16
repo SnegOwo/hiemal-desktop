@@ -5,7 +5,7 @@ import 'package:hiemal/constant.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/util/image_decode.dart';
 import 'package:hiemal/util/pathutils.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 
 class AdaptationsWidget extends StatelessWidget {
@@ -26,7 +26,7 @@ class AdaptationsWidget extends StatelessWidget {
             index: index,
             child: Card(
               child: HiemalPressable(
-                onTap: () => DalPathUtils.navigateByNode(nodes[index]),
+                onTap: () => HiemalPathUtils.navigateByNode(nodes[index]),
                 borderRadius: BorderRadius.circular(12),
                 child: SizedBox(
                   width: 160,

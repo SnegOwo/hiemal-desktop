@@ -4,7 +4,7 @@ import 'package:hiemal/main.dart';
 import 'package:hiemal/screens/clubscreen.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/custombutton.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:hiemal/util/responsive_helper.dart';
 import 'package:flutter/material.dart';
 

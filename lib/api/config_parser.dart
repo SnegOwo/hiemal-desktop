@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:hiemal/api/credmal.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 
 Servers parseServersConfig(String body) {
   try {

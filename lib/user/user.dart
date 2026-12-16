@@ -8,8 +8,8 @@ import 'package:hiemal/theme/themedata.dart';
 import 'package:hiemal/user/hompagepref.dart';
 import 'package:hiemal/user/userpref.dart';
 import 'package:hiemal/util/homepageutils.dart';
-import 'package:dal_api/dal_local_api.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_api/hiemal_local_api.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -93,7 +93,7 @@ class User with ChangeNotifier {
     if (!kIsWeb && updateAuth) {
       await ss.write(key: "authResponse", value: jsonEncode(this.authResponse));
     }
-    if (kDebugMode) logDal("Updated User Instance -> ${this.toJson()}");
+    if (kDebugMode) logHiemal("Updated User Instance -> ${this.toJson()}");
     if (shouldNotify) {
       notifyListeners();
     }

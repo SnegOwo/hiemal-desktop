@@ -17,7 +17,7 @@ import 'package:hiemal/widgets/slivers.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import '../../constant.dart';
 
 class HomePageSettings extends StatefulWidget {

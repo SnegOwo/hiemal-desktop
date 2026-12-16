@@ -24,4 +24,18 @@ void main() {
       expect(config.preferredServers, isEmpty);
     });
   }
+
+  test('reads legacy dalAPIUrl key', () {
+    final config = parseServersConfig('{"dalAPIUrl":"http://legacy/"}');
+
+    expect(config.hiemalAPIUrl, 'http://legacy/');
+  });
+
+  test('hiemalAPIUrl wins over legacy dalAPIUrl', () {
+    final config = parseServersConfig(
+      '{"dalAPIUrl":"http://legacy/","hiemalAPIUrl":"http://new/"}',
+    );
+
+    expect(config.hiemalAPIUrl, 'http://new/');
+  });
 }

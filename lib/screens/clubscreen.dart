@@ -1,5 +1,5 @@
 import 'package:hiemal/api/credmal.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/enums.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/screens/contentdetailedscreen.dart';
@@ -13,7 +13,7 @@ import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/home/bookmarks_widget.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 
 import '../constant.dart';
@@ -53,7 +53,7 @@ class _ClubScreenState extends State<ClubScreen> {
   int get _id => widget.clubHtml.clubId!;
 
   Future<void> getClubInfo() async {
-    clubData = (await DalApi.i.getClubData(_id)).data;
+    clubData = (await HiemalApi.i.getClubData(_id)).data;
     clubData?.details?.staffs?.forEach((staff) {
       final position = staff.position;
       final username = staff.user?.username;
@@ -97,7 +97,7 @@ class _ClubScreenState extends State<ClubScreen> {
               context: context,
               newPage: TitlebarScreen(
                 InfinitePagination(
-                  future: (offset) => DalApi.i.getClubTopics(_id, offset),
+                  future: (offset) => HiemalApi.i.getClubTopics(_id, offset),
                   pageSize: _typePageMap[_ViewAllType.forum]!,
                   itemBuilder: (_, item, index) =>
                       ForumTopicWidget(topic: item.rowItems.first),
@@ -245,7 +245,7 @@ class _ClubScreenState extends State<ClubScreen> {
         context: context,
         newPage: TitlebarScreen(
           InfinitePagination(
-            future: (offset) => DalApi.i.getClubMember(_id, offset),
+            future: (offset) => HiemalApi.i.getClubMember(_id, offset),
             pageSize: _typePageMap[_ViewAllType.members]!,
             itemBuilder: (_, item, index) =>
                 _buildMemberTile(index, item.rowItems.first),
@@ -387,7 +387,7 @@ class _ClubScreenState extends State<ClubScreen> {
           context: context,
           newPage: TitlebarScreen(
             InfinitePagination(
-              future: (offset) => DalApi.i.getClubComments(_id, offset),
+              future: (offset) => HiemalApi.i.getClubComments(_id, offset),
               pageSize: _typePageMap[_ViewAllType.comments]!,
               itemBuilder: (_, item, index) =>
                   _commentsTitle(index, item.rowItems.first),

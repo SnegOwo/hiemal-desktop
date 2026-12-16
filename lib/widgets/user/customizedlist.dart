@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/enums.dart';
@@ -21,8 +21,8 @@ import 'package:hiemal/widgets/headerwidget.dart';
 import 'package:hiemal/widgets/home/animecard.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/widgets/will_pop_widget.dart';
-import 'package:dal_commons/commons.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
@@ -105,7 +105,7 @@ class _ContentCustomizerState extends State<ContentCustomizer> {
   }
 
   void _setNewDisplayProfile(ContentCardProps value) {
-    logDal('Updated value: $value');
+    logHiemal('Updated value: $value');
     if (user.pref.animeMangaPagePreferences.contentCardProps == null) {
       user.pref.animeMangaPagePreferences.contentCardProps = [value];
     } else {
@@ -215,8 +215,8 @@ class _CustomizableFieldWidgetState extends State<CustomizableFieldWidget> {
     _fieldValues =
         Map.fromIterable(props.fields, key: (e) => e.type, value: (e) => e);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      DalApi.i.onScheduleLoaded(() {
-        logDal('Schedule loaded');
+      HiemalApi.i.onScheduleLoaded(() {
+        logHiemal('Schedule loaded');
         if (mounted) {
           setState(() {});
         }
@@ -551,7 +551,7 @@ class _CustomizableFieldWidgetState extends State<CustomizableFieldWidget> {
   }
 
   Widget _episodeCounterWidget() {
-    final data = DalApi.i.scheduleForMalIdsSync[node!.id!];
+    final data = HiemalApi.i.scheduleForMalIdsSync[node!.id!];
     if (data?.timestamp == null) {
       return SB.z;
     }
@@ -581,7 +581,7 @@ class _CustomizableFieldWidgetState extends State<CustomizableFieldWidget> {
 
   SizedBox _editWatchedBtnWidget() {
     NodeStatusValue nsv = NodeStatusValue.fromListStatus(myListStatus);
-    final data = DalApi.i.scheduleForMalIdsSync[node!.id!];
+    final data = HiemalApi.i.scheduleForMalIdsSync[node!.id!];
     int? episodes;
     if (node?.numEpisodes == null || node!.numEpisodes == 0) {
       if (data?.episode != null) {
@@ -703,7 +703,7 @@ class _CustomizableFieldWidgetState extends State<CustomizableFieldWidget> {
       if (alreadyAired && content2.numEpisodes != null) {
         result = _episodeUnseenWidgets(content2.numEpisodes!, episodesWatched);
       } else {
-        var data = DalApi.i.scheduleForMalIdsSync[content2.id!];
+        var data = HiemalApi.i.scheduleForMalIdsSync[content2.id!];
         if (data != null) {
           result = unseenUsingScheduleData(
             data: data,
@@ -879,7 +879,7 @@ class _CustomizableFieldWidgetState extends State<CustomizableFieldWidget> {
     }
     var episodes = node!.numEpisodes;
     if (episodes == 0) {
-      var episode = DalApi.i.scheduleForMalIdsSync[node!.id!]?.episode;
+      var episode = HiemalApi.i.scheduleForMalIdsSync[node!.id!]?.episode;
       if (episode != null) {
         episodes = episode - 1;
       }
@@ -928,7 +928,7 @@ class _CustomizableFieldWidgetState extends State<CustomizableFieldWidget> {
   }
 
   Widget _nextEpisodeFullCounterWidget() {
-    final data = DalApi.i.scheduleForMalIdsSync[node!.id!];
+    final data = HiemalApi.i.scheduleForMalIdsSync[node!.id!];
     if (data?.timestamp == null) {
       return SB.z;
     }
@@ -937,7 +937,7 @@ class _CustomizableFieldWidgetState extends State<CustomizableFieldWidget> {
   }
 
   Widget _airingDateWidget() {
-    final data = DalApi.i.scheduleForMalIdsSync[node!.id!];
+    final data = HiemalApi.i.scheduleForMalIdsSync[node!.id!];
     final date = MalApi.getScheduleDate(data?.timestamp);
     if (date == null) {
       return SB.z;

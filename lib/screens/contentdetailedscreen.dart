@@ -1,7 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/external_api.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/cache/history_data.dart';
@@ -53,7 +53,7 @@ import 'package:hiemal/widgets/loading/skeleton.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/user/contenteditwidget.dart';
 import 'package:hiemal/widgets/will_pop_widget.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
@@ -265,7 +265,7 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
       }
       contentDetailed = details;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       _onLoadFailed();
       return;
     }
@@ -277,20 +277,20 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
 
   Future<void> _setScheduleData() async {
     try {
-      _scheduleData = (await DalApi.i.scheduleForMalIds)[_id];
+      _scheduleData = (await HiemalApi.i.scheduleForMalIds)[_id];
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
   Future<void> getMalApiHtmlContent() async {
     try {
       animeDetailedHtml =
-          (await DalApi.i.getContent(widget.category, _id, htmlOnly: true))
+          (await HiemalApi.i.getContent(widget.category, _id, htmlOnly: true))
               .html;
       updateVisibleSections();
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -299,7 +299,7 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
       externalAnimeVideo = await ExternalApi.getAnimeVideos(_id);
       updateVisibleSections();
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -764,10 +764,10 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
             menuItems: [
               browserMenuItem()
                 ..onTap = () => launchURLWithConfirmation(
-                    DalNode(
+                    HiemalNode(
                             id: _id,
                             category: widget.category,
-                            dalSubType: DalSubType.forum)
+                            hiemalSubType: HiemalSubType.forum)
                         .toUrl(),
                     context: context),
             ],
@@ -807,7 +807,7 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
                         [
                           ShareInput(
                               title: S.current.Url,
-                              content: _buildRecommDalNode().toUrl()),
+                              content: _buildRecommHiemalNode().toUrl()),
                           ...(contentDetailed.recommendations
                                   as List<Recommendation>)
                               .map((e) => ShareInput(
@@ -816,7 +816,7 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
                                     content: buildShareOutput(
                                         buildShareInputs(
                                             e.recommNode,
-                                            DalNode(
+                                            HiemalNode(
                                               category: widget.category,
                                               id: e.recommNode!.id!,
                                             ).toUrl()),
@@ -830,7 +830,7 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
                 bookMarkMenuItem(context),
                 browserMenuItem()
                   ..onTap = () => launchURLWithConfirmation(
-                      _buildRecommDalNode().toUrl(),
+                      _buildRecommHiemalNode().toUrl(),
                       context: context)
               ],
             )
@@ -838,11 +838,11 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
         ));
   }
 
-  DalNode _buildRecommDalNode() {
-    return DalNode(
+  HiemalNode _buildRecommHiemalNode() {
+    return HiemalNode(
       category: widget.category,
       id: _id,
-      dalSubType: DalSubType.userrecs,
+      hiemalSubType: HiemalSubType.userrecs,
     );
   }
 
@@ -906,9 +906,9 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
         ));
   }
 
-  DalNode _buildCharactersNode() {
-    return DalNode(
-        id: _id, category: widget.category, dalSubType: DalSubType.characters);
+  HiemalNode _buildCharactersNode() {
+    return HiemalNode(
+        id: _id, category: widget.category, hiemalSubType: HiemalSubType.characters);
   }
 
   void _showInterestStackAll() {
@@ -922,7 +922,7 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
             type: DisplayType.list_vert,
           ),
           loadingChild: loadingCenterColored,
-          future: () => DalApi.i
+          future: () => HiemalApi.i
               .getInterestStackList(category: widget.category, categoryId: _id),
         ),
         appbarTitle: S.current.Interest_Stacks,
@@ -932,9 +932,9 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
               bookMarkMenuItem(context),
               browserMenuItem()
                 ..onTap = () => launchURLWithConfirmation(
-                    DalNode(
+                    HiemalNode(
                       category: widget.category,
-                      dalSubType: DalSubType.stacks,
+                      hiemalSubType: HiemalSubType.stacks,
                       id: _id,
                     ).toUrl(),
                     context: context),
@@ -970,9 +970,9 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
     );
   }
 
-  DalNode get _mangaCharNode => DalNode(
+  HiemalNode get _mangaCharNode => HiemalNode(
         category: 'manga',
-        dalSubType: DalSubType.characters,
+        hiemalSubType: HiemalSubType.characters,
         id: _id,
       );
 
@@ -2709,8 +2709,8 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
   }
 
   String _getShareableContent() {
-    return DalPathUtils.browserUrl(
-      DalNode(
+    return HiemalPathUtils.browserUrl(
+      HiemalNode(
         category: widget.category,
         id: _id,
         title: _title.getFormattedTitleForHtml(),

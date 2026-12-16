@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:ui' show ImageByteFormat;
 
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';

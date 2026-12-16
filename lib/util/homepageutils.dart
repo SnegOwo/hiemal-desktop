@@ -1,5 +1,5 @@
 import 'package:hiemal/api/credmal.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/api/malforum.dart';
 import 'package:hiemal/api/maluser.dart';
@@ -17,7 +17,7 @@ import 'package:hiemal/widgets/search/filtermodal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:hiemal/generated/l10n.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 
 class HomePageUtils {
   HomePageUtils._internal();
@@ -100,7 +100,7 @@ class HomePageUtils {
           fromCache: fromCache,
         );
       case HomePageType.news:
-        return DalApi.i.searchFeaturedArticles(category: 'news', tag: 'all');
+        return HiemalApi.i.searchFeaturedArticles(category: 'news', tag: 'all');
       default:
     }
   }

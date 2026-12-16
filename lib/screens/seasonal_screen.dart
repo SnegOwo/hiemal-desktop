@@ -9,7 +9,7 @@ import 'package:hiemal/widgets/custombutton.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/listsortfilter.dart';
 import 'package:hiemal/widgets/user/contentbuilder.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:line_icons/line_icon.dart';
 import 'package:line_icons/line_icons.dart';
@@ -222,7 +222,7 @@ class _SeasonalScreenState extends State<SeasonalScreen>
     currentYearIndex = _season.year;
     setImageUrl();
     if (mounted) setState(() {});
-    logDal('Date-${DateTime.now().difference(date)}');
+    logHiemal('Date-${DateTime.now().difference(date)}');
   }
 
   Future<List<BaseNode>> seasonalFuture(

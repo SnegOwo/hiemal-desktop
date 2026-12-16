@@ -2,7 +2,7 @@ import 'package:hiemal/constant.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/screens/characterscreen.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 
 import '../main.dart';

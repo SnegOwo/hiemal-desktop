@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:intl/intl.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:html_unescape/html_unescape.dart';
 
 import '../../constant.dart';

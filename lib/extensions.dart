@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 
 extension NavigatorStateExtension on NavigatorState {
   void pushNamedIfNotCurrent(String routeName, {Object? arguments}) {

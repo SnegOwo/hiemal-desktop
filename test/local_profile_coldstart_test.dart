@@ -10,7 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/screens/homescreen.dart';
@@ -80,10 +80,10 @@ void main() {
           },
         },
       }));
-      // Warm DalApi's singleton (HomeScreen post-frame touches the schedule
+      // Warm HiemalApi's singleton (HomeScreen post-frame touches the schedule
       // future) so its one-off background fetch is not counted below.
       await http.runWithClient(() async {
-        await DalApi.i.scheduleForMalIds.then((_) {}, onError: (_) {});
+        await HiemalApi.i.scheduleForMalIds.then((_) {}, onError: (_) {});
       }, () => MockClient((_) async => throw Exception('offline')));
     });
 

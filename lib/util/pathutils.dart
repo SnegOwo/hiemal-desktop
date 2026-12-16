@@ -13,40 +13,40 @@ import 'package:hiemal/screens/intro/introscreen.dart';
 import 'package:hiemal/screens/openscreen.dart';
 import 'package:hiemal/screens/unhandled_link_screen.dart';
 import 'package:hiemal/screens/user_profile.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/widgets.dart';
 
 import '../constant.dart';
 
-enum DalSubType { relations, reviews, userrecs, characters, forum, stacks }
+enum HiemalSubType { relations, reviews, userrecs, characters, forum, stacks }
 
-class DalNode {
+class HiemalNode {
   final String category;
   final int? id;
   final int? topicid;
   final int? boardid;
   final int? subBoardid;
   final String? title;
-  final DalSubType? dalSubType;
+  final HiemalSubType? hiemalSubType;
   final Map<String, dynamic>? queryParams;
-  DalNode({
+  HiemalNode({
     required this.category,
     this.id,
     this.topicid,
     this.boardid,
     this.subBoardid,
     this.title,
-    this.dalSubType,
+    this.hiemalSubType,
     this.queryParams,
   });
 
   String toUrl() {
-    return DalPathUtils.browserUrl(this);
+    return HiemalPathUtils.browserUrl(this);
   }
 }
 
-class DalPathUtils {
-  static String browserUrl(DalNode node) {
+class HiemalPathUtils {
+  static String browserUrl(HiemalNode node) {
     String url = CredMal.htmlEnd;
     String category = node.category;
     switch (category) {
@@ -54,18 +54,18 @@ class DalPathUtils {
       case 'people':
       case 'anime':
       case 'manga':
-        if (node.dalSubType != null) {
-          switch (node.dalSubType) {
-            case DalSubType.relations:
+        if (node.hiemalSubType != null) {
+          switch (node.hiemalSubType) {
+            case HiemalSubType.relations:
               url =
-                  '${CredMal.dbChangesEnd}?${buildQueryParams(node.queryParams!..['t'] = DalSubType.relations.name)}';
+                  '${CredMal.dbChangesEnd}?${buildQueryParams(node.queryParams!..['t'] = HiemalSubType.relations.name)}';
               break;
-            case DalSubType.stacks:
-            case DalSubType.forum:
-            case DalSubType.characters:
-            case DalSubType.userrecs:
-            case DalSubType.reviews:
-              url += '${node.category}/${node.id}/_/${node.dalSubType!.name}';
+            case HiemalSubType.stacks:
+            case HiemalSubType.forum:
+            case HiemalSubType.characters:
+            case HiemalSubType.userrecs:
+            case HiemalSubType.reviews:
+              url += '${node.category}/${node.id}/_/${node.hiemalSubType!.name}';
               break;
             default:
           }
@@ -90,7 +90,7 @@ class DalPathUtils {
     return url;
   }
 
-  static void launchNodeInBrowser(DalNode node, BuildContext context) {
+  static void launchNodeInBrowser(HiemalNode node, BuildContext context) {
     launchURLWithConfirmation(browserUrl(node), context: context);
   }
 
@@ -145,7 +145,7 @@ class DalPathUtils {
     try {
       widget = await handleUri(Uri.tryParse(name ?? ''));
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     if (fromExistingScreen) {
       return widget ?? const UnhandledLinkScreen();
@@ -197,7 +197,7 @@ class DalPathUtils {
                 uri.pathSegments.length > 2 ? uri.pathSegments[2] : null),
       );
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     return null;
   }
@@ -216,7 +216,7 @@ class DalPathUtils {
         widget = ForumTopicsScreen(subBoardId: subBoardid);
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     return widget;
   }
@@ -232,7 +232,7 @@ class DalPathUtils {
         );
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     return widget;
   }
@@ -248,7 +248,7 @@ class DalPathUtils {
         );
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     return widget;
   }

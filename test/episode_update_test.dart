@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/user/user.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';

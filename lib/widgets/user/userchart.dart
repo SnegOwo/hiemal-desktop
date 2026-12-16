@@ -4,7 +4,7 @@ import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -186,7 +186,7 @@ class _UserChartState extends State<UserChart> {
                           pieTouchData: PieTouchData(
                               enabled: true,
                               touchCallback: (event, response) {
-                                logDal(response
+                                logHiemal(response
                                     ?.touchedSection?.touchedSectionIndex);
                                 setState(() {
                                   stopTimer = true;

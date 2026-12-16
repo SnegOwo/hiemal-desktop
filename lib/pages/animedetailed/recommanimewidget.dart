@@ -1,7 +1,7 @@
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'package:hiemal/api/credmal.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/screens/contentdetailedscreen.dart';
@@ -12,7 +12,7 @@ import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/util/responsive_helper.dart';
 import 'package:hiemal/widgets/translator.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 
 class RecommendedAnimeWidget extends StatelessWidget {
@@ -64,7 +64,7 @@ class _ContentFullRecommendationState extends State<ContentFullRecommendation>
   void initState() {
     super.initState();
     recomBaseFuture =
-        DalApi.i.getRecomData(id: widget.id, category: widget.category);
+        HiemalApi.i.getRecomData(id: widget.id, category: widget.category);
   }
 
   @override

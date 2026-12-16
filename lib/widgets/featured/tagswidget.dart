@@ -5,7 +5,7 @@ import 'package:hiemal/screens/generalsearchscreen.dart';
 import 'package:hiemal/widgets/search/filtermodal.dart';
 import 'package:flutter/material.dart';
 import 'package:hiemal/extensions.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 
 class TagsWidget extends StatelessWidget {
   final List<String> tags;

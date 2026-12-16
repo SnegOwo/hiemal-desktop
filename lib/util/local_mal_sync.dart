@@ -1,4 +1,4 @@
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/util/local_profile_service.dart';
@@ -69,7 +69,7 @@ class LocalMalSync {
           failed++;
         }
       } catch (e) {
-        logDal(e);
+        logHiemal(e);
         failed++;
       }
     }

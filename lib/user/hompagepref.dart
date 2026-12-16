@@ -2,7 +2,7 @@ import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/enums.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/user/prefvalue.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -18,7 +18,7 @@ enum HomePageType {
   news
 }
 
-enum EndPointType { mal, external, html, dal }
+enum EndPointType { mal, external, html, hiemal }
 
 @JsonSerializable()
 class HomePageApiPref {

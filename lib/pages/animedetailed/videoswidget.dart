@@ -8,7 +8,7 @@ import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/util/image_decode.dart';
 import 'package:hiemal/util/responsive_helper.dart';
 import 'package:hiemal/widgets/custombutton.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webviewtube/webviewtube.dart';

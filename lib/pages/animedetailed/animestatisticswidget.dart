@@ -3,7 +3,7 @@ import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'dart:math';
 
 import 'package:hiemal/widgets/user/stats_screen.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:hiemal/generated/l10n.dart';

@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:async';
 
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/util/local_profile_service.dart';
@@ -16,8 +16,8 @@ import 'package:hiemal/main.dart';
 import 'package:hiemal/screens/openscreen.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/util/linux_desktop_helper.dart';
-import 'package:dal_commons/commons.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -102,7 +102,7 @@ class NotificationService {
           .flutterLocalNotificationsPlugin
           .getNotificationAppLaunchDetails();
       if (details?.didNotificationLaunchApp ?? false) {
-        logDal('Notif launched dal');
+        logHiemal('Notif launched hiemal');
         final payload =
             jsonDecode(details?.notificationResponse?.payload ?? '{}');
         // Digest tap: sentinel id -1 opens the watching list (homescreen).
@@ -110,15 +110,15 @@ class NotificationService {
           return Node(id: -1);
         }
         Node _node = Node.fromJson(payload);
-        logDal(_node.toJson());
+        logHiemal(_node.toJson());
         if (_node.id != null) {
           return _node;
         }
       } else {
-        logDal('auto dal');
+        logHiemal('auto hiemal');
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
 
     return null;
@@ -136,7 +136,7 @@ class NotificationService {
       Node _node = Node.fromJson(decoded);
 
       if (_node != null) {
-        logDal("--> payload works");
+        logHiemal("--> payload works");
         if (Platform.isLinux) {
           await windowManager.show();
           await windowManager.focus();
@@ -145,10 +145,10 @@ class NotificationService {
             context: MyApp.navigatorKey.currentContext!,
             newPage: OpenScreen(notifNode: _node));
       } else {
-        logDal("--> null payload $_node");
+        logHiemal("--> null payload $_node");
       }
     } catch (e) {
-      logDal("--> payload error $e");
+      logHiemal("--> payload error $e");
     }
   }
 
@@ -163,7 +163,7 @@ class NotificationService {
       await CacheManager.instance
           .setValue('episodeAlertScheduledIds', '');
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -194,9 +194,9 @@ class NotificationService {
     }
     Map<int, ScheduleData> scheduleData = {};
     try {
-      scheduleData = await DalApi.i.scheduleForMalIds;
+      scheduleData = await HiemalApi.i.scheduleForMalIds;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     final nodeById = <int, Node>{};
     final localIds = <int>{};
@@ -217,7 +217,7 @@ class NotificationService {
           }
         }
       } catch (e) {
-        logDal(e);
+        logHiemal(e);
       }
     }
     if (LocalProfileService.i.hasProfile) loadedAny = true;
@@ -254,7 +254,7 @@ class NotificationService {
                     fields: ['broadcast', 'title'], fromCache: true);
                 return detailed.broadcast;
               } catch (e) {
-                logDal(e);
+                logHiemal(e);
                 return null;
               }
             },
@@ -287,7 +287,7 @@ class NotificationService {
         try {
           await flutterLocalNotificationsPlugin.cancel(id: id);
         } catch (e) {
-          logDal(e);
+          logHiemal(e);
         }
       }
       const v3Key = 'episodeAlertsV3';
@@ -367,7 +367,7 @@ class NotificationService {
         payload: payload,
       );
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -384,7 +384,7 @@ class NotificationService {
           id: _notificationId(21, nodeId, i),
         );
       } catch (e) {
-        logDal(e);
+        logHiemal(e);
       }
     }
   }
@@ -398,7 +398,7 @@ class NotificationService {
       await CacheManager.instance.setValue(key, '1');
       user.pref.notifPref.daySubscribed = null;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -421,7 +421,7 @@ class NotificationService {
       return;
     }
 
-    logDal(
+    logHiemal(
         "${_notificationId(serviceId, node!.id!, index)} -> $title - $body - scheduled for ${exactDate ?? DateTime.now().add(addTime)}");
 
     String? imagePath;
@@ -485,7 +485,7 @@ class NotificationService {
         );
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -513,7 +513,7 @@ class NotificationService {
           payload: jsonEncode(node.toJson()),
         );
       } catch (e) {
-        logDal('Native Linux notification failed, falling back to overlay: $e');
+        logHiemal('Native Linux notification failed, falling back to overlay: $e');
         showToast('$cleanTitle\n$cleanBody');
       }
     } else {
@@ -543,7 +543,7 @@ class NotificationService {
       await file.writeAsBytes(response.bodyBytes);
       return filePath;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       return null;
     }
   }
@@ -560,7 +560,7 @@ class NotificationService {
           ?.requestNotificationsPermission();
       return granted ?? false;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       return false;
     }
   }
@@ -574,7 +574,7 @@ class NotificationService {
 
   static void onDidReceiveBackgroundNotificationResponse(
       NotificationResponse details) {
-    logDal(details);
+    logHiemal(details);
   }
 
   static void onDidReceiveNotificationResponse(NotificationResponse details) {

@@ -11,7 +11,7 @@ import 'package:hiemal/widgets/search/filtermodal.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/util/responsive_helper.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:line_icons/line_icons.dart';
 
@@ -227,7 +227,7 @@ class _WeeklyAnimeWidgetState extends State<WeeklyAnimeWidget> {
       future: _scheduleFeature,
       done: _handleResult,
       loadingChild: loadingCenter(),
-      onError: (error) => {logDal(error)},
+      onError: (error) => {logHiemal(error)},
     );
   }
 

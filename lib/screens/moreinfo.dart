@@ -7,9 +7,9 @@ import 'package:hiemal/screens/generalsearchscreen.dart';
 import 'package:hiemal/screens/seasonal_screen.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 
 void onStudioTap(AnimeStudio e, BuildContext context) {
   final animeStudio = Mal.animeStudios[e.id];

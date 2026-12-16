@@ -14,7 +14,7 @@ import 'package:hiemal/widgets/selectbottom.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
 import 'package:hiemal/widgets/web/c_webview.dart';
 import 'package:hiemal/widgets/will_pop_widget.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -104,7 +104,7 @@ class _ForumPostsScreenState extends State<ForumPostsScreen> {
             offset: offset, fromCache: false, limit: postLimit);
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       showToast(S.current.Couldnt_connect_network);
     }
     return _topicDetailed;
@@ -211,7 +211,7 @@ class _ForumPostsScreenState extends State<ForumPostsScreen> {
   }
 
   Widget futurePostCustomScrollViewBuilder() {
-    logDal(((topic?.numberOfPosts ?? 0) / postLimit).ceil());
+    logHiemal(((topic?.numberOfPosts ?? 0) / postLimit).ceil());
     int offset = (pageIndex -
                 (sortType.equals(S.current.Newest)
                     ? (((topic?.numberOfPosts ?? 0) - postLimit) / postLimit)
@@ -224,7 +224,7 @@ class _ForumPostsScreenState extends State<ForumPostsScreen> {
       child: FutureBuilder<ForumTopicData?>(
         future: _topicFuture,
         builder: (context, snapshot) {
-          logDal(snapshot.connectionState);
+          logHiemal(snapshot.connectionState);
           if (snapshot.hasData &&
               (snapshot.connectionState == ConnectionState.done ||
                   enableShare)) {
@@ -349,7 +349,7 @@ class _ForumPostsScreenState extends State<ForumPostsScreen> {
     double votes = (options.votes ?? 0.0) + 0.0;
     final fraction =
         totalVotes <= 0 ? 0.0 : (votes / totalVotes).clamp(0.0, 1.0);
-    logDal((votes / totalVotes) * 100);
+    logHiemal((votes / totalVotes) * 100);
     // GenreTile bar pattern: rime track, glacier fill, pill corners.
     Widget bar(double widthFactor) => FractionallySizedBox(
           heightFactor: 1,

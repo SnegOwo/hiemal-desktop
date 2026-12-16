@@ -2,9 +2,7 @@ hiemal
 Copyright (C) 2024 Jica98 (DailyAL)
 Copyright (C) 2026 Sneg (hiemal)
 
-This program is free software: you can redistribute it and/or modify it under
-the terms of the GNU General Public License as published by the Free Software
-Foundation, version 3.
+Distributed under the MIT license — see LICENSE.
 
 hiemal is derived from DailyAL (https://github.com/JICA98/DailyAL), which was
 distributed under the MIT license. That notice is kept here:

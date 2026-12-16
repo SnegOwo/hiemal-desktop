@@ -1,5 +1,5 @@
 import 'package:collection/collection.dart';
-import 'package:hiemal/api/dalapi.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/util/file_service.dart';
@@ -18,7 +18,7 @@ import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'package:hiemal/widgets/home/accordion.dart';
 import 'package:hiemal/widgets/slivers.dart';
-import 'package:dal_commons/commons.dart';
+import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:intl/intl.dart';
@@ -94,7 +94,7 @@ class _AnimeCalendarWidgetState extends State<AnimeCalendarWidget> {
       _releases = widget.releasesLoader!();
       return;
     }
-    DalApi.i.resetScheduleForMalIds();
+    HiemalApi.i.resetScheduleForMalIds();
     _releases = _loadReleases(fromCache);
   }
 
@@ -109,9 +109,9 @@ class _AnimeCalendarWidgetState extends State<AnimeCalendarWidget> {
     final localOnly = LocalProfileService.i.useLocal;
     var schedule = <int, ScheduleData>{};
     try {
-      schedule = await DalApi.i.scheduleForMalIds;
+      schedule = await HiemalApi.i.scheduleForMalIds;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     final nodeById = <int, Node>{};
     final localIds = <int>{};
@@ -140,7 +140,7 @@ class _AnimeCalendarWidgetState extends State<AnimeCalendarWidget> {
             }
           }
         } catch (e) {
-          logDal(e);
+          logHiemal(e);
         }
       }
     }
@@ -837,7 +837,7 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
         showSnackBar(Text(S.current.Error_Adding_Event_To_Calendar));
       }
     }).catchError((e) {
-      logDal('Error adding event to calendar: $e');
+      logHiemal('Error adding event to calendar: $e');
       showSnackBar(Text(S.current.Error_Adding_Event_To_Calendar));
     });
   }
@@ -964,7 +964,7 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
     try {
       return await FileStorage.writeFile(buffer.toString(), fileName);
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       showToast(S.current.Error_Saving_File);
       return null;
     }
@@ -976,7 +976,7 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
     final buffer = StringBuffer();
     buffer.writeln('BEGIN:VEVENT');
     buffer.writeln(
-        'UID:${start.millisecondsSinceEpoch}-${title.hashCode}@dailyal');
+        'UID:${start.millisecondsSinceEpoch}-${title.hashCode}@hiemal');
     buffer.writeln('DTSTAMP:${dateFormat.format(DateTime.now().toUtc())}');
     buffer.writeln('DTSTART:${dateFormat.format(start.toUtc())}');
     buffer.writeln('DTEND:${dateFormat.format(end.toUtc())}');
@@ -992,7 +992,7 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
     final buffer = StringBuffer();
     buffer.writeln('BEGIN:VEVENT');
     buffer.writeln(
-        'UID:${start.millisecondsSinceEpoch}-${title.hashCode}@dailyal');
+        'UID:${start.millisecondsSinceEpoch}-${title.hashCode}@hiemal');
     buffer.writeln('DTSTAMP:${dateFormat.format(DateTime.now().toUtc())}');
     buffer.writeln('DTSTART:${dateFormat.format(start.toUtc())}');
     buffer.writeln('DTEND:${dateFormat.format(end.toUtc())}');

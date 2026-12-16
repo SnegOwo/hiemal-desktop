@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/util/streamutils.dart';
 import 'package:hiemal/widgets/user/contentbuilder.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'dart:io';
 
@@ -64,7 +64,7 @@ class CacheManager {
       pref = pref ?? await SharedPreferences.getInstance();
       return pref!.containsKey(url);
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     return false;
   }
@@ -79,7 +79,7 @@ class CacheManager {
           await _decodeJsonLarge(pref?.getString(url) ?? "{}");
       return _map.isEmpty ? null : _map;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     return null;
   }
@@ -102,7 +102,7 @@ class CacheManager {
       }
       return await pref.setString(url, encoded);
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
     return false;
   }
@@ -143,7 +143,7 @@ class CacheManager {
       await temp.rename(file.path);
       return true;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       return false;
     }
   }
@@ -156,7 +156,7 @@ class CacheManager {
           await _decodeJsonLarge(await file.readAsString());
       return map.isEmpty ? null : map;
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       return null;
     }
   }
@@ -166,7 +166,7 @@ class CacheManager {
       final file = await _contentFile(key);
       if (file.existsSync()) await file.delete();
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -175,7 +175,7 @@ class CacheManager {
       final directory = await _contentDirectory();
       if (directory.existsSync()) await directory.delete(recursive: true);
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -203,7 +203,7 @@ class CacheManager {
       }
       await prefs.setString(_sweepDoneKey, 'true');
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -384,7 +384,7 @@ class CacheManager {
         await cacheDir.delete(recursive: true);
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
       showToast(e.toString());
     }
   }

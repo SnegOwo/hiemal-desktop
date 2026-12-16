@@ -118,9 +118,11 @@ void main() {
   });
 
   group('missing credentials', () {
-    test('absent env keys read as empty strings, never "null"', () {
+    test('absent env keys: bundled public id, no secrets, never "null"', () {
       dotenv.testLoad(fileInput: '');
-      expect(CredMal.clientId, '');
+      // clientId falls back to the shipped public app id (not a secret).
+      expect(CredMal.clientId, CredMal.bundledClientId);
+      expect(CredMal.bundledClientId, isNotEmpty);
       expect(CredMal.apiSecret, '');
     });
   });
@@ -154,12 +156,15 @@ void main() {
 
   test('a callback code exchanges for tokens with matching redirect_uri',
       () async {
+    dotenv.testLoad(fileInput: 'MAL_CLIENT_ID=test');
     String? sentBody;
+    Uri? sentUrl;
     final ok = await http.runWithClient(
       () => MalAuth.checkIfSignIn(
         Uri.parse('${CredMal.mobileRedirectUri}?code=abc123&state=OAuthLogin'),
       ),
       () => MockClient((req) async {
+        sentUrl = req.url;
         sentBody = req.body;
         return http.Response(
           jsonEncode({
@@ -182,6 +187,42 @@ void main() {
     expect(body['code_verifier'], 'verifier-123');
     // Inferred from the scheme callback, not the desktop default.
     expect(body['redirect_uri'], CredMal.mobileRedirectUri);
+    // Public client: direct exchange, authenticated by client_id alone.
+    expect(sentUrl.toString(), CredMal.otokenEndPoint);
+    expect(body['client_id'], 'test');
+    expect(body.containsKey('client_secret'), isFalse);
+  });
+
+  test('a configured secret (BYO web app) is still sent', () async {
+    dotenv.testLoad(
+      fileInput: 'MAL_CLIENT_ID=test\nMAL_CLIENT_SECRET=secret',
+    );
+    String? sentBody;
+    Uri? sentUrl;
+    final ok = await http.runWithClient(
+      () => MalAuth.checkIfSignIn(
+        Uri.parse('${CredMal.mobileRedirectUri}?code=direct123'),
+      ),
+      () => MockClient((req) async {
+        sentUrl = req.url;
+        sentBody = req.body;
+        return http.Response(
+          jsonEncode({
+            'access_token': 'direct-access',
+            'refresh_token': 'direct-refresh',
+            'token_type': 'Bearer',
+            'expires_in': 3600,
+          }),
+          200,
+        );
+      }),
+    );
+
+    expect(ok, isTrue);
+    expect(sentUrl.toString(), CredMal.otokenEndPoint);
+    final body = Uri.splitQueryString(sentBody!);
+    expect(body['client_id'], 'test');
+    expect(body['client_secret'], 'secret');
   });
 
   test('a rejected code exchange does not authenticate', () async {

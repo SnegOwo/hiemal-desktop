@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:html/parser.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/main.dart';

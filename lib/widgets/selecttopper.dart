@@ -5,7 +5,7 @@ import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/custombutton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 
 import '../main.dart';
 

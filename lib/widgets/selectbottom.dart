@@ -5,7 +5,7 @@ import 'package:hiemal/util/responsive_helper.dart';
 import 'package:hiemal/widgets/custombutton.dart';
 import 'package:hiemal/widgets/headerwidget.dart';
 import 'package:hiemal/widgets/selecttopper.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:hiemal/generated/l10n.dart';

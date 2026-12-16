@@ -28,7 +28,7 @@ import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/user/contentbuilder.dart';
 import 'package:hiemal/widgets/user/signinpage.dart';
-import 'package:dal_commons/dal_commons.dart';
+import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
@@ -389,7 +389,7 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
           userProf = await MalUser.getUserInfo(
               username: _username, fromCache: fromCache);
         } catch (e) {
-          logDal(e);
+          logHiemal(e);
         }
       }
       // ExternalApi (Tenrai) is dead, so read Jikan statistics (incl.
@@ -398,11 +398,11 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
         externalUser = await MalUser.fetchExternalUserProfile(_username,
             fromCache: fromCache);
       } catch (e) {
-        logDal(e);
+        logHiemal(e);
       }
       if (mounted) setState(() {});
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -609,7 +609,7 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
         _listener.update(userContentCountMap);
       }
     } catch (e) {
-      logDal(e);
+      logHiemal(e);
     }
   }
 
@@ -623,7 +623,7 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
     bool _canBeFetchedFromAPI =
         canBeFetchedFromAPI(category, sortFilterDisplay);
     if (_canBeFetchedFromAPI) {
-      logDal('Using mal api');
+      logHiemal('Using mal api');
       future = MalUser.getMyContentList(
         limit: pageSize,
         fromCache: input.fromCache,
@@ -635,7 +635,7 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
         fields: [],
       );
     } else {
-      logDal('using whole pagination output');
+      logHiemal('using whole pagination output');
       final orderMap = category.equals('anime')
           ? animeListDefaultOrderMap
           : mangaListDefaultOrderMap;
@@ -928,7 +928,7 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
                       try {
                         statusData[index] = count;
                       } catch (e) {
-                        logDal(e);
+                        logHiemal(e);
                       }
                     }
                   });
