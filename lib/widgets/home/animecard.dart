@@ -507,7 +507,8 @@ class AnimeGridCard extends StatelessWidget {
                     imageUrl: url,
                     memCacheWidth: decodeWidth,
                     placeholder: (context, url) {
-                      if (!_comfortable) return loadingCenterColored;
+                      // Every card style gets a poster-shaped skeleton
+                      // instead of a spinner while its art streams in.
                       return posterSkeleton(context,
                           radius: borderRadius, height: height, width: width);
                     },

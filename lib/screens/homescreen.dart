@@ -1,6 +1,7 @@
 import 'package:hiemal/widgets/common/max_content_width.dart';
 import 'dart:async' as async;
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/cache/cachemanager.dart';
@@ -26,8 +27,9 @@ import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/background.dart';
 import 'package:hiemal/widgets/bottomnavbar.dart';
 import 'package:hiemal/widgets/customfuture.dart';
+import 'package:hiemal/widgets/hiemal/home_tab_stack.dart';
 import 'package:hiemal/widgets/hiemal/sidebar_rail.dart';
-import 'package:hiemal/widgets/tab_switch_transition.dart';
+import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/home/anime_calendar.dart';
 import 'package:hiemal/widgets/home/bookmarks_widget.dart';
 import 'package:hiemal/widgets/home/feature_first.dart';
@@ -215,7 +217,25 @@ class _HomeScreenState extends State<HomeScreen> {
     // Only update if the widget map has changed
     if (homeWidgets.length != newWidgets.length) {
       setState(() {
+        final wasNarrow = homeWidgets.length < newWidgets.length;
         homeWidgets = newWidgets;
+        // Crossing the rail <-> phone breakpoint changes what an index
+        // means. Keep the user on profile where the layouts disagree, and
+        // never leave the HomeTabStack pointing at an index missing from
+        // its children (which would render an empty section).
+        if (wasNarrow && pageIndex == phoneProfileIndex) {
+          pageIndex = profileIndex;
+        } else if (!useNavigationRail) {
+          if (pageIndex == profileIndex || pageIndex == settingsIndex) {
+            pageIndex = phoneProfileIndex;
+          } else if (!homeWidgets.containsKey(pageIndex)) {
+            pageIndex = pageIndex.clamp(0, phoneProfileIndex);
+          }
+        }
+        _tabDirection = 0;
+        _visited
+          ..clear()
+          ..add(pageIndex);
       });
     }
 
@@ -239,10 +259,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  // Pages are mounted bare in the visited-only Stack/Offstage (or the
-  // single-page branch): TabSwitchTransition owns the switch fade, and a
-  // per-page Opacity layer (the old OpacityAnima at a constant 1.0) only
-  // added nested saveLayers.
+  // Pages are mounted bare once in HomeTabStack. It owns the switch layers,
+  // so the old transition's second full-page tree (and any replay of page
+  // entrance animations) is gone.
   Map<int, Widget> _getPhoneWidgets() {
     return {
       homeIndex: HomePage(),
@@ -333,28 +352,19 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           MaxContentWidth(
-            child: TabSwitchTransition(
-              tabIndex: pageIndex,
+            child: HomeTabStack(
+              index: pageIndex,
               direction: _tabDirection,
-              child: user.pref.keepPagesInMemory
-                  ? Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        for (final entry in homeWidgets.entries)
-                          if (_visited.contains(entry.key))
-                            // TickerMode mutes animations tickers in hidden
-                            // pages; bare Offstage keeps them burning frames.
-                            TickerMode(
-                              enabled: entry.key == pageIndex,
-                              child: Offstage(
-                                key: ValueKey(entry.key),
-                                offstage: entry.key != pageIndex,
-                                child: entry.value,
-                              ),
-                            ),
-                      ],
-                    )
-                  : homeWidgets[pageIndex % homeWidgets.length]!,
+              // Lazy first mount, then one live element per visited page.
+              // Hidden pages are offstage with their tickers paused, so
+              // switching back never replays entrance animations or rebuilds
+              // the page. The old transition wrapped a second copy of the
+              // page in a blurred layer, which doubled the paint work and
+              // made a switch look like two animations at once.
+              children: {
+                for (final entry in homeWidgets.entries)
+                  if (_visited.contains(entry.key)) entry.key: entry.value,
+              },
             ),
           ),
         ],
@@ -362,10 +372,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
 
     if (useNavigationRail) {
-      // Floating pill rail, labelled when expanded and icon-only when
-      // collapsed. Collapsing is the chevron tab on the rail's right
-      // edge; profile/settings stay pinned at the bottom of the
-      // scroll-proof pill.
+      // Floating rail. The collapse button removes the rail completely and
+      // leaves a small edge handle to bring it back; profile/settings stay
+      // pinned at the bottom of the scroll-proof pill while it is open.
       final railItems = <HiemalRailItem>[
         HiemalRailItem(
           index: homeIndex,
@@ -416,22 +425,131 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: LineIcons.cog,
         ),
       ];
+      final reduce = HiemalMotion.reduceMotion(context);
+      final palette = HiemalPalette.of(context);
+      Widget railTransition(Widget child, Animation<double> animation) {
+        return AnimatedBuilder(
+          animation: animation,
+          child: child,
+          builder: (context, child) {
+            final t = animation.value.clamp(0.0, 1.0);
+            final fadeT = HiemalMotion.enter.transform(t);
+            return SizeTransition(
+              axis: Axis.horizontal,
+              axisAlignment: -1,
+              sizeFactor: animation,
+              child: Opacity(
+                opacity: fadeT,
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(
+                    sigmaX: 2.4 * (1 - fadeT),
+                    sigmaY: 2.4 * (1 - fadeT),
+                  ),
+                  child: Transform.translate(
+                    offset: Offset(-18 * (1 - t), 0),
+                    child: child,
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      }
+
+      Widget revealTransition(Widget child, Animation<double> animation) {
+        return AnimatedBuilder(
+          animation: animation,
+          child: child,
+          builder: (context, child) {
+            final t = animation.value.clamp(0.0, 1.0);
+            final fadeT = HiemalMotion.enter.transform(t);
+            return Opacity(
+              opacity: fadeT,
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(
+                  sigmaX: 1.8 * (1 - fadeT),
+                  sigmaY: 1.8 * (1 - fadeT),
+                ),
+                child: Transform.translate(
+                  offset: Offset(-12 * (1 - t), 0),
+                  child: child,
+                ),
+              ),
+            );
+          },
+        );
+      }
+
       return Scaffold(
         backgroundColor: isDesktop ? Colors.transparent : null,
-        body: Row(
+        body: Stack(
+          fit: StackFit.expand,
           children: [
-            HiemalPillRail(
-              items: railItems,
-              bottomItems: bottomItems,
-              selectedIndex: pageIndex,
-              onDestinationSelected: _onSelected,
-              collapsed: _railCollapsed,
-              onToggleCollapsed: () =>
-                  setState(() => _railCollapsed = !_railCollapsed),
-              collapseLabel: S.current.Collapse,
-              expandLabel: S.current.Open,
+            Row(
+              children: [
+                AnimatedSwitcher(
+                  duration: reduce ? Duration.zero : HiemalMotion.standard,
+                  switchInCurve: HiemalMotion.air,
+                  switchOutCurve: HiemalMotion.air,
+                  transitionBuilder: railTransition,
+                  child: _railCollapsed
+                      ? const SizedBox.shrink(
+                          key: ValueKey('rail-hidden'),
+                        )
+                      : HiemalPillRail(
+                          key: const ValueKey('rail-open'),
+                          items: railItems,
+                          bottomItems: bottomItems,
+                          selectedIndex: pageIndex,
+                          onDestinationSelected: _onSelected,
+                          collapsed: false,
+                          onToggleCollapsed: () =>
+                              setState(() => _railCollapsed = true),
+                          collapseLabel: S.current.Collapse,
+                          expandLabel: S.current.Open,
+                        ),
+                ),
+                Expanded(child: bodyContent),
+              ],
             ),
-            Expanded(child: bodyContent),
+            Positioned(
+              left: 8,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: IgnorePointer(
+                  ignoring: !_railCollapsed,
+                  child: AnimatedSwitcher(
+                    duration: reduce ? Duration.zero : HiemalMotion.standard,
+                    switchInCurve: HiemalMotion.air,
+                    switchOutCurve: HiemalMotion.air,
+                    transitionBuilder: revealTransition,
+                    child: _railCollapsed
+                        ? IconButton(
+                            key: const Key('rail-reveal-button'),
+                            tooltip: S.current.Open,
+                            onPressed: () =>
+                                setState(() => _railCollapsed = false),
+                            icon: const Icon(Icons.view_sidebar_outlined,
+                                size: 18),
+                            style: IconButton.styleFrom(
+                              backgroundColor:
+                                  palette.drift.withValues(alpha: .92),
+                              foregroundColor: palette.glacier,
+                              side: BorderSide(color: palette.rime),
+                              shape: const CircleBorder(),
+                              minimumSize: const Size(36, 36),
+                              fixedSize: const Size(36, 36),
+                              padding: EdgeInsets.zero,
+                            ),
+                          )
+                        : const SizedBox.shrink(
+                            key: ValueKey('rail-reveal-hidden'),
+                          ),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       );

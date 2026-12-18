@@ -66,8 +66,8 @@ class _HarnessState extends State<_Harness> {
 const _incomingKey = ValueKey('tabSwitchIncoming');
 const _outgoingKey = ValueKey('tabSwitchOutgoing');
 
-/// Layer wrappers are keyed [Opacity]s; the descendant Transform is the
-/// translate only (no scale layer), so its matrix x-scale stays 1.
+/// Layer wrappers are keyed [Opacity]s; the first descendant Transform is
+/// the translate and the last is the scale.
 double _dxOf(WidgetTester tester, Key key) => tester
     .widgetList<Transform>(
         find.descendant(of: find.byKey(key), matching: find.byType(Transform)))
@@ -129,7 +129,8 @@ void main() {
     expect(inDx40, lessThanOrEqualTo(32));
     expect(_opacityOf(tester, _incomingKey), greaterThan(0));
     expect(_opacityOf(tester, _incomingKey), lessThan(1));
-    expect(_scaleOf(tester, _incomingKey), 1);
+    expect(_scaleOf(tester, _incomingKey), lessThan(1));
+    expect(_scaleOf(tester, _incomingKey), greaterThanOrEqualTo(0.985));
     expect(_dxOf(tester, _outgoingKey), lessThan(0));
     expect(_dxOf(tester, _outgoingKey), greaterThanOrEqualTo(-16));
     expect(_opacityOf(tester, _outgoingKey), lessThan(1));
@@ -214,7 +215,7 @@ void main() {
     expect(ghostOpacity, greaterThan(0));
     expect(ghostOpacity, lessThan(primaryOpacity));
     expect(_dxOf(tester, _incomingKey), closeTo(32, 0.01));
-    expect(_scaleOf(tester, _incomingKey), 1);
+    expect(_scaleOf(tester, _incomingKey), lessThan(1));
 
     // Settles exactly on the last tapped tab.
     await tester.pump(const Duration(milliseconds: 320));
@@ -267,7 +268,7 @@ void main() {
     expect(_opacityOf(tester, _incomingKey), 1);
   });
 
-  testWidgets('blur follows the fade: outgoing softens, incoming sharpens',
+  testWidgets('blur follows the fade: incoming sharpens, outgoing softens',
       (tester) async {
     await tester.pumpWidget(const _Harness());
     expect(find.byType(ImageFiltered), findsNothing);
@@ -279,12 +280,12 @@ void main() {
     final in30 = _blurOf(tester, _incomingKey);
     expect(out30, greaterThan(0));
     expect(out30, lessThanOrEqualTo(6.0));
-    // Incoming only slides; its own stagger is the entrance.
-    expect(in30, 0);
+    expect(in30, greaterThan(0));
+    expect(in30, lessThan(2.0));
 
     await tester.pump(const Duration(milliseconds: 60));
     expect(_blurOf(tester, _outgoingKey), greaterThan(out30));
-    expect(_blurOf(tester, _incomingKey), 0);
+    expect(_blurOf(tester, _incomingKey), lessThan(in30));
 
     // Settled: nothing blurred, no ImageFiltered left in the tree.
     await tester.pump(const Duration(milliseconds: 250));

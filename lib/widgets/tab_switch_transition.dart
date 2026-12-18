@@ -57,11 +57,12 @@ class TabSwitchTransition extends StatefulWidget {
   State<TabSwitchTransition> createState() => _TabSwitchTransitionState();
 }
 
-/// One layer's look at an instant: opacity / horizontal offset / blur sigma.
+/// One layer's look at an instant: opacity / horizontal offset / scale / blur.
 class _Visual {
-  const _Visual(this.opacity, this.dx, [this.blur = 0]);
+  const _Visual(this.opacity, this.dx, this.scale, this.blur);
   final double opacity;
   final double dx;
+  final double scale;
   final double blur;
 }
 
@@ -72,12 +73,14 @@ class _Leaving {
     required this.child,
     required this.start,
     required this.endDx,
+    required this.endScale,
     required this.fadeFraction,
   });
 
   final Widget child;
   final _Visual start;
   final double endDx;
+  final double endScale;
   final double fadeFraction;
 }
 
@@ -85,9 +88,11 @@ class _TabSwitchTransitionState extends State<TabSwitchTransition>
     with SingleTickerProviderStateMixin {
   static const _slide = 32.0;
   static const _outgoingSlide = 20.0;
+  static const _incomingScaleFrom = 0.985;
   static const _outgoingFadeFraction = 0.55;
   static const _ghostFadeFraction = 0.45;
-  static const _maxBlur = 2.0;
+  static const _incomingBlurFrom = 1.2;
+  static const _maxBlur = 3.0;
   static const _incomingKey = ValueKey('tabSwitchIncoming');
   static const _outgoingKey = ValueKey('tabSwitchOutgoing');
 
@@ -114,7 +119,12 @@ class _TabSwitchTransitionState extends State<TabSwitchTransition>
     final tEnter = HiemalMotion.enter.transform(v);
     // Cross-fade: the old tab fades out underneath while the new one fades
     // in and slides, so the switch reads as one transition.
-    return _Visual(tEnter, _slide * _direction * (1 - tAir), 0);
+    return _Visual(
+      tEnter,
+      _slide * _direction * (1 - tAir),
+      _incomingScaleFrom + (1 - _incomingScaleFrom) * tAir,
+      _incomingBlurFrom * (1 - tEnter),
+    );
   }
 
   _Visual _leavingVisual(_Leaving layer, double v) {
@@ -123,6 +133,7 @@ class _TabSwitchTransitionState extends State<TabSwitchTransition>
     return _Visual(
       layer.start.opacity * (1 - t),
       _lerp(layer.start.dx, layer.endDx, t),
+      _lerp(layer.start.scale, layer.endScale, t),
       _lerp(layer.start.blur, _maxBlur, t),
     );
   }
@@ -150,7 +161,9 @@ class _TabSwitchTransitionState extends State<TabSwitchTransition>
       // the primary outgoing (sliding out against the new travel
       // direction), and the new child fades in on top.
       final current =
-          _controller.value >= 1 ? const _Visual(1, 0) : _incomingVisual(v);
+          _controller.value >= 1
+              ? const _Visual(1, 0, 1, 0)
+              : _incomingVisual(v);
       final ghosts = <_Leaving>[];
       for (final layer in _leaving) {
         final visual = _leavingVisual(layer, v);
@@ -159,6 +172,7 @@ class _TabSwitchTransitionState extends State<TabSwitchTransition>
             child: layer.child,
             start: visual,
             endDx: visual.dx,
+            endScale: visual.scale,
             fadeFraction: _ghostFadeFraction,
           ));
         }
@@ -173,6 +187,7 @@ class _TabSwitchTransitionState extends State<TabSwitchTransition>
           child: oldWidget.child,
           start: current,
           endDx: current.dx - _outgoingSlide * dir,
+          endScale: (current.scale * 0.985).clamp(0.0, 1.0),
           fadeFraction: _outgoingFadeFraction,
         ),
       ];
@@ -196,7 +211,7 @@ class _TabSwitchTransitionState extends State<TabSwitchTransition>
     required Widget child,
     bool leaving = false,
   }) {
-    final content = visual.blur > 0
+    Widget content = visual.blur > 0
         ? ImageFiltered(
             imageFilter: ui.ImageFilter.blur(
               sigmaX: visual.blur,
@@ -206,6 +221,11 @@ class _TabSwitchTransitionState extends State<TabSwitchTransition>
             child: child,
           )
         : child;
+    content = Transform.scale(
+      scale: visual.scale,
+      alignment: Alignment.center,
+      child: content,
+    );
     // Opacity saveLayer during overlap is accepted.
     final layer = Opacity(
       key: layerKey,
@@ -251,6 +271,8 @@ class _TabSwitchTransitionState extends State<TabSwitchTransition>
                 visual: _Visual(
                     _lerp(
                         _fadeStartOpacity, 1, HiemalMotion.enter.transform(v)),
+                    0,
+                    1,
                     0),
                 child: child!,
               ),
@@ -265,7 +287,7 @@ class _TabSwitchTransitionState extends State<TabSwitchTransition>
               background,
               _layer(
                   layerKey: _incomingKey,
-                  visual: const _Visual(1, 0),
+                  visual: const _Visual(1, 0, 1, 0),
                   child: child!),
             ],
           );

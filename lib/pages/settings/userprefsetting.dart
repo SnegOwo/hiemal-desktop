@@ -213,18 +213,6 @@ class _UserPrefSettingsState extends State<UserPrefSettings> {
             ),
           ),
           OptionTile(
-            text: S.current.Keep_pages_in_memory,
-            iconData: Icons.memory,
-            multiLine: false,
-            desc: S.current.Keep_pages_in_memory_desc,
-            onPressed: () =>
-                changeKeepPagesInMemory(!user.pref.keepPagesInMemory),
-            trailing: ToggleButton(
-              toggleValue: user.pref.keepPagesInMemory,
-              onToggled: (value) => changeKeepPagesInMemory(value),
-            ),
-          ),
-          OptionTile(
             text: S.current.Show_priority_in_anime_manga_list,
             iconData: Icons.priority_high,
             multiLine: false,
@@ -404,13 +392,6 @@ class _UserPrefSettingsState extends State<UserPrefSettings> {
 
   void changeAutoTranslate(bool value) async {
     user.pref.autoTranslateSynopsis = value;
-    user.setIntance();
-    setState(() {});
-    onUIChange();
-  }
-
-  void changeKeepPagesInMemory(bool value) async {
-    user.pref.keepPagesInMemory = value;
     user.setIntance();
     setState(() {});
     onUIChange();

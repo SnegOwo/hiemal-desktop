@@ -1043,6 +1043,9 @@ class AnimeMangaChangeWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = HiemalPalette.of(context);
+    final reduce = HiemalMotion.reduceMotion(context);
+    const values = ['anime', 'manga'];
+    final selected = values.indexOf(category).clamp(0, values.length - 1);
     return HiemalPressScale(
       child: Container(
         width: 144,
@@ -1052,34 +1055,66 @@ class AnimeMangaChangeWidget extends StatelessWidget {
           borderRadius: HiemalShape.pill,
           border: Border.all(color: palette.rimeStrong),
         ),
-        child: Row(children: [
-          for (final value in const ['anime', 'manga'])
-            Expanded(
-              child: Semantics(
-                selected: category.equals(value),
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 48),
-                    visualDensity: VisualDensity.standard,
-                    shape: const StadiumBorder(),
-                    backgroundColor: category.equals(value)
-                        ? palette.snowbank
-                        : Colors.transparent,
-                    foregroundColor: category.equals(value)
-                        ? palette.glacier
-                        : palette.flurry,
-                    textStyle: const TextStyle(
-                        fontFamily: 'Geist',
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13),
+        // One frost-pill selection that glides between the two segments,
+        // with the ink crossfading through the same curve. Cuts the abrupt
+        // background swap that made the anime/manga switch feel like a
+        // different page rather than a change of view.
+        child: ClipRRect(
+          borderRadius: HiemalShape.pill,
+          child: SizedBox(
+            height: 48,
+            child: Stack(
+              children: [
+              AnimatedAlign(
+                alignment: selected == 0
+                    ? Alignment.centerLeft
+                    : Alignment.centerRight,
+                duration: reduce ? Duration.zero : HiemalMotion.standard,
+                curve: HiemalMotion.inOut,
+                child: FractionallySizedBox(
+                  widthFactor: 0.5,
+                  heightFactor: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: palette.snowbank,
+                      borderRadius: HiemalShape.pill,
+                    ),
                   ),
-                  onPressed: () => onCategoryChange(value),
-                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(value)),
                 ),
               ),
+              Row(children: [
+                for (var i = 0; i < values.length; i++)
+                  Expanded(
+                    child: Semantics(
+                      selected: category.equals(values[i]),
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 48),
+                          visualDensity: VisualDensity.standard,
+                          shape: const StadiumBorder(),
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: category.equals(values[i])
+                              ? palette.glacier
+                              : palette.flurry,
+                          textStyle: const TextStyle(
+                              fontFamily: 'Geist',
+                              fontWeight: FontWeight.w500,
+                              fontSize: 13),
+                        ),
+                        onPressed: () => onCategoryChange(values[i]),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(values[i]),
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
+              ],
             ),
-        ]),
+          ),
+        ),
       ),
     );
   }

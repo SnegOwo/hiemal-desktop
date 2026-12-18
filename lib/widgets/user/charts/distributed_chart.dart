@@ -5,6 +5,7 @@ import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/util/insight_service.dart';
 import 'package:hiemal/widgets/barchart.dart';
 import 'package:hiemal/widgets/custombutton.dart';
+import 'package:hiemal/widgets/hiemal/fade_blur.dart';
 import 'package:hiemal/widgets/home/animecard.dart';
 import 'package:hiemal/widgets/selectbottom.dart';
 import 'package:hiemal/theme/design_system.dart';
@@ -208,8 +209,7 @@ class _ScoreItemDistributionWidgetState
           : const Duration(milliseconds: 300),
       switchInCurve: Curves.easeInOut,
       switchOutCurve: Curves.easeInOut,
-      transitionBuilder: (child, anim) =>
-          FadeTransition(opacity: anim, child: child),
+      transitionBuilder: HiemalFadeBlur.switcher,
       child: RankedBars(
         key: ValueKey('ranked-$_selectedFilter-$_selectedDataSetIndex'),
         entries: totals.values.toList(),

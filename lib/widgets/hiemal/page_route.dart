@@ -33,6 +33,14 @@ class HiemalPageTransitionsBuilder extends PageTransitionsBuilder {
     if (HiemalMotion.reduceMotion(context)) {
       return FadeTransition(opacity: animation, child: child);
     }
+    final width = MediaQuery.sizeOf(context).width;
+    // Wide windows get a restrained reveal: the incoming page settles from
+    // a rounded card, while the covered page drifts away under it. Narrow
+    // windows stay a pure fade-through. No full-screen blur here: the
+    // animated blur was the dominant raster cost on Windows and made page
+    // changes feel slow.
+    final wide = width >= 600;
+    const cornerRadius = 18.0;
     // Fade-through: the old page is gone before the new one is readable.
     final enter = CurvedAnimation(
       parent: animation,
@@ -45,35 +53,49 @@ class HiemalPageTransitionsBuilder extends PageTransitionsBuilder {
     // Horizontal drift, wide windows only. SlideTransition offsets are
     // fractions of the child size, so convert the dp drift by width;
     // mirrored in RTL so "forward" still means reading direction.
-    final width = MediaQuery.sizeOf(context).width;
-    final drift = width >= 600 ? 28.0 / width : 0.0;
-    final coveredDrift = width >= 600 ? 12.0 / width : 0.0;
+    final drift = wide ? 28.0 / width : 0.0;
+    final coveredDrift = wide ? 12.0 / width : 0.0;
     final sign =
         Directionality.maybeOf(context) == TextDirection.rtl ? -1.0 : 1.0;
-    return FadeTransition(
-      opacity: enter,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: Offset(sign * drift, 0),
-          end: Offset.zero,
-        ).animate(enter),
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.98, end: 1).animate(enter),
+    return AnimatedBuilder(
+      animation: Listenable.merge([enter, leave, animation]),
+      child: child,
+      builder: (context, child) {
+        final radius = wide ? cornerRadius * (1 - animation.value) : 0.0;
+        Widget content = child!;
+        if (radius > 0.05) {
+          content = ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            clipBehavior: Clip.antiAlias,
+            child: content,
+          );
+        }
+        return FadeTransition(
+          opacity: enter,
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: Offset.zero,
-              end: Offset(sign * -coveredDrift, 0),
-            ).animate(CurvedAnimation(
-              parent: secondaryAnimation,
-              curve: const Interval(0, 0.214, curve: Curves.linear),
-            )),
-            child: FadeTransition(
-              opacity: Tween<double>(begin: 1, end: 0).animate(leave),
-              child: child,
+              begin: Offset(sign * drift, 0),
+              end: Offset.zero,
+            ).animate(enter),
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.98, end: 1).animate(enter),
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: Offset.zero,
+                  end: Offset(sign * -coveredDrift, 0),
+                ).animate(CurvedAnimation(
+                  parent: secondaryAnimation,
+                  curve: const Interval(0, 0.214, curve: Curves.linear),
+                )),
+                child: FadeTransition(
+                  opacity: Tween<double>(begin: 1, end: 0).animate(leave),
+                  child: content,
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

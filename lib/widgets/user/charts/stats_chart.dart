@@ -5,6 +5,7 @@ import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/pages/userpage.dart';
 import 'package:hiemal/theme/design_system.dart';
+import 'package:hiemal/widgets/hiemal/fade_blur.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'package:hiemal/widgets/loading/expandedwidget.dart';
 import 'package:hiemal/widgets/slivers.dart';
@@ -145,8 +146,7 @@ class _AnimeMangaPlayingChartState extends State<AnimeMangaPlayingChart> {
                           : const Duration(milliseconds: 300),
                       switchInCurve: Curves.easeInOut,
                       switchOutCurve: Curves.easeInOut,
-                      transitionBuilder: (child, anim) =>
-                          FadeTransition(opacity: anim, child: child),
+                      transitionBuilder: HiemalFadeBlur.switcher,
                       child: Column(
                         key: ValueKey('legend-$category-$_animeStatSelected'),
                         children: titleList(category)

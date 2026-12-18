@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <img src="assets/images/hiemal-otaku-logo.png" alt="hiemal" width="440"/>
 
@@ -18,9 +18,9 @@ zero accent hues — the artwork brings every colour, hiemal keeps the room quie
 [![Flutter](https://img.shields.io/badge/built%20with-flutter-02569B?style=flat-square&logo=flutter&logoColor=white)](#)
 [![License: MIT](https://img.shields.io/badge/license-MIT-black?style=flat-square)](/LICENSE)
 [![Platform](https://img.shields.io/badge/platform-windows%20desktop-111111?style=flat-square)](#getting-started)
-[![Version](https://img.shields.io/badge/version-0.1.1--alpha-2A2A2A?style=flat-square)](#getting-started)
+[![Version](https://img.shields.io/badge/version-0.0.2--lambda-2A2A2A?style=flat-square)](#getting-started)
 
-🌐 **[hiemal.vercel.app](https://hiemal.vercel.app/)** · 📖 **[docs](https://hiemal.vercel.app/docs)** · 📱 **[android app](https://github.com/SnegOwo/hiemal)**
+🌐 **[hiemal.vercel.app](https://hiemal.vercel.app/)** · 📖 **[docs](https://hiemal.vercel.app/docs)** · 📱 **[android app](https://github.com/SnegOwo/hiemal)** · 📝 **[changelog](CHANGELOG.md)**
 
 <img src="store-assets/feature-graphic.png" alt="Hiemal — anime & manga, without the noise" width="640"/>
 
@@ -47,21 +47,25 @@ MyAnimeList, and it does not use their logo.
 
 ## features
 
-- **seasonal, ranked, discovered** — seasonal anime with a pick-year-and-season flow, top rankings, news, animated genre boards, studios and recommendations. calendar keeps it quiet: time only when the episode number is unknown, countdown tucked inside its pill.
+- **seasonal, ranked, discovered** — seasonal anime with a pick-year-and-season flow, top rankings, news, animated genre boards, studios and recommendations.
+- **a calendar worth opening** — a schedule-shaped shimmer while it loads, then poster cards with episode time, countdown and add-to-calendar; filter chips animate when selected. time stays quiet and only appears when the episode number is unknown.
 - **rich detail pages** — big poster, synopsis, episodes, characters & voice actors, videos, stats and forums. poster hero flights from the rails; edit panel tidied up.
+- **a profile that breathes** — frosted pills and tab strip, a quiet frost/snow canvas behind the dashboard, skeleton loading, and a monthly watch panel with a 12-month timeline below the hero numbers.
+- **a sidebar that gets out of the way** — one sliding highlight marks the current section across the whole rail; collapse blurs/fades it away and leaves a small edge handle to bring it back.
 - **your lists, your way** — inline episode/score editing, real sorting (popularity = actual member counts, asc/desc are true reverses), filters, custom home sections — reorder by drag handle or long press in settings, order persists — and side navigation.
 - **new-episode alerts** — “Episode 12 of … is out” for your watching list: grouped digests, daily cap, quiet hours 23:00–08:00. never spammy.
 - **random button** — slot-machine shuffle through your list.
 - **search results that wrap** — titles wrap cleanly and sit right, nothing spills or clips.
 - **no account needed** — local profile on your device, exportable anytime. MyAnimeList sync is optional.
 - **friends, clubs & forums** — the MAL community, inside the app, with animated profile stats.
-- **monochrome by design** — frost/black/greys only; depth is one grey step plus a hairline. springs, staggers and crossfades everywhere, smoother section transitions and rapid taps handled, reduced motion respected.
+- **monochrome by design** — frost/black/greys only; depth is one grey step plus a hairline. springs, staggers and crossfades everywhere; visited sections stay alive so switching never replays an entrance, rapid taps are handled, reduced motion is respected.
 - **quiet frost touches** — a frost horse drifts behind Settings → About → Special Thanks, snowfall and stars and all. leave Settings untouched for 8 seconds and frost crystallisation creeps in; touch anything and it thaws.
 - **windows desktop** — built and tested on Windows. the mobile app lives in the [hiemal Android repo](https://github.com/SnegOwo/hiemal).
 
 ## getting started
 
-Grab the latest **Windows build** from [Releases](../../releases/latest), or build
+Grab the latest **Windows build** from
+[Releases](https://github.com/SnegOwo/hiemal-desktop/releases/latest), or build
 from source (Flutter SDK plus Visual Studio 2022 with the “Desktop development
 with C++” workload):
 
@@ -85,7 +89,7 @@ Looking for the phone app? It is in the
 | local profile | `lib/util/local_profile_service.dart` |
 | episode notifications | `lib/notifservice.dart`, `lib/util/episode_alert_planner.dart` |
 | windows shell | `windows/` |
-| local API | `dal-api/` (runs in-process) |
+| local API | `hiemal-api/` (runs in-process) |
 
 Data sources: MyAnimeList API v2, Tenrai (`api.tenrai.org`) and LiveChart
 (airing schedule). MAL credentials belong in the gitignored `env.local`

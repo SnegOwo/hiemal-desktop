@@ -208,27 +208,140 @@ class _UserContentBuilderState extends State<UserContentBuilder>
         ),
       );
 
-  Widget _loadingSkeleton() => SizedBox.expand(
-        child: ColoredBox(
-          color: HiemalPalette.of(context).frost,
-          // No viewport here: this also sits in a SliverFillRemaining slot,
-          // where a ListView breaks intrinsic-dimension queries.
-          child: SkeletonShimmer(
-            const Padding(
-              padding: EdgeInsets.only(top: 25),
-              child: Column(
-                children: [
-                  SkeletonBox(height: 96),
-                  SizedBox(height: 12),
-                  SkeletonBox(height: 96),
-                  SizedBox(height: 12),
-                  SkeletonBox(height: 96),
-                ],
-              ),
+  /// First-page placeholder shaped like the list it replaces: rounded
+  /// poster cards in the configured column count for grids, or poster +
+  /// text rows for a vertical list. No viewport: this also sits in a
+  /// SliverFillRemaining slot, where a ListView breaks intrinsic queries,
+  /// so the rows are positioned and clipped instead.
+  Widget _loadingSkeleton() {
+    final option = _sortFilterDisplay?.displayOption;
+    final palette = HiemalPalette.of(context);
+    final isGrid = option == null || option.displayType == DisplayType.grid;
+    final crossAxisCount = option?.gridCrossAxisCount ??
+        ResponsiveHelper.getCrossAxisCount(context);
+    final rowHeight = isGrid
+        ? (option?.gridHeight ?? 280).clamp(120.0, 420.0).toDouble()
+        : 112.0;
+    final rowCount = isGrid ? 4 : 6;
+    return SizedBox.expand(
+      child: ColoredBox(
+        color: palette.frost,
+        // One shimmer ticker for the whole placeholder grid, not one per
+        // shape (and none at all under reduced motion).
+        child: SkeletonShimmer(
+          ClipRect(
+            child: Stack(
+              children: [
+                for (var row = 0; row < rowCount; row++)
+                  Positioned(
+                    top: row * rowHeight,
+                    left: 0,
+                    right: 0,
+                    height: rowHeight,
+                    child: isGrid
+                        ? _skeletonGridRow(crossAxisCount, palette)
+                        : _skeletonListRow(palette),
+                  ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
+
+  Widget _skeletonGridRow(int crossAxisCount, HiemalPalette palette) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Row(
+        children: [
+          for (var i = 0; i < crossAxisCount; i++)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: palette.drift,
+                          borderRadius: HiemalShape.poster,
+                        ),
+                      ),
+                    ),
+                    // Score chip, metadata chip, and title line hints in
+                    // the same spots the real compact card puts them.
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: _skeletonPill(palette, 58, 16),
+                    ),
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: _skeletonPill(palette, 34, 16),
+                    ),
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 34,
+                      child: _skeletonPill(palette, null, 11),
+                    ),
+                    Positioned(
+                      left: 12,
+                      bottom: 14,
+                      child: _skeletonPill(palette, 64, 10),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _skeletonListRow(HiemalPalette palette) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      child: Row(
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: palette.drift,
+              borderRadius: HiemalShape.tile,
+            ),
+            child: const SizedBox(width: 58, height: 82),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _skeletonPill(palette, 170, 13),
+                const SizedBox(height: 9),
+                _skeletonPill(palette, 96, 10),
+                const SizedBox(height: 7),
+                _skeletonPill(palette, 130, 10),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _skeletonPill(HiemalPalette palette, double? width, double height) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: palette.snowbank,
+        borderRadius: BorderRadius.circular(height / 2),
+      ),
+    );
+  }
 
   /// Search/sort row band over the top of the list.
   static const double _subHeaderHeight = 35;

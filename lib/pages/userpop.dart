@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hiemal/api/auth/auth.dart';
@@ -20,6 +21,7 @@ import 'package:hiemal/util/streamutils.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
+import 'package:hiemal/widgets/hiemal/frost_horse_background.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
 import 'package:hiemal_commons/commons.dart';
 import 'package:hiemal/theme/design_system.dart';
@@ -70,6 +72,17 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
   // so their drags never move the outer offset; collapse is driven from
   // their scroll notifications instead (see _customScrollView).
   final ValueNotifier<double> _collapseScroll = ValueNotifier<double>(0);
+
+  bool get _solidTopBar =>
+      Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+
+  /// Wide desktop self-profile. Its background is drawn locally (static
+  /// frost + snow) instead of exposing the app-wide moving backdrop, so a
+  /// section switch can never composite two different backgrounds.
+  bool get _frostedDesktopProfile =>
+      widget.isFullScreen &&
+      _solidTopBar &&
+      MediaQuery.sizeOf(context).width >= 1024;
 
   String get _username {
     return widget.username ?? userProfSync?.name ?? '';
@@ -187,6 +200,8 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
     }
     if (widget.isFullScreen) {
       return Scaffold(
+        backgroundColor:
+            _frostedDesktopProfile ? HiemalPalette.of(context).frost : null,
         body: _customScrollView(_fullScreenScrollController),
       );
     }
@@ -243,6 +258,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
     final body = _body(scrollController);
     final tabs = _headerWidget();
     final tabsHeight = tabs.preferredSize.height;
+    final profilePalette = HiemalPalette.of(context);
     // Depth>=1 updates come from the tab bodies' own scrollables (they
     // share this controller but keep separate positions, and the outer
     // view has no scroll extent thanks to SliverFillRemaining), so the
@@ -261,6 +277,23 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
       },
       child: Stack(
         children: [
+          if (_frostedDesktopProfile)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: ColoredBox(
+                    color: profilePalette.frost,
+                    child: CustomPaint(
+                      // Static snow/stars: a self-contained profile canvas.
+                      // A local moving layer would overlap the app backdrop
+                      // while a section transition is compositing.
+                      painter: FrostSnowPainter(t: 0, animate: false),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           CustomScrollView(
             controller: scrollController,
             slivers: [
@@ -334,35 +367,36 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
           // clips at the pinned bottom, so the strip's in-bar tail never
           // overlays scrolled cards; repeat the fade over the body top,
           // tracking the collapsing app-bar height.
-          ListenableBuilder(
-            // In sheet mode the fade tracks _collapseScroll alone; merging
-            // the outer controller rebuilt it on every sheet drag too.
-            listenable: widget.isFullScreen
-                ? Listenable.merge([_collapseScroll, scrollController])
-                : _collapseScroll,
-            builder: (context, _) {
-              final topExtraNow = (widget.isFullScreen || _isFullScreen)
-                  ? MediaQuery.viewPaddingOf(context).top
-                  : 0.0;
-              // offset asserts a single attached position, but the inner
-              // tab bodies share this controller too; read the outer
-              // (first-attached) position's pixels instead.
-              final outerNow = !scrollController.hasClients
-                  ? 0.0
-                  : scrollController.positions.length == 1
-                      ? scrollController.offset
-                      : scrollController.positions.first.pixels;
-              final scrollNow = widget.isFullScreen
-                  ? (outerNow > _collapseScroll.value
-                      ? outerNow
-                      : _collapseScroll.value)
-                  : _collapseScroll.value;
-              final shrinkNow = scrollNow.clamp(0.0, _collapseDistance);
-              return HiemalBelowBarFade(
-                  top: _bannerHeight + topExtraNow - shrinkNow + tabsHeight,
-                  height: HiemalFadeStrip.profileTail);
-            },
-          ),
+          if (!_solidTopBar)
+            ListenableBuilder(
+              // In sheet mode the fade tracks _collapseScroll alone; merging
+              // the outer controller rebuilt it on every sheet drag too.
+              listenable: widget.isFullScreen
+                  ? Listenable.merge([_collapseScroll, scrollController])
+                  : _collapseScroll,
+              builder: (context, _) {
+                final topExtraNow = (widget.isFullScreen || _isFullScreen)
+                    ? MediaQuery.viewPaddingOf(context).top
+                    : 0.0;
+                // offset asserts a single attached position, but the inner
+                // tab bodies share this controller too; read the outer
+                // (first-attached) position's pixels instead.
+                final outerNow = !scrollController.hasClients
+                    ? 0.0
+                    : scrollController.positions.length == 1
+                        ? scrollController.offset
+                        : scrollController.positions.first.pixels;
+                final scrollNow = widget.isFullScreen
+                    ? (outerNow > _collapseScroll.value
+                        ? outerNow
+                        : _collapseScroll.value)
+                    : _collapseScroll.value;
+                final shrinkNow = scrollNow.clamp(0.0, _collapseDistance);
+                return HiemalBelowBarFade(
+                    top: _bannerHeight + topExtraNow - shrinkNow + tabsHeight,
+                    height: HiemalFadeStrip.profileTail);
+              },
+            ),
         ],
       ),
     );
@@ -455,16 +489,26 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
       tween: _headerTextTween,
       duration: reduce ? Duration.zero : const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
-      builder: (context, entryT, child) => Opacity(
-        opacity: entryT.clamp(0.0, 1.0),
-        child: Transform.translate(
-          offset: Offset(0, reduce ? 0 : 16 * (1 - entryT)),
+      builder: (context, entryT, child) {
+        final t = entryT.clamp(0.0, 1.0);
+        Widget content = Transform.translate(
+          offset: Offset(0, reduce ? 0 : 16 * (1 - t)),
           child: Transform.scale(
-            scale: reduce ? 1 : 0.98 + 0.02 * entryT,
+            scale: reduce ? 1 : 0.98 + 0.02 * t,
             child: child,
           ),
-        ),
-      ),
+        );
+        if (!reduce && t < 0.999) {
+          content = ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(
+              sigmaX: 4 * (1 - t),
+              sigmaY: 4 * (1 - t),
+            ),
+            child: content,
+          );
+        }
+        return Opacity(opacity: t, child: content);
+      },
       // Stack (not a Column child) so the expanded avatar paints above the
       // name without growing the title box — the flexible-space title has
       // only ~84dp above the tabs before it overflows.
@@ -540,6 +584,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
       pageController: _pageController,
       pageListner: _pageListner,
       profileHeaders: _profileHeaders,
+      solidBar: _solidTopBar,
     );
   }
 
@@ -619,6 +664,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
   // Same tween instance every build, so a header rebuild (bg future
   // landing) never restarts the one-shot text entrance.
   static final Tween<double> _headerTextTween = Tween<double>(begin: 0, end: 1);
+  static final Tween<double> _bannerArtTween = Tween<double>(begin: 0, end: 1);
 
   Widget _buildHeaderWithImage(UserProf? userProf, String? imageData,
       double scroll, double bannerHeight, double totalHeight) {
@@ -630,6 +676,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
     // out over the first 72px of scroll (pills by 56px).
     final pic = userProf?.picture;
     final bannerUrl = (pic != null && pic.isNotEmpty) ? pic : imageData;
+    final reduce = HiemalMotion.reduceMotion(context);
     final bannerOpacity = (1 - _collapseT(scroll)) * .55;
     final pillOpacity = (1 - (scroll / _pillFadeDistance).clamp(0.0, 1.0));
     return _headerBackground(
@@ -642,12 +689,35 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
             Positioned.fill(
               child: Opacity(
                 opacity: bannerOpacity,
-                child: CachedNetworkImage(
-                  imageUrl: bannerUrl,
-                  fit: BoxFit.cover,
-                  memCacheWidth: 800,
-                  placeholder: (context, url) => SB.z,
-                  errorWidget: (context, url, error) => SB.z,
+                child: TweenAnimationBuilder<double>(
+                  tween: _bannerArtTween,
+                  duration: reduce
+                      ? Duration.zero
+                      : const Duration(milliseconds: 700),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, t, child) {
+                    if (reduce || t >= 0.999) return child!;
+                    return Opacity(
+                      opacity: t.clamp(0.0, 1.0),
+                      child: Transform.scale(
+                        scale: 1.05 - 0.05 * t,
+                        child: ImageFiltered(
+                          imageFilter: ui.ImageFilter.blur(
+                            sigmaX: 8 * (1 - t),
+                            sigmaY: 8 * (1 - t),
+                          ),
+                          child: child,
+                        ),
+                      ),
+                    );
+                  },
+                  child: CachedNetworkImage(
+                    imageUrl: bannerUrl,
+                    fit: BoxFit.cover,
+                    memCacheWidth: 800,
+                    placeholder: (context, url) => SB.z,
+                    errorWidget: (context, url, error) => SB.z,
+                  ),
                 ),
               ),
             ),
@@ -748,33 +818,40 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
         onTap: onPressed,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Container(
-            key: key,
-            height: compact ? 28 : 36,
-            padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: palette.drift.withValues(alpha: .9),
-              border: Border.all(color: palette.rime),
-              borderRadius: HiemalShape.pill,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: compact ? 13 : 16, color: palette.glacier),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Geist',
-                        fontSize: compact ? 11.5 : 13,
-                        fontWeight: FontWeight.w500,
-                        color: palette.glacier,
-                      )),
+          // Small local glass: only the pill blurs the banner behind it,
+          // never a full-screen layer.
+          child: ClipRRect(
+            borderRadius: HiemalShape.pill,
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: Container(
+                key: key,
+                height: compact ? 28 : 36,
+                padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12),
+                decoration: BoxDecoration(
+                  color: palette.drift.withValues(alpha: .78),
+                  border: Border.all(color: palette.rime),
+                  borderRadius: HiemalShape.pill,
                 ),
-              ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: compact ? 13 : 16, color: palette.glacier),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Geist',
+                            fontSize: compact ? 11.5 : 13,
+                            fontWeight: FontWeight.w500,
+                            color: palette.glacier,
+                          )),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -830,7 +907,12 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // On the wide layout the settings entry lives in the rail, so
+            // the remaining pill sits as a compact glass pill in the
+            // centre instead of stretching across the whole banner.
+            mainAxisAlignment: isTablet
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.spaceBetween,
             children: [
               if (!isTablet)
                 Flexible(

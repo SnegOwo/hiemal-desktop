@@ -12,7 +12,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # build by specifying --build-name and --build-number, respectively.
 # On Windows the build name and number are informational only.
 
-version: 0.0.1-lambda+1
+version: 0.0.2-lambda+2
 
 environment:
   sdk: '>=3.2.6 <4.0.0'

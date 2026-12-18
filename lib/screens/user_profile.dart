@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hiemal/api/credmal.dart';
@@ -83,59 +85,73 @@ PreferredSize profileHeaderWidget({
   required StreamListener<int> pageListner,
   required List<UserProfileType> profileHeaders,
   ValueChanged<int>? onTabTap,
+  bool solidBar = false,
 }) {
   // 50dp strip only: hosts overlay the profileTail fade over the body
   // below the bar (HiemalBelowBarFade), so an in-strip tail here would
   // double-count as a blank band under the tabs.
+  final content = SizedBox(
+    height: 50.0,
+    child: StreamBuilder<int?>(
+        stream: pageListner.stream,
+        builder: (context, snapshot) {
+          final currentPage = (snapshot.data ?? 0)
+              .clamp(0, profileHeaders.length - 1)
+              .toInt();
+          final palette = HiemalPalette.of(context);
+          final reduce = HiemalMotion.reduceMotion(context);
+          // Equal slots like the bottom nav: each tab's center is
+          // exactly slot * (i + .5), the axis the pill slides along.
+          // The fade below the strip comes from HiemalFadeStrip above
+          // (plus the host's HiemalBelowBarFade over the body).
+          return LayoutBuilder(builder: (context, constraints) {
+            final slot = constraints.maxWidth / profileHeaders.length;
+            return Stack(children: [
+              Row(children: [
+                for (var i = 0; i < profileHeaders.length; i++)
+                  Expanded(
+                      child: _profileTab(i, currentPage == i, palette,
+                          profileHeaders, pageController, onTabTap)),
+              ]),
+              AnimatedPositioned(
+                duration: reduce
+                    ? Duration.zero
+                    : const Duration(milliseconds: 320),
+                curve: Curves.easeInOut,
+                left: slot * (currentPage + .5) - 10,
+                bottom: 2,
+                child: Container(
+                  width: 20,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: palette.glacier,
+                    borderRadius: HiemalShape.pill,
+                  ),
+                ),
+              ),
+            ]);
+          });
+        }),
+  );
   return PreferredSize(
     preferredSize: const Size(double.infinity, 50.0),
-    child: HiemalFadeStrip(
-      pinned: true,
-      tail: 0,
-      child: SizedBox(
-        height: 50.0,
-        child: StreamBuilder<int?>(
-            stream: pageListner.stream,
-            builder: (context, snapshot) {
-              final currentPage = (snapshot.data ?? 0)
-                  .clamp(0, profileHeaders.length - 1)
-                  .toInt();
-              final palette = HiemalPalette.of(context);
-              final reduce = HiemalMotion.reduceMotion(context);
-              // Equal slots like the bottom nav: each tab's center is
-              // exactly slot * (i + .5), the axis the pill slides along.
-              // The fade below the strip comes from HiemalFadeStrip above
-              // (plus the host's HiemalBelowBarFade over the body).
-              return LayoutBuilder(builder: (context, constraints) {
-                final slot = constraints.maxWidth / profileHeaders.length;
-                return Stack(children: [
-                  Row(children: [
-                    for (var i = 0; i < profileHeaders.length; i++)
-                      Expanded(
-                          child: _profileTab(i, currentPage == i, palette,
-                              profileHeaders, pageController, onTabTap)),
-                  ]),
-                  AnimatedPositioned(
-                    duration: reduce
-                        ? Duration.zero
-                        : const Duration(milliseconds: 320),
-                    curve: Curves.easeInOut,
-                    left: slot * (currentPage + .5) - 10,
-                    bottom: 2,
-                    child: Container(
-                      width: 20,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: palette.glacier,
-                        borderRadius: HiemalShape.pill,
-                      ),
-                    ),
-                  ),
-                ]);
-              });
-            }),
-      ),
-    ),
+    child: solidBar
+        ? Builder(
+            builder: (context) => ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: ColoredBox(
+                  color: HiemalPalette.of(context).frost.withValues(alpha: .8),
+                  child: content,
+                ),
+              ),
+            ),
+          )
+        : HiemalFadeStrip(
+            pinned: true,
+            tail: 0,
+            child: content,
+          ),
   );
 }
 
@@ -229,6 +245,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
   Timer? _profileTimer;
   StreamListener<bool> _expandUserProfile = StreamListener(false);
 
+  bool get _isDesktop =>
+      Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+
   @override
   void initState() {
     super.initState();
@@ -299,7 +318,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                 ),
                 // NestedScrollView body clips at the pinned bottom, so the
                 // strip tail alone cannot fade scrolled cards; overlay it.
-                if (widget.isSelf)
+                if (widget.isSelf && !_isDesktop)
                   HiemalBelowBarFade(
                     top: MediaQuery.viewPaddingOf(context).top +
                         kToolbarHeight +
@@ -550,6 +569,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
       pageController: _pageController,
       pageListner: _pageListner,
       profileHeaders: _profileHeaders,
+      solidBar: _isDesktop,
     );
   }
 

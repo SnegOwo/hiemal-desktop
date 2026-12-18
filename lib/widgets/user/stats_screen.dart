@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:collection/collection.dart';
 import 'package:hiemal/api/credmal.dart';
+import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/enums.dart';
@@ -14,9 +17,11 @@ import 'package:hiemal/screens/plainscreen.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/insight_service.dart';
+import 'package:hiemal/util/monthly_stats.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/barchart.dart';
 import 'package:hiemal/widgets/customfuture.dart';
+import 'package:hiemal/widgets/hiemal/fade_blur.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
@@ -25,6 +30,8 @@ import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/user/charts/distributed_chart.dart';
 import 'package:hiemal/widgets/user/charts/stats_chart.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
+import 'package:hiemal/widgets/user/monthly_stats_card.dart';
+import 'package:hiemal/widgets/loading/skeleton.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/gestures.dart';
@@ -39,7 +46,14 @@ List<Color> _ladder(HiemalPalette p) =>
 /// segment steps down from glacier (near-white, merges with the labels) to
 /// flurry; on light glacier is already dark ink, so it stays first.
 List<Color> _donutLadder(HiemalPalette p) {
-  final steps = [p.glacier, p.flurry, p.rimeStrong, p.rime, p.snowbank, p.drift];
+  final steps = [
+    p.glacier,
+    p.flurry,
+    p.rimeStrong,
+    p.rime,
+    p.snowbank,
+    p.drift
+  ];
   final start = p.glacier.computeLuminance() > 0.5 ? 1 : 0;
   return steps.sublist(start, start + 5);
 }
@@ -80,7 +94,17 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     "female": Icons.female
   };
   UserInsights? _insights;
+  MonthlyWatchStats? _monthlyStats;
+  bool _monthlyLoading = false;
+  Map<int, String?> _picturesById = {};
   late Future<UserProf?> _userProfFuture;
+
+  bool get _desktopSolidBar =>
+      Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+
+  double get _profileTopGap => !widget.showIdentity && _desktopSolidBar
+      ? 0.0
+      : HiemalFadeStrip.profileTail;
 
   @override
   void initState() {
@@ -100,8 +124,7 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     // Jikan directly: ExternalApi (Tenrai) is dead and always returned
     // null, which zeroed every friend/self manga statistic here.
     try {
-      externalUser =
-          await MalUser.fetchExternalUserProfile(widget.username);
+      externalUser = await MalUser.fetchExternalUserProfile(widget.username);
     } catch (e) {
       logHiemal(e);
     }
@@ -109,9 +132,57 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
   }
 
   void _setUserInsights() async {
-    var allUserList = await MalUser.getAllUserList(widget.username, _category);
-    _insights = UserInsights(allUserList.data ?? [], _category);
+    final category = _category;
+    final allUserList = await MalUser.getAllUserList(widget.username, category);
+    if (!mounted || category != _category) return;
+    final nodes = allUserList.data ?? const [];
+    if (nodes.isEmpty) {
+      setState(() {
+        _picturesById = {};
+        _insights = UserInsights(nodes, category);
+        _monthlyStats = MonthlyWatchStats.empty(category: category);
+        _monthlyLoading = false;
+      });
+      return;
+    }
+    _picturesById = {
+      for (final node in nodes)
+        if (node.content?.id != null)
+          node.content!.id!: node.content?.mainPicture?.large ??
+              node.content?.mainPicture?.medium,
+    };
+    _insights = UserInsights(nodes, category);
     if (mounted) setState(() {});
+    _loadMonthlyStats(category);
+  }
+
+  Future<void> _loadMonthlyStats(String category) async {
+    if (mounted) {
+      setState(() {
+        _monthlyLoading = true;
+        _monthlyStats = null;
+      });
+    }
+    try {
+      final history =
+          await HiemalApi.i.getUserHistory(widget.username, type: category);
+      if (!mounted || category != _category) return;
+      setState(() {
+        _monthlyStats = MonthlyWatchStats.fromHistory(
+          history,
+          category,
+          pictureById: _picturesById,
+        );
+        _monthlyLoading = false;
+      });
+    } catch (e) {
+      logHiemal(e);
+      if (!mounted || category != _category) return;
+      setState(() {
+        _monthlyStats = MonthlyWatchStats.empty(category: category);
+        _monthlyLoading = false;
+      });
+    }
   }
 
   var mangaList = [S.current.Reading, 'CMPL', 'On Hold', 'Dropped', 'PTR'];
@@ -121,7 +192,7 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
       (category.equals("anime") ? animeList : mangaList).toList();
 
   Widget _loading() =>
-      loadingBelowText(text: '${S.current.Loading} ${S.current.Stats}');
+      _ProfileLoadingSkeleton(showIdentity: widget.showIdentity);
 
   // Manga hero sources, in order: Jikan external, MAL manga_statistics on
   // UserProf (self fetch already requests it), then list-derived aggregates
@@ -213,6 +284,7 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
 
   void _onCategoryChange(value) {
     _category = contentTypes[value];
+    _monthlyStats = null;
     _setUserInsights();
     setState(() {});
   }
@@ -259,8 +331,7 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
         if (widget.showIdentity)
           SB.lh10
         else
-          const SliverWrapper(
-              SizedBox(height: HiemalFadeStrip.profileTail)),
+          SliverWrapper(SizedBox(height: _profileTopGap)),
         if (widget.showIdentity) ...[
           SliverWrapper(ProfileIdentity(userProf)),
           SB.lh10,
@@ -268,6 +339,10 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
         _categorySelector(),
         SB.lh10,
         _profileSection(userProf),
+        if (_monthlyLoading || _monthlyStats != null) ...[
+          SB.lh10,
+          SliverWrapper(_monthlyCard()),
+        ],
         if (_insights?.category == _category)
           SliverWrapper(HiemalStagger(
               key: ValueKey('fmt-$_category'),
@@ -329,7 +404,8 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
                   children: [
                     Row(spacing: 6, children: [
                       ColoredBox(
-                          color: dot, child: const SizedBox.square(dimension: 9)),
+                          color: dot,
+                          child: const SizedBox.square(dimension: 9)),
                       Flexible(
                           child: Text(label,
                               maxLines: 1,
@@ -357,15 +433,14 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
 
     final insights = _insights;
     final insightsReady = insights != null && insights.category == _category;
-    final hasIlike =
-        insightsReady && insights!.iLikeItTheyHateIt.isNotEmpty;
+    final hasIlike = insightsReady && insights!.iLikeItTheyHateIt.isNotEmpty;
     return [
       if (widget.showIdentity)
         SB.lh10
       else
-        const SliverWrapper(SizedBox(height: HiemalFadeStrip.profileTail)),
+        SliverWrapper(SizedBox(height: _profileTopGap)),
       // Row 1: identity left, anime/manga toggle right.
-      _wideSliver(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _wideSliver(Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         if (widget.showIdentity) Expanded(child: ProfileIdentity(userProf)),
         if (widget.showIdentity) SB.w10,
         if (widget.showIdentity)
@@ -376,127 +451,146 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
               onChanged: _onCategoryChange,
             ),
           )
-        else
+        else ...[
           Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: SizedBox(
-                width: 300,
-                child: _AnimeMangaToggle(
-                  selectedIndex: contentTypes.indexOf(_category),
-                  onChanged: _onCategoryChange,
-                ),
+            child: Text(
+              S.current.Stats,
+              style: TextStyle(
+                fontFamily: 'Geist',
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.5,
+                color: p.glacier,
               ),
             ),
           ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 300,
+            child: _AnimeMangaToggle(
+              selectedIndex: contentTypes.indexOf(_category),
+              onChanged: _onCategoryChange,
+            ),
+          ),
+        ],
       ])),
       SB.lh10,
       // Stat-card row: hero total + Entries/Mean/Days/Episodes-or-Chapters,
       // existing animated counters staggered 0-4.
-      _wideSliver(Row(spacing: 12, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-            flex: 2,
-            child: stag(
-                'stat',
-                0,
-                _StatsHoverCard(
-                  child: SizedBox(
-                    height: 160,
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(S.current.So_far, style: _caption(p)),
-                          FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: _CountUpNumber(heroRaw,
-                                  key: ValueKey('sofar-$_category'),
-                                  style: TextStyle(
-                                      fontFamily: 'Geist',
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 56,
-                                      height: 1,
-                                      letterSpacing: -2.24,
-                                      color: p.glacier))),
-                          const Spacer(),
-                          Row(spacing: 16, children: [
-                            Expanded(
-                                child: ProfileStat(S.current.Location,
-                                    _location(userProf),
-                                    meta: true)),
-                            Expanded(
-                                child: ProfileStat(S.current.BirthDay,
-                                    _birthDay(userProf),
-                                    meta: true)),
-                          ]),
-                        ]),
-                  ),
-                ))),
-        Expanded(
-            child: mini(1, p.glacier, _entries(userProf), S.current.Entries)),
-        Expanded(
-            child: mini(2, p.flurry, _meanScore(userProf).trim(),
-                S.current.Mean_Score)),
-        Expanded(child: mini(3, p.rimeStrong, _days(userProf), S.current.Days)),
-        Expanded(
-            child: mini(4, p.rime, heroRaw,
-                _animeSelected ? S.current.Episodes : S.current.Chapters,
-                sub: volumes)),
-      ])),
+      _wideSliver(Row(
+          spacing: 12,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+                flex: 2,
+                child: stag(
+                    'stat',
+                    0,
+                    _StatsHoverCard(
+                      child: SizedBox(
+                        height: 160,
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(S.current.So_far, style: _caption(p)),
+                              FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: _CountUpNumber(heroRaw,
+                                      key: ValueKey('sofar-$_category'),
+                                      style: TextStyle(
+                                          fontFamily: 'Geist',
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 56,
+                                          height: 1,
+                                          letterSpacing: -2.24,
+                                          color: p.glacier))),
+                              const Spacer(),
+                              Row(spacing: 16, children: [
+                                Expanded(
+                                    child: ProfileStat(
+                                        S.current.Location, _location(userProf),
+                                        meta: true)),
+                                Expanded(
+                                    child: ProfileStat(
+                                        S.current.BirthDay, _birthDay(userProf),
+                                        meta: true)),
+                              ]),
+                            ]),
+                      ),
+                    ))),
+            Expanded(
+                child:
+                    mini(1, p.glacier, _entries(userProf), S.current.Entries)),
+            Expanded(
+                child: mini(2, p.flurry, _meanScore(userProf).trim(),
+                    S.current.Mean_Score)),
+            Expanded(
+                child: mini(3, p.rimeStrong, _days(userProf), S.current.Days)),
+            Expanded(
+                child: mini(4, p.rime, heroRaw,
+                    _animeSelected ? S.current.Episodes : S.current.Chapters,
+                    sub: volumes)),
+          ])),
+      if (_monthlyLoading || _monthlyStats != null) ...[
+        SB.lh10,
+        _wideSliver(_monthlyCard()),
+      ],
       SB.lh10,
       // Row 2: playing chart flex 2 + donut flex 1.
-      _wideSliver(Row(spacing: 16, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          flex: 2,
-          child: AnimeMangaPlayingChart(
-            key: ValueKey('playing-chart-$_category'),
-            userProf: userProf,
-            category: _category,
-            externalUser: externalUser,
-            isSelf: widget.isSelf,
-            wide: true,
-          ),
-        ),
-        if (insightsReady)
-          Expanded(
-              child: HiemalStagger(
-                  key: ValueKey('fmt-$_category'),
-                  index: 1,
-                  child: _StatsHoverCard(
-                      child: FormatSummary(
-                          insights!.distributionMap[Distribution.mediaType]!,
-                          totalEntries: insights!.entryCount,
-                          wide: true)))),
-      ])),
+      _wideSliver(Row(
+          spacing: 16,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: AnimeMangaPlayingChart(
+                key: ValueKey('playing-chart-$_category'),
+                userProf: userProf,
+                category: _category,
+                externalUser: externalUser,
+                isSelf: widget.isSelf,
+                wide: true,
+              ),
+            ),
+            if (insightsReady)
+              Expanded(
+                  child: HiemalStagger(
+                      key: ValueKey('fmt-$_category'),
+                      index: 1,
+                      child: _StatsHoverCard(
+                          child: FormatSummary(
+                              insights!
+                                  .distributionMap[Distribution.mediaType]!,
+                              totalEntries: insights!.entryCount,
+                              wide: true)))),
+          ])),
       if (user.status == AuthStatus.AUTHENTICATED) ...[
         if (!insightsReady) ...[
           for (int i = 0; i < 3; ++i)
-            _wideSliver(SizedBox(
-              height: 320.0,
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: loadingCenterColored,
-                ),
-              ),
+            _wideSliver(const Padding(
+              padding: EdgeInsets.only(top: 10),
+              child: _ChartSkeletonCard(height: 320),
             )),
         ] else ...[
           SB.lh10,
           // Row 3: score + genre side by side.
-          _wideSliver(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _wideSliver(
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
                 child: stag(
                     'adv',
                     3,
-                    _scoreDistribution(
-                        insights!.statusScoreDistributionMap,
+                    _scoreDistribution(insights!.statusScoreDistributionMap,
                         insights!.unrankedShows ?? 0,
                         wide: true))),
-            Expanded(child: stag('adv', 4, _genreDistribution(insights!, wide: true))),
+            Expanded(
+                child:
+                    stag('adv', 4, _genreDistribution(insights!, wide: true))),
           ])),
           SB.lh10,
           // Row 4: source/studio-author column + unhyped list.
-          _wideSliver(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _wideSliver(
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -516,7 +610,8 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
                       5,
                       _StatsHoverCard(
                           padding: const EdgeInsets.all(8),
-                          child: _iLikeItTheyHateItWidget(insights!)))),
+                          child: _iLikeItTheyHateItWidget(insights!,
+                              wide: true)))),
             ],
           ])),
         ],
@@ -528,19 +623,28 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
   List<Widget> get _loadingCards {
     return [
       for (int i = 0; i < 3; ++i)
-        SliverWrapper(SizedBox(
-          height: 320.0,
-          child: Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: loadingCenterColored,
-              ),
-            ),
-          ),
+        SliverWrapper(const Padding(
+          padding: EdgeInsets.fromLTRB(12, 4, 12, 4),
+          child: _ChartSkeletonCard(height: 320),
         )),
     ];
+  }
+
+  Widget _monthlyCard() {
+    final stats = _monthlyStats;
+    final reduce = HiemalMotion.reduceMotion(context);
+    return AnimatedSwitcher(
+      duration: reduce ? Duration.zero : HiemalMotion.standard,
+      switchInCurve: HiemalMotion.enter,
+      switchOutCurve: HiemalMotion.air,
+      transitionBuilder: HiemalFadeBlur.switcher,
+      child: stats != null
+          ? MonthlyStatsCard(
+              key: ValueKey('monthly-${stats.category}'),
+              data: stats,
+            )
+          : const _MonthlyStatsSkeletonCard(key: ValueKey('monthly-skeleton')),
+    );
   }
 
   SliverWrapper _categorySelector() {
@@ -557,8 +661,8 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
       SB.lh10,
       SliverWrapper(stag(
           3,
-          _scoreDistribution(
-              insights.statusScoreDistributionMap, insights.unrankedShows ?? 0))),
+          _scoreDistribution(insights.statusScoreDistributionMap,
+              insights.unrankedShows ?? 0))),
       SB.lh10,
       SliverWrapper(stag(4, _genreDistribution(insights))),
       SB.lh10,
@@ -588,7 +692,7 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     );
   }
 
-  Widget _iLikeItTheyHateItWidget(UserInsights insights) {
+  Widget _iLikeItTheyHateItWidget(UserInsights insights, {bool wide = false}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -597,8 +701,9 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(child: Text(S.current.I_Liked_It_They_Hated_It,
-                  style: Theme.of(context).textTheme.titleLarge)),
+              Expanded(
+                  child: Text(S.current.I_Liked_It_They_Hated_It,
+                      style: Theme.of(context).textTheme.titleLarge)),
               SB.w10,
               IconButton(
                 onPressed: () => gotoPage(
@@ -619,7 +724,11 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
         ),
         SB.h20,
         SizedBox(
-          height: 260.0,
+          // The horizontal cards are ~215dp tall (poster 180/1.4 + card
+          // bar + title + genres). 260 left a visible empty band under
+          // every card on the wide dashboard, so the rails hug their
+          // content there. Narrow keeps the taller breathing room.
+          height: wide ? 224.0 : 260.0,
           child: _ILikeItTheyHateItList(insights),
         ),
       ],
@@ -685,8 +794,7 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     );
   }
 
-  Widget _studioAuthorDistribution(UserInsights insights,
-      {bool wide = false}) {
+  Widget _studioAuthorDistribution(UserInsights insights, {bool wide = false}) {
     return ScoreItemDistributionWidget(
       wide: wide,
       scoreItemMap: insights.distributionMap[Distribution.studio_author]!,
@@ -808,72 +916,92 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     final progress = _soFar(userProf).split(' ');
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0),
-      sliver: SliverWrapper(HiemalStagger(
-          key: ValueKey('prof-$_category'),
-          index: 0,
-          child: Accordion(
-        isOpen: true,
-        title: S.current.Stats,
-        titleStyle: TextStyle(
-            fontFamily: 'Poppins',
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: HiemalPalette.of(context).glacier),
-        titlePadding: const EdgeInsets.symmetric(horizontal: 10.0),
-        atStartExpanded: true,
-        additional: [
-          if (widget.isSelf)
-            IconButton.filledTonal(
-                onPressed: () => launchURLWithConfirmation(
-                    '${CredMal.htmlEnd}editprofile.php',
-                    context: context),
-                icon: Icon(Icons.edit)),
-          IconButton.filledTonal(
-              onPressed: () => showToast('${S.current.Gender}: $gender'),
-              tooltip: gender,
-              icon: Icon(
-                _genderTypesMap[gender] ?? Icons.ac_unit,
-              )),
-          IconButton.filledTonal(
-              onPressed: () => launchURLWithConfirmation(
-                    '${CredMal.htmlEnd}profile/${widget.username}',
-                    context: context,
-                  ),
-              icon: Icon(Icons.open_in_browser))
-        ],
-        child: ProfileStatsCard(summary: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(S.current.So_far, style: _caption(p)),
-            Row(crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic, spacing: 8, children: [
-              Flexible(flex: 3, child: FittedBox(fit: BoxFit.scaleDown,
-                  // Keyed by category only: including the raw value
-                  // remounted (and restarted the count from 0) whenever
-                  // late-arriving data changed the number.
-                  child: _CountUpNumber(progress.first,
-                      key: ValueKey('sofar-$_category'),
-                      style: TextStyle(
-                      fontFamily: 'Geist', fontWeight: FontWeight.w800,
-                      fontSize: 72, height: 1, letterSpacing: -2.88,
-                      color: p.glacier)))),
-              Flexible(flex: 2, child: Text(progress.skip(1).join(' '),
-                  style: _caption(p).copyWith(fontSize: 18))),
-            ]),
-            Divider(height: 28, color: p.rime),
-            Wrap(spacing: 16, runSpacing: 8, children: [
-              _key(p.glacier, _entries(userProf), S.current.Entries, p),
-              _key(p.flurry, _meanScore(userProf).trim(),
-                  S.current.Mean_Score, p),
-              _key(p.rimeStrong, _days(userProf), S.current.Days, p),
-            ]),
-          ],
-        ), rows: [
-          (
-            ProfileStat(S.current.Location, _location(userProf), meta: true),
-            ProfileStat(S.current.BirthDay, _birthDay(userProf), meta: true)
-          ),
-        ]))),
+      sliver: SliverWrapper(
+        HiemalStagger(
+            key: ValueKey('prof-$_category'),
+            index: 0,
+            child: Accordion(
+                isOpen: true,
+                title: S.current.Stats,
+                titleStyle: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: HiemalPalette.of(context).glacier),
+                titlePadding: const EdgeInsets.symmetric(horizontal: 10.0),
+                atStartExpanded: true,
+                additional: [
+                  if (widget.isSelf)
+                    IconButton.filledTonal(
+                        onPressed: () => launchURLWithConfirmation(
+                            '${CredMal.htmlEnd}editprofile.php',
+                            context: context),
+                        icon: Icon(Icons.edit)),
+                  IconButton.filledTonal(
+                      onPressed: () =>
+                          showToast('${S.current.Gender}: $gender'),
+                      tooltip: gender,
+                      icon: Icon(
+                        _genderTypesMap[gender] ?? Icons.ac_unit,
+                      )),
+                  IconButton.filledTonal(
+                      onPressed: () => launchURLWithConfirmation(
+                            '${CredMal.htmlEnd}profile/${widget.username}',
+                            context: context,
+                          ),
+                      icon: Icon(Icons.open_in_browser))
+                ],
+                child: ProfileStatsCard(
+                    summary: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(S.current.So_far, style: _caption(p)),
+                        Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            spacing: 8,
+                            children: [
+                              Flexible(
+                                  flex: 3,
+                                  child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      // Keyed by category only: including the raw value
+                                      // remounted (and restarted the count from 0) whenever
+                                      // late-arriving data changed the number.
+                                      child: _CountUpNumber(progress.first,
+                                          key: ValueKey('sofar-$_category'),
+                                          style: TextStyle(
+                                              fontFamily: 'Geist',
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 72,
+                                              height: 1,
+                                              letterSpacing: -2.88,
+                                              color: p.glacier)))),
+                              Flexible(
+                                  flex: 2,
+                                  child: Text(progress.skip(1).join(' '),
+                                      style:
+                                          _caption(p).copyWith(fontSize: 18))),
+                            ]),
+                        Divider(height: 28, color: p.rime),
+                        Wrap(spacing: 16, runSpacing: 8, children: [
+                          _key(p.glacier, _entries(userProf), S.current.Entries,
+                              p),
+                          _key(p.flurry, _meanScore(userProf).trim(),
+                              S.current.Mean_Score, p),
+                          _key(
+                              p.rimeStrong, _days(userProf), S.current.Days, p),
+                        ]),
+                      ],
+                    ),
+                    rows: [
+                      (
+                        ProfileStat(S.current.Location, _location(userProf),
+                            meta: true),
+                        ProfileStat(S.current.BirthDay, _birthDay(userProf),
+                            meta: true)
+                      ),
+                    ]))),
       ),
     );
   }
@@ -895,7 +1023,8 @@ class _AnimeMangaToggle extends StatelessWidget {
     return Container(
       height: 48,
       margin: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(color: p.snowbank, borderRadius: HiemalShape.pill),
+      decoration:
+          BoxDecoration(color: p.snowbank, borderRadius: HiemalShape.pill),
       child: LayoutBuilder(builder: (context, c) {
         final thumbW = (c.maxWidth - 8) / headers.length;
         return Stack(children: [
@@ -945,8 +1074,11 @@ class _AnimeMangaToggle extends StatelessWidget {
   }
 }
 
-TextStyle _caption(HiemalPalette p) => TextStyle(fontFamily: 'Geist',
-    fontWeight: FontWeight.w500, fontSize: 13, color: p.flurry);
+TextStyle _caption(HiemalPalette p) => TextStyle(
+    fontFamily: 'Geist',
+    fontWeight: FontWeight.w500,
+    fontSize: 13,
+    color: p.flurry);
 
 /// True when [context]'s render object paints inside the screen. Used to
 /// start one-shot animations only when their subject is actually visible
@@ -970,8 +1102,8 @@ void _startWhenVisible(
     start();
     return;
   }
-  WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _startWhenVisible(context, isMounted, start, attempt: attempt + 1));
+  WidgetsBinding.instance.addPostFrameCallback((_) =>
+      _startWhenVisible(context, isMounted, start, attempt: attempt + 1));
 }
 
 /// Hero number: counts 0 -> value once on mount (420ms, air curve,
@@ -1002,8 +1134,7 @@ class _CountUpNumber extends StatelessWidget {
     // formatting matches [_key] (fixed fraction digits, no commas).
     final decimal = double.tryParse(cleaned);
     if (decimal == null) return Text(raw, style: style);
-    final decimals =
-        cleaned.contains('.') ? cleaned.split('.').last.length : 0;
+    final decimals = cleaned.contains('.') ? cleaned.split('.').last.length : 0;
     if (HiemalMotion.reduceMotion(context)) {
       return Text(decimal.toStringAsFixed(decimals), style: style);
     }
@@ -1048,7 +1179,9 @@ class _StatsHoverCardState extends State<_StatsHoverCard> {
         curve: HiemalMotion.air,
         padding: widget.padding ?? const EdgeInsets.all(HiemalShape.padCard),
         decoration: BoxDecoration(
-          color: _hovered ? p.snowbank : p.drift,
+          // A touch of transparency lets the profile's blurred ambient art
+          // read through the card without a per-card BackdropFilter.
+          color: _hovered ? p.snowbank : p.drift.withValues(alpha: .88),
           border: Border.all(color: _hovered ? p.rimeStrong : p.rime),
           borderRadius: HiemalShape.card,
         ),
@@ -1061,15 +1194,13 @@ class _StatsHoverCardState extends State<_StatsHoverCard> {
 /// Stat chip: number counts 0 -> value once on mount (420ms, air curve),
 /// label follows in the same text run; static under reduced motion.
 /// End-state formatting (fraction digits, no commas) matches [number].
-Widget _key(Color color, String number, String label, HiemalPalette p) => Row(
-    mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+Widget _key(Color color, String number, String label, HiemalPalette p) =>
+    Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
       ColoredBox(color: color, child: const SizedBox.square(dimension: 9)),
       Flexible(child: Builder(builder: (context) {
         final style = _caption(p).copyWith(color: p.glacier);
         Widget text(String n) => Text('$n $label',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style);
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
         final value = double.tryParse(number);
         if (value == null || HiemalMotion.reduceMotion(context)) {
           return text(number);
@@ -1099,20 +1230,34 @@ class ProfileIdentity extends StatelessWidget {
       decoration: BoxDecoration(color: p.drift, borderRadius: HiemalShape.card),
       child: Row(spacing: 16, children: [
         Container(
-          foregroundDecoration: BoxDecoration(shape: BoxShape.circle,
+          foregroundDecoration: BoxDecoration(
+              shape: BoxShape.circle,
               border: Border.all(color: p.ice, width: 2)),
-          child: MalCircleAvatar(url: profile.picture, size: 96, enableZoom: true),
+          child:
+              MalCircleAvatar(url: profile.picture, size: 96, enableZoom: true),
         ),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4, children: [
-          Text(profile.name ?? '', maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontFamily: 'Poppins', fontSize: 32,
-                  height: 1.1, fontWeight: FontWeight.w700, color: p.glacier)),
-          if (joined != null) Text(MaterialLocalizations.of(context).formatShortDate(joined),
-              style: _caption(p)),
-          if (profile.id != null) Text('USR ${profile.id}',
-              style: _caption(p).copyWith(fontSize: 12, letterSpacing: .96)),
-        ])),
+        Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
+                children: [
+              Text(profile.name ?? '',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 32,
+                      height: 1.1,
+                      fontWeight: FontWeight.w700,
+                      color: p.glacier)),
+              if (joined != null)
+                Text(MaterialLocalizations.of(context).formatShortDate(joined),
+                    style: _caption(p)),
+              if (profile.id != null)
+                Text('USR ${profile.id}',
+                    style:
+                        _caption(p).copyWith(fontSize: 12, letterSpacing: .96)),
+            ])),
       ]),
     );
   }
@@ -1163,8 +1308,11 @@ class _MalProfileHeaderState extends State<MalProfileHeader>
   }
 
   // Fade-through shuttle for the friends-list avatar flight.
-  Widget _shuttle(BuildContext flightContext, Animation<double> animation,
-      HeroFlightDirection direction, BuildContext fromContext,
+  Widget _shuttle(
+      BuildContext flightContext,
+      Animation<double> animation,
+      HeroFlightDirection direction,
+      BuildContext fromContext,
       BuildContext toContext) {
     final fromChild = (fromContext.widget as Hero).child;
     final toChild = (toContext.widget as Hero).child;
@@ -1202,39 +1350,39 @@ class _MalProfileHeaderState extends State<MalProfileHeader>
             topLeft: Radius.circular(32), topRight: Radius.circular(32))
         : BorderRadius.zero;
     final banner = Transform.translate(
-        offset: Offset(0, reduce ? 0 : 0.45 * scroll),
-        child: Transform.scale(
-          scale: 1.12,
-          alignment: Alignment.topCenter,
-          child: ClipRRect(
-            borderRadius: radius,
-            child: Stack(fit: StackFit.expand, children: [
-              ColoredBox(color: p.snowbank),
-              if (cover != null && cover.isNotEmpty)
-                CachedNetworkImage(
-                  imageUrl: cover,
-                  fit: BoxFit.cover,
-                  memCacheWidth: 800,
-                  placeholder: (_, __) => const SizedBox.shrink(),
-                  errorWidget: (_, __, ___) => const SizedBox.shrink(),
-                ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 72,
-                child: DecoratedBox(
-                    decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [p.frost.withValues(alpha: 0), p.frost],
-                ))),
+      offset: Offset(0, reduce ? 0 : 0.45 * scroll),
+      child: Transform.scale(
+        scale: 1.12,
+        alignment: Alignment.topCenter,
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Stack(fit: StackFit.expand, children: [
+            ColoredBox(color: p.snowbank),
+            if (cover != null && cover.isNotEmpty)
+              CachedNetworkImage(
+                imageUrl: cover,
+                fit: BoxFit.cover,
+                memCacheWidth: 800,
+                placeholder: (_, __) => const SizedBox.shrink(),
+                errorWidget: (_, __, ___) => const SizedBox.shrink(),
               ),
-            ]),
-          ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 72,
+              child: DecoratedBox(
+                  decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [p.frost.withValues(alpha: 0), p.frost],
+              ))),
+            ),
+          ]),
         ),
-      );
+      ),
+    );
     final ticket = Positioned(
       left: 18,
       right: 18,
@@ -1351,8 +1499,7 @@ class _MalProfileHeaderState extends State<MalProfileHeader>
                 color: p.frost,
                 shape: BoxShape.circle,
                 border: Border.all(color: p.ice, width: 2)),
-            child:
-                MalCircleAvatar(url: widget.profile.picture, size: 32),
+            child: MalCircleAvatar(url: widget.profile.picture, size: 32),
           ),
           const SizedBox(width: 12),
           Flexible(
@@ -1389,8 +1536,8 @@ class _MalProfileHeaderState extends State<MalProfileHeader>
                   opacity:
                       Curves.easeOut.transform(_entry.value.clamp(0.0, 1.0)),
                   child: Transform.translate(
-                      offset: Offset(
-                          0, reduce ? 0 : 8 * (1 - _entry.value.clamp(0.0, 1.0))),
+                      offset: Offset(0,
+                          reduce ? 0 : 8 * (1 - _entry.value.clamp(0.0, 1.0))),
                       child: child),
                 ),
                 child: banner,
@@ -1536,10 +1683,10 @@ class _FormatSummaryState extends State<FormatSummary>
       }
     }
     final counted = totals.values.sum;
-    final total = (widget.totalEntries != null &&
-            widget.totalEntries! > counted)
-        ? widget.totalEntries!
-        : counted;
+    final total =
+        (widget.totalEntries != null && widget.totalEntries! > counted)
+            ? widget.totalEntries!
+            : counted;
     if (total == 0) return const SizedBox.shrink();
     final ranked = totals.entries.sorted((a, b) => b.value.compareTo(a.value));
     final segments = [
@@ -1570,21 +1717,31 @@ class _FormatSummaryState extends State<FormatSummary>
             }
             final dominant = (100 * ranked.first.value / total).round();
             return Stack(alignment: Alignment.center, children: [
-              PieChart(PieChartData(
-                centerSpaceRadius: centre,
-                sectionsSpace: 2,
-                startDegreeOffset: -90,
-                sections: [for (final (i, _) in segments.indexed)
-                  PieChartSectionData(value: sweep[i], radius: ring,
-                      showTitle: false, color: colors[i])],
-              ), swapAnimationDuration: Duration.zero),
+              PieChart(
+                  PieChartData(
+                    centerSpaceRadius: centre,
+                    sectionsSpace: 2,
+                    startDegreeOffset: -90,
+                    sections: [
+                      for (final (i, _) in segments.indexed)
+                        PieChartSectionData(
+                            value: sweep[i],
+                            radius: ring,
+                            showTitle: false,
+                            color: colors[i])
+                    ],
+                  ),
+                  swapAnimationDuration: Duration.zero),
               SizedBox(
                 width: centre * 1.7,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text('${(dominant * t).round()}%',
                       maxLines: 1,
-                      style: TextStyle(fontFamily: 'Geist', fontSize: 30,
-                          height: 1, fontWeight: FontWeight.w800,
+                      style: TextStyle(
+                          fontFamily: 'Geist',
+                          fontSize: 30,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
                           color: p.glacier)),
                   Text(ranked.first.key.toUpperCase(),
                       maxLines: 1,
@@ -1616,10 +1773,11 @@ class _FormatSummaryState extends State<FormatSummary>
                   child: Text(segment.key.toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: _caption(p)
-                          .copyWith(color: p.glacier, fontSize: 13)),
+                      style:
+                          _caption(p).copyWith(color: p.glacier, fontSize: 13)),
                 ),
-                Text('${segment.value} · ${(100 * segment.value / total).round()}%',
+                Text(
+                    '${segment.value} · ${(100 * segment.value / total).round()}%',
                     maxLines: 1,
                     style: _caption(p)),
               ]),
@@ -1635,106 +1793,119 @@ class _FormatSummaryState extends State<FormatSummary>
       decoration: BoxDecoration(
           color: widget.wide ? Colors.transparent : p.drift,
           borderRadius: HiemalShape.card),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16,
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 16,
           children: [
-        Text(S.current.Media, style: _caption(p)),
-        if (widget.wide)
-          LayoutBuilder(builder: (context, c) {
-            // Side legend only where the pane fits donut + ~90dp legend;
-            // at the 1024dp floor the flex-1 column is too narrow, so the
-            // legend stacks below the donut instead of overflowing.
-            if (c.maxWidth < 420) {
-              return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 16,
-                  children: [buildDonut(150), legend]);
-            }
-            return Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                spacing: 16,
-                children: [
-                  buildDonut(200),
-                  Expanded(child: legend),
-                ]);
-          })
-        else ...[
-        Center(
-          child: SizedBox.square(
-            dimension: 132,
-            child: AnimatedBuilder(
-              animation: _progress,
-              builder: (context, _) {
-                final t = HiemalMotion.reduceMotion(context)
-                    ? 1.0
-                    : _progress.value.clamp(0.0, 1.0);
-                // Cumulative sweep: arcs fill in order from -90deg. The
-                // floor keeps fl_chart's section sum non-zero at t = 0.
-                var budget = counted * (t < 0.001 ? 0.001 : t);
-                final sweep = <double>[];
-                for (final segment in segments) {
-                  final v = budget.clamp(0.0, segment.value.toDouble());
-                  sweep.add(v);
-                  budget -= v;
-                }
-                final dominant = (100 * ranked.first.value / total).round();
-                return Stack(alignment: Alignment.center, children: [
-                  PieChart(PieChartData(
-                    centerSpaceRadius: 46, sectionsSpace: 2,
-                    startDegreeOffset: -90,
-                    sections: [for (final (i, _) in segments.indexed)
-                      PieChartSectionData(value: sweep[i], radius: 20,
-                          showTitle: false, color: colors[i])],
-                  ), swapAnimationDuration: Duration.zero),
-                  SizedBox(
-                    width: 84,
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text('${(dominant * t).round()}%',
-                          maxLines: 1,
-                          style: TextStyle(fontFamily: 'Geist', fontSize: 26,
-                              height: 1, fontWeight: FontWeight.w800,
-                              color: p.glacier)),
-                      Text(ranked.first.key.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: _caption(p).copyWith(fontSize: 11)),
-                    ]),
+            Text(S.current.Media, style: _caption(p)),
+            if (widget.wide)
+              LayoutBuilder(builder: (context, c) {
+                // Side legend only where the pane fits donut + ~90dp legend;
+                // at the 1024dp floor the flex-1 column is too narrow, so the
+                // legend stacks below the donut instead of overflowing.
+                // Keep the legend beside the donut so this card stays short
+                // enough to sit level with the playing chart. Shrink the donut
+                // instead of stacking the legend when the pane gets narrow.
+                return Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    spacing: 16,
+                    children: [
+                      buildDonut(c.maxWidth >= 420 ? 200 : 140),
+                      Expanded(child: legend),
+                    ]);
+              })
+            else ...[
+              Center(
+                child: SizedBox.square(
+                  dimension: 132,
+                  child: AnimatedBuilder(
+                    animation: _progress,
+                    builder: (context, _) {
+                      final t = HiemalMotion.reduceMotion(context)
+                          ? 1.0
+                          : _progress.value.clamp(0.0, 1.0);
+                      // Cumulative sweep: arcs fill in order from -90deg. The
+                      // floor keeps fl_chart's section sum non-zero at t = 0.
+                      var budget = counted * (t < 0.001 ? 0.001 : t);
+                      final sweep = <double>[];
+                      for (final segment in segments) {
+                        final v = budget.clamp(0.0, segment.value.toDouble());
+                        sweep.add(v);
+                        budget -= v;
+                      }
+                      final dominant =
+                          (100 * ranked.first.value / total).round();
+                      return Stack(alignment: Alignment.center, children: [
+                        PieChart(
+                            PieChartData(
+                              centerSpaceRadius: 46,
+                              sectionsSpace: 2,
+                              startDegreeOffset: -90,
+                              sections: [
+                                for (final (i, _) in segments.indexed)
+                                  PieChartSectionData(
+                                      value: sweep[i],
+                                      radius: 20,
+                                      showTitle: false,
+                                      color: colors[i])
+                              ],
+                            ),
+                            swapAnimationDuration: Duration.zero),
+                        SizedBox(
+                          width: 84,
+                          child:
+                              Column(mainAxisSize: MainAxisSize.min, children: [
+                            Text('${(dominant * t).round()}%',
+                                maxLines: 1,
+                                style: TextStyle(
+                                    fontFamily: 'Geist',
+                                    fontSize: 26,
+                                    height: 1,
+                                    fontWeight: FontWeight.w800,
+                                    color: p.glacier)),
+                            Text(ranked.first.key.toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: _caption(p).copyWith(fontSize: 11)),
+                          ]),
+                        ),
+                      ]);
+                    },
                   ),
-                ]);
-              },
-            ),
-          ),
-        ),
-        Column(
-          children: [
-            for (final (i, segment) in segments.indexed)
-              HiemalStagger(
-                index: i,
-                child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(spacing: 8, children: [
-                  Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                          color: colors[i], shape: BoxShape.circle)),
-                  Expanded(
-                    child: Text(segment.key.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _caption(p)
-                            .copyWith(color: p.glacier, fontSize: 13)),
-                  ),
-                  Text('${segment.value} · ${(100 * segment.value / total).round()}%',
-                      maxLines: 1,
-                      style: _caption(p)),
-                ]),
                 ),
               ),
-          ],
-        ),
-        ],
-      ]),
+              Column(
+                children: [
+                  for (final (i, segment) in segments.indexed)
+                    HiemalStagger(
+                      index: i,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(spacing: 8, children: [
+                          Container(
+                              width: 9,
+                              height: 9,
+                              decoration: BoxDecoration(
+                                  color: colors[i], shape: BoxShape.circle)),
+                          Expanded(
+                            child: Text(segment.key.toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: _caption(p)
+                                    .copyWith(color: p.glacier, fontSize: 13)),
+                          ),
+                          Text(
+                              '${segment.value} · ${(100 * segment.value / total).round()}%',
+                              maxLines: 1,
+                              style: _caption(p)),
+                        ]),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ]),
     );
   }
 }
@@ -1799,5 +1970,338 @@ class ProfileStat extends StatelessWidget {
           Text(label, style: caption),
           if (hint != null) Text(hint!, style: caption),
         ]);
+  }
+}
+
+/// First-load profile dashboard, shaped like the wide/narrow stats layout.
+/// One shimmer ticker covers every shape; no spinners, no image work.
+class _ProfileLoadingSkeleton extends StatelessWidget {
+  const _ProfileLoadingSkeleton({required this.showIdentity});
+  final bool showIdentity;
+
+  Widget _line(double width, [double height = 12]) =>
+      SkeletonBox(width: width, height: height, radius: height / 2);
+
+  Widget _identityShape() => SizedBox(
+        height: 160,
+        child: Row(children: [
+          const SkeletonBox(width: 96, height: 96, radius: 999),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _line(140, 18),
+                const SizedBox(height: 10),
+                _line(90, 12),
+                const SizedBox(height: 8),
+                _line(110, 12),
+              ],
+            ),
+          ),
+        ]),
+      );
+
+  Widget _monthlyShape() => SizedBox(
+        height: 226,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            _line(42, 11),
+            const Spacer(),
+            _line(96, 13),
+            const SizedBox(width: 14),
+            _line(64, 13),
+          ]),
+          const SizedBox(height: 18),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final h in const [
+                  18.0,
+                  30.0,
+                  24.0,
+                  38.0,
+                  20.0,
+                  32.0,
+                  26.0,
+                  42.0,
+                  22.0,
+                  34.0,
+                  28.0,
+                  46.0,
+                ])
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: SkeletonBox(height: h, radius: 4),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(children: [
+            _line(80, 32),
+            const SizedBox(width: 12),
+            _line(200, 14),
+          ]),
+        ]),
+      );
+
+  Widget _statShape({int flex = 1}) => Expanded(
+        flex: flex,
+        child: SizedBox(
+          height: 160,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _line(70, 12),
+              const Spacer(),
+              _line(flex == 2 ? 130 : 96, flex == 2 ? 42 : 36),
+              const Spacer(),
+              if (flex == 2)
+                Row(children: [
+                  Expanded(child: _line(110, 12)),
+                  const SizedBox(width: 16),
+                  Expanded(child: _line(110, 12)),
+                ])
+              else
+                _line(128, 12),
+            ],
+          ),
+        ),
+      );
+
+  Widget _chartShape(double height) {
+    final values = const [0.45, 0.68, 0.54, 0.85, 0.6, 0.78, 0.42, 0.72];
+    final barArea = height - 70;
+    return SizedBox(
+      height: height,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _line(120, 14),
+          const SizedBox(height: 18),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final v in values)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      child: SkeletonBox(height: barArea * v, radius: 6),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _toggleShape() => const Align(
+      alignment: Alignment.centerLeft,
+      child: SkeletonBox(
+        width: 300,
+        height: 48,
+        radius: 999,
+      ));
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final wide = constraints.maxWidth >= 1024;
+      final gutter = wide ? 24.0 : 16.0;
+      final children = <Widget>[];
+      if (wide) {
+        if (showIdentity) {
+          children.add(Row(children: [
+            Expanded(child: _identityShape()),
+            const SizedBox(width: 12),
+            const SkeletonBox(width: 300, height: 48, radius: 999),
+          ]));
+        } else {
+          children.add(Row(children: [
+            _line(136, 24),
+            const Spacer(),
+            const SkeletonBox(width: 300, height: 48, radius: 999),
+          ]));
+        }
+        children.addAll([
+          const SizedBox(height: 14),
+          Row(children: [
+            _statShape(flex: 2),
+            const SizedBox(width: 12),
+            _statShape(),
+            const SizedBox(width: 12),
+            _statShape(),
+            const SizedBox(width: 12),
+            _statShape(),
+            const SizedBox(width: 12),
+            _statShape(),
+          ]),
+          const SizedBox(height: 16),
+          _monthlyShape(),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: _chartShape(320)),
+            const SizedBox(width: 16),
+            Expanded(child: _chartShape(320)),
+          ]),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: _chartShape(250)),
+            const SizedBox(width: 16),
+            Expanded(child: _chartShape(250)),
+          ]),
+        ]);
+      } else {
+        if (showIdentity) children.add(_identityShape());
+        children.addAll([
+          const SizedBox(height: 10),
+          _toggleShape(),
+          const SizedBox(height: 12),
+          Row(children: [_statShape()]),
+          const SizedBox(height: 14),
+          _monthlyShape(),
+          const SizedBox(height: 14),
+          _chartShape(260),
+        ]);
+      }
+      return CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1440),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 28),
+                  child: SkeletonShimmer(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    });
+  }
+}
+
+class _ChartSkeletonCard extends StatelessWidget {
+  const _ChartSkeletonCard({this.height = 320});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = HiemalPalette.of(context);
+    final values = const [0.45, 0.68, 0.54, 0.85, 0.6, 0.78, 0.42, 0.72];
+    final barArea = height - 100;
+    return Container(
+      height: height,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: p.drift.withValues(alpha: .88),
+        borderRadius: HiemalShape.card,
+        border: Border.all(color: p.rime),
+      ),
+      child: SkeletonShimmer(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SkeletonBox(width: 130, height: 14, radius: 7),
+            const SizedBox(height: 18),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final v in values)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        child: SkeletonBox(height: barArea * v, radius: 5),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MonthlyStatsSkeletonCard extends StatelessWidget {
+  const _MonthlyStatsSkeletonCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = HiemalPalette.of(context);
+    return Container(
+      height: 226,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      decoration: BoxDecoration(
+        color: p.drift.withValues(alpha: .88),
+        borderRadius: HiemalShape.card,
+        border: Border.all(color: p.rime),
+      ),
+      child: SkeletonShimmer(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: const [
+              SkeletonBox(width: 42, height: 11, radius: 6),
+              Spacer(),
+              SkeletonBox(width: 96, height: 13, radius: 7),
+              SizedBox(width: 14),
+              SkeletonBox(width: 64, height: 13, radius: 7),
+            ]),
+            const SizedBox(height: 18),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final h in const [
+                    18.0,
+                    30.0,
+                    24.0,
+                    38.0,
+                    20.0,
+                    32.0,
+                    26.0,
+                    42.0,
+                    22.0,
+                    34.0,
+                    28.0,
+                    46.0,
+                  ])
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: SkeletonBox(height: h, radius: 4),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(children: const [
+              SkeletonBox(width: 80, height: 32, radius: 16),
+              SizedBox(width: 12),
+              SkeletonBox(width: 200, height: 14, radius: 7),
+            ]),
+          ],
+        ),
+      ),
+    );
   }
 }

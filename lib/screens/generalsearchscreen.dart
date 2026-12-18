@@ -14,6 +14,7 @@ import 'package:hiemal/enums.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/theme/design_system.dart';
+import 'package:hiemal/widgets/hiemal/fade_blur.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/skeleton.dart';
@@ -62,6 +63,32 @@ List<BaseNode> searchBaseNodes(List<BaseNode> base, String text) {
     return found;
   });
   return filtered.toList();
+}
+
+/// Compact as-you-type suggestion built from normal search API rows.
+class _SearchSuggestion {
+  const _SearchSuggestion({
+    required this.title,
+    required this.category,
+    this.id,
+    this.picture,
+  });
+
+  final int? id;
+  final String title;
+  final String? picture;
+  final String category;
+
+  factory _SearchSuggestion.fromNode(BaseNode node, String category) {
+    final dynamic content = node.content;
+    return _SearchSuggestion(
+      id: content?.id as int?,
+      title: (content?.title as String?) ?? '??',
+      picture: (content?.mainPicture?.large ?? content?.mainPicture?.medium)
+          as String?,
+      category: category,
+    );
+  }
 }
 
 class FadedScreenRoute extends MaterialPageRoute {
@@ -872,41 +899,60 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
   }
 
   Widget _streamSimilarNames(HistoryData? data) {
-    if (category.equals('anime') || category.equals('all')) {
-      return StreamBuilder<bool>(
-        stream: HiemalApi.i.autoCompleteCacheLoaded.stream,
-        initialData: HiemalApi.i.autoCompleteCacheLoaded.currentValue,
-        builder: (_, snapshot) {
-          final autoCompleteCacheLoaded = snapshot.data ?? false;
-          return StreamBuilder<String>(
-            stream: _searchTextListener.stream
-                .throttle(const Duration(milliseconds: 500)),
-            builder: (_, snap) {
-              final text = snap.data;
-              if (text != null && text.isNotBlank) {
-                return _animeTypeSearch(text, data, autoCompleteCacheLoaded);
-              }
-              return _buildHistory(data);
-            },
-          );
-        },
-      );
-    } else {
+    if (!['anime', 'manga', 'all'].contains(category)) {
       return _buildHistory(data);
     }
+    return StreamBuilder<String>(
+      stream: _searchTextListener.stream
+          .throttle(const Duration(milliseconds: 320)),
+      builder: (_, snap) {
+        final text = snap.data?.trim();
+        if (text != null && text.isNotBlank && !text.startsWith('#')) {
+          return _suggestionsSearch(text, data);
+        }
+        return _buildHistory(data);
+      },
+    );
   }
 
-  Widget _animeTypeSearch(
-      String text, HistoryData? data, bool autoCompleteCacheLoaded) {
-    text = text.trim().toLowerCase();
-    if (text.length < 3) {
-      return _buildHistory(data);
-    }
-    return CFutureBuilder<List<AnimeAutoComplete>>(
-      done: (animeLink) => _buildHistory(data, animeLink.data),
+  Widget _suggestionsSearch(String text, HistoryData? data) {
+    if (text.length < 2) return _buildHistory(data);
+    final cats = category == 'all' ? const ['anime', 'manga'] : [category];
+    return CFutureBuilder<List<_SearchSuggestion>>(
+      key: ValueKey('search-suggest-$category-$text'),
+      done: (snap) {
+        final rows = snap.data ?? const <_SearchSuggestion>[];
+        if (rows.isEmpty) return _buildHistory(data);
+        return _buildHistory(data, rows);
+      },
       loadingChild: _buildHistory(data),
-      future: HiemalApi.i.autoCompleteAnime(text),
+      future: _fetchSuggestions(text, cats),
     );
+  }
+
+  Future<List<_SearchSuggestion>> _fetchSuggestions(
+      String text, List<String> cats) async {
+    final out = <_SearchSuggestion>[];
+    for (final cat in cats) {
+      try {
+        final result = await MalApi.searchForContent(
+          text,
+          category: cat,
+          limit: 5,
+          fromCache: false,
+          fields: [
+            'id,title,main_picture,alternative_titles,mean,num_list_users,'
+                'media_type,status,num_episodes,start_date,genres,my_list_status'
+          ],
+        );
+        for (final node in result.data ?? const <BaseNode>[]) {
+          out.add(_SearchSuggestion.fromNode(node, cat));
+        }
+      } catch (e) {
+        logHiemal(e);
+      }
+    }
+    return out.take(8).toList();
   }
 
   Future<bool> _onWillScope() async {
@@ -1205,12 +1251,20 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
   }
 
   Widget _buildHistory(HistoryData? data,
-      [List<AnimeAutoComplete>? searchNodes,
+      [List<_SearchSuggestion>? searchNodes,
       bool showAutoCompleteProgress = false]) {
     final queryHistory = data?.queryHistory ?? [];
     final recentAnime = data?.recentAnime ?? [];
     final recentManga = data?.recentManga ?? [];
     final _searchNodes = searchNodes ?? [];
+
+    if (_searchNodes.isNotEmpty) {
+      return CustomScrollWrapper([
+        const SliverWrapper(SizedBox(height: HiemalShape.gapSection)),
+        _buildNodeSearch(_searchNodes),
+        SB.lh60,
+      ]);
+    }
 
     return CustomScrollWrapper([
       if (showAutoCompleteProgress)
@@ -1322,45 +1376,62 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
     ]);
   }
 
-  SliverList _buildNodeSearch(List<AnimeAutoComplete> nodes) {
+  SliverList _buildNodeSearch(List<_SearchSuggestion> nodes) {
     return SliverList.builder(
       itemBuilder: (_, index) {
         final node = nodes[index];
-        return ListTile(
-          tileColor: HiemalPalette.of(context).drift,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-          leading: SizedBox(
-            height: 50.0,
-            width: 50.0,
-            child: AvatarWidget(
-              url: node.picture,
+        return HiemalStagger(
+          index: index,
+          child: HiemalPressScale(
+            child: ListTile(
+              tileColor: HiemalPalette.of(context).drift,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+              leading: SizedBox(
+                height: 50.0,
+                width: 50.0,
+                child: AvatarWidget(
+                  url: node.picture,
+                ),
+              ),
+              title: Text(node.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium),
+              subtitle: Text(
+                node.category.toUpperCase(),
+                style: TextStyle(
+                  fontFamily: 'Geist',
+                  fontSize: 10,
+                  letterSpacing: 1.0,
+                  fontWeight: FontWeight.w600,
+                  color: HiemalPalette.of(context).flurry,
+                ),
+              ),
+              onTap: () {
+                HistoryData.setHistory(
+                    dataType: HistoryDataType.query, value: node.title);
+                gotoPage(
+                    context: context,
+                    newPage: ContentDetailedScreen(
+                      node: Node(
+                        id: node.id,
+                        mainPicture: Picture(large: node.picture),
+                        title: node.title,
+                      ),
+                      category: node.category,
+                    ));
+              },
+              trailing: ToolTipButton(
+                message: S.current.Search,
+                usePadding: true,
+                onTap: () {
+                  focusNode.unfocus();
+                  _searchController.text = node.title;
+                  startSearch(node.title);
+                },
+                child: const Icon(Icons.arrow_outward),
+              ),
             ),
-          ),
-          title:
-              Text(node.title, style: Theme.of(context).textTheme.labelMedium),
-          onTap: () {
-            HistoryData.setHistory(
-                dataType: HistoryDataType.query, value: node.title);
-            gotoPage(
-                context: context,
-                newPage: ContentDetailedScreen(
-                  node: Node(
-                    id: int.tryParse(node.malId ?? ''),
-                    mainPicture: Picture(large: node.picture),
-                    title: node.title,
-                  ),
-                  category: 'anime',
-                ));
-          },
-          trailing: ToolTipButton(
-            message: S.current.Search,
-            usePadding: true,
-            onTap: () {
-              focusNode.unfocus();
-              _searchController.text = node.title;
-              startSearch(node.title);
-            },
-            child: Icon(Icons.arrow_outward),
           ),
         );
       },
@@ -2137,10 +2208,10 @@ class _FilterMorphPanelState extends State<FilterMorphPanel>
         if (t <= 0) return const SizedBox.shrink();
         return IgnorePointer(
           ignoring: !widget.open,
-          child: Opacity(
-            opacity: t,
-            child: Transform.translate(
-              offset: Offset(0, HiemalFadeStrip.defaultTail * (1 - t)),
+          child: Transform.translate(
+            offset: Offset(0, HiemalFadeStrip.defaultTail * (1 - t)),
+            child: HiemalFadeBlur(
+              animation: _anim,
               child: HiemalStagger(index: 0, child: child!),
             ),
           ),

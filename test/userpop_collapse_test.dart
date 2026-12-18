@@ -328,14 +328,12 @@ void main() {
   });
 
   testWidgets(
-      'rest: toggle clears profileTail fade below pinned tabs and '
+      'rest: toggle sits directly under the solid pinned tabs and '
       'tappable; collapsed: faded pills ignore hits', (tester) async {
     await _pumpProfile(tester, 400);
 
-    // Anime/Manga toggle is the first body row: its 48dp container top
-    // must start at/below the bottom of the below-bar fade tail at rest,
-    // or the gradient eats its top edge. The gap is exactly the tail
-    // (no extra blank band beyond it).
+    // Desktop keeps one continuous solid top bar: no below-bar fade or
+    // blank tail between the tabs and the first body row.
     final toggleText = find.text('Anime');
     expect(toggleText, findsOneWidget);
     final toggleBox = find
@@ -344,10 +342,8 @@ void main() {
     final toggleRect = tester.getRect(toggleBox);
     expect(toggleRect.height, 48);
     final gap = toggleRect.top - _appBarHeight(tester);
-    expect(gap, greaterThanOrEqualTo(HiemalFadeStrip.profileTail),
-        reason: 'toggle top $toggleRect sits ${gap}dp below tabs bottom, '
-            'inside the ${HiemalFadeStrip.profileTail}dp fade tail');
-    expect(gap, lessThanOrEqualTo(HiemalFadeStrip.profileTail + 4),
+    expect(gap, greaterThanOrEqualTo(0));
+    expect(gap, lessThanOrEqualTo(4),
         reason: 'toggle top $toggleRect sits ${gap}dp below tabs bottom');
 
     // Tappable at rest: tapping Manga slides the thumb.
@@ -385,22 +381,17 @@ void main() {
     expect(_headerExceptions(tester), isEmpty);
   });
 
-  testWidgets('rest: Anime/Manga toggle rect clears the below-bar fade',
+  testWidgets('desktop profile bar is solid with no below-bar fade',
       (tester) async {
     await _pumpProfile(tester, 400);
 
     final fade = find.byType(HiemalBelowBarFade);
-    expect(fade, findsOneWidget);
-    expect(tester.widget<HiemalBelowBarFade>(fade).height,
-        HiemalFadeStrip.profileTail);
-    final fadeRect = tester.getRect(fade);
+    expect(fade, findsNothing);
     final toggleBox = find
         .ancestor(of: find.text('Anime'), matching: find.byType(Container))
         .first;
     final toggleRect = tester.getRect(toggleBox);
-    expect(toggleRect.intersect(fadeRect).isEmpty, isTrue,
-        reason: 'toggle $toggleRect intersects fade $fadeRect at rest');
-    expect(toggleRect.top, greaterThanOrEqualTo(fadeRect.bottom));
+    expect(toggleRect.top, closeTo(_appBarHeight(tester), 0.5));
     expect(_headerExceptions(tester), isEmpty);
   });
 }

@@ -12,7 +12,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('typing in the search box sends no request until submit',
+  testWidgets('typing in the search box requests live suggestions',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
@@ -42,7 +42,14 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       tester.takeException();
 
-      expect(requests.length, baseline);
+      expect(requests.length, greaterThan(baseline),
+          reason: 'typing should request live suggestions');
+      expect(
+          requests
+              .map((u) => u.toString())
+              .where((u) => u.contains('limit=31')),
+          isEmpty,
+          reason: 'suggestions must not trigger the full search request');
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));

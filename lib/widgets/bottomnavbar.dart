@@ -9,6 +9,7 @@ import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/local_profile_service.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/customfuture.dart';
+import 'package:hiemal/widgets/hiemal/pressable.dart';
 
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
@@ -127,12 +128,13 @@ class _BottomNavBarState extends State<BottomNavBar> {
                         ],
                       ),
                       AnimatedPositioned(
-                        // Same 320ms easeInOut as TabSwitchTransition, so the
-                        // indicator slides between slot centers in sync with it.
+                        // Same 160ms ease-in-out as HomeTabStack, so the
+                        // indicator slides between slot centers in sync with
+                        // the section switch.
                         duration: HiemalMotion.reduceMotion(context)
                             ? Duration.zero
-                            : const Duration(milliseconds: 320),
-                        curve: Curves.easeInOut,
+                            : HiemalMotion.fast,
+                        curve: HiemalMotion.inOut,
                         left: slot * (pageIndex + .5) - 10,
                         bottom: 0,
                         child: Container(
@@ -164,31 +166,46 @@ class _BottomNavBarState extends State<BottomNavBar> {
 
   Widget _navItem(int index, Widget icon, HiemalPalette palette) {
     final selected = pageIndex == index;
+    final reduce = HiemalMotion.reduceMotion(context);
+    final duration = reduce ? Duration.zero : HiemalMotion.standard;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _onPageChange(index),
       // Center keeps the icon on the slot's exact center (h+v) regardless
       // of icon size — selected glyphs and the larger profile circle alike.
       child: Center(
-        child: AnimatedContainer(
-          duration: HiemalMotion.standard,
-          curve: HiemalMotion.air,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: const BoxDecoration(
-            // No filled pill and no per-icon shadow/glow: on the solid pill
-            // the glyphs are legible bare. Selected reads by brightness
-            // (full ice) plus the sliding indicator line only.
-            color: Colors.transparent,
-            borderRadius: HiemalShape.pill,
-          ),
-          child: IconTheme(
-            data: IconThemeData(
-              color: selected
-                  ? palette.ice
-                  : palette.glacier.withValues(alpha: .75),
-              size: 24,
+        child: HiemalPressScale(
+          scale: 0.94,
+          child: AnimatedContainer(
+            duration: duration,
+            curve: HiemalMotion.air,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: const BoxDecoration(
+              // No filled pill and no per-icon shadow/glow: on the solid pill
+              // the glyphs are legible bare. Selected reads by brightness
+              // (full ice) plus the sliding indicator line only.
+              color: Colors.transparent,
+              borderRadius: HiemalShape.pill,
             ),
-            child: icon,
+            child: IconTheme(
+              data: IconThemeData(
+                color: selected
+                    ? palette.ice
+                    : palette.glacier.withValues(alpha: .75),
+                size: 24,
+              ),
+              child: AnimatedSlide(
+                offset: selected ? const Offset(0, -0.05) : Offset.zero,
+                duration: duration,
+                curve: HiemalMotion.enter,
+                child: AnimatedScale(
+                  scale: selected ? 1.12 : 1,
+                  duration: duration,
+                  curve: HiemalMotion.enter,
+                  child: icon,
+                ),
+              ),
+            ),
           ),
         ),
       ),

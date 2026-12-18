@@ -1,8 +1,10 @@
 import 'package:collection/collection.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/util/file_service.dart';
+import 'package:hiemal/util/image_decode.dart';
 import 'package:hiemal/util/local_profile_service.dart';
 import 'package:hiemal/util/upcoming_releases.dart';
 import 'dart:io';
@@ -10,13 +12,13 @@ import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/pages/animedetailed/synopsiswidget.dart';
 import 'package:hiemal/screens/contentdetailedscreen.dart';
 import 'package:hiemal/util/streamutils.dart';
-import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/custombutton.dart';
 import 'package:hiemal/theme/design_system.dart';
-import 'package:hiemal/widgets/hiemal/fade_strip.dart';
+import 'package:hiemal/widgets/hiemal/fade_blur.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'package:hiemal/widgets/home/accordion.dart';
+import 'package:hiemal/widgets/loading/skeleton.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
@@ -184,9 +186,12 @@ class _AnimeCalendarWidgetState extends State<AnimeCalendarWidget> {
     return FutureBuilder<List<UpcomingRelease>>(
       future: _releases,
       builder: (context, snapshot) {
+        final reduce = HiemalMotion.reduceMotion(context);
+        Widget body;
         if (snapshot.hasError) {
-          return _scaffoldWrapper(
-            Center(
+          body = KeyedSubtree(
+            key: const ValueKey('calendar-error'),
+            child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -199,26 +204,40 @@ class _AnimeCalendarWidgetState extends State<AnimeCalendarWidget> {
                 ],
               ),
             ),
-            onClose: onClose,
-            onRefesh: () => setState(() => _setFutures(false)),
+          );
+        } else if (!snapshot.hasData) {
+          body = const KeyedSubtree(
+            key: ValueKey('calendar-loading'),
+            child: _CalendarSkeleton(),
+          );
+        } else {
+          body = KeyedSubtree(
+            key: const ValueKey('calendar-schedule'),
+            child: _buildScheduleTree(snapshot.data!),
           );
         }
-        if (!snapshot.hasData) return loading;
-        return _buildScheduleTree(snapshot.data!);
+        // One Scaffold/AppBar stays mounted; only the body crossfades from
+        // skeleton to schedule. The skeleton is a local blur/fade, not a
+        // second full page tree, so it cannot replay page animations.
+        return _scaffoldWrapper(
+          AnimatedSwitcher(
+            duration: reduce ? Duration.zero : HiemalMotion.standard,
+            switchInCurve: HiemalMotion.enter,
+            switchOutCurve: HiemalMotion.air,
+            transitionBuilder: HiemalFadeBlur.switcher,
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              fit: StackFit.expand,
+              children: [
+                ...previousChildren,
+                if (currentChild != null) currentChild,
+              ],
+            ),
+            child: body,
+          ),
+          onClose: onClose,
+          onRefesh: () => setState(() => _setFutures(false)),
+        );
       },
-    );
-  }
-
-  Widget get loading {
-    return _scaffoldWrapper(
-      CustomScrollWrapper(
-        [
-          SB.lh30,
-          SliverWrapper(loadingCenter()),
-        ],
-      ),
-      onClose: onClose,
-      onRefesh: null,
     );
   }
 
@@ -245,39 +264,32 @@ class _AnimeCalendarWidgetState extends State<AnimeCalendarWidget> {
   }
 
   Widget _buildCustomScrollView(Map<int, List<SchduledNode>> map) {
-    if (map.isEmpty)
-      return _scaffoldWrapper(
-        CustomScrollView(
-          slivers: [
-            if (map.isEmpty)
-              SliverWrapper(
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: title(S.current.No_Scheduled_Notificatons,
-                      fontSize: 16.0),
+    if (map.isEmpty) {
+      final palette = HiemalPalette.of(context);
+      return CustomScrollView(
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.event_available_outlined,
+                        size: 42, color: palette.flurry),
+                    SB.h15,
+                    title(S.current.No_Scheduled_Notificatons,
+                        fontSize: 16.0),
+                  ],
                 ),
-              )
-          ],
-        ),
-        onClose: () => onClose(),
-        onRefesh: () {
-          setState(() {
-            _setFutures(false);
-          });
-        },
+              ),
+            ),
+          ),
+        ],
       );
-    else
-      return _scaffoldWrapper(
-        _ScheduleCustomList(
-          scheduleNodeData: map,
-        ),
-        onClose: () => onClose(),
-        onRefesh: () {
-          setState(() {
-            _setFutures(false);
-          });
-        },
-      );
+    }
+    return _ScheduleCustomList(scheduleNodeData: map);
   }
 
   Widget _scaffoldWrapper(
@@ -320,6 +332,137 @@ List<Widget> _actions({
         icon: Icon(Icons.close),
       )
   ];
+}
+
+/// Schedule-shaped loading state: one shimmer ticker over filter chips, day
+/// headings and poster/title rows. No spinner and no image work while the
+/// watching/PTW schedule is being assembled.
+class _CalendarSkeleton extends StatelessWidget {
+  const _CalendarSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 600;
+                Widget row() => wide
+                    ? const Row(children: [
+                        Expanded(child: _CalendarSkeletonCard()),
+                        SizedBox(width: 10),
+                        Expanded(child: _CalendarSkeletonCard()),
+                      ])
+                    : const _CalendarSkeletonCard();
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(15, 10, 15, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(children: [
+                        SkeletonBox(width: 58, height: 32, radius: 16),
+                        SizedBox(width: 8),
+                        SkeletonBox(width: 112, height: 32, radius: 16),
+                        SizedBox(width: 8),
+                        SkeletonBox(width: 86, height: 32, radius: 16),
+                      ]),
+                      const SizedBox(height: 20),
+                      for (var day = 0; day < 2; day++) ...[
+                        const SkeletonBox(width: 190, height: 18, radius: 9),
+                        const SizedBox(height: 12),
+                        row(),
+                        const SizedBox(height: 10),
+                        row(),
+                        const SizedBox(height: 22),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CalendarSkeletonCard extends StatelessWidget {
+  const _CalendarSkeletonCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SkeletonBox(width: 64, height: 94, radius: 14),
+          SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(height: 14, radius: 7),
+                SizedBox(height: 7),
+                FractionallySizedBox(
+                  widthFactor: 0.7,
+                  alignment: Alignment.centerLeft,
+                  child: SkeletonBox(height: 14, radius: 7),
+                ),
+                SizedBox(height: 14),
+                SkeletonBox(width: 132, height: 24, radius: 12),
+                SizedBox(height: 10),
+                SkeletonBox(width: 44, height: 12, radius: 6),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Hover surface for a schedule row: fill and outline settle like the wide
+/// profile cards, without a magnetic tilt on a dense list.
+class _CalendarCardSurface extends StatefulWidget {
+  const _CalendarCardSurface({required this.child});
+  final Widget child;
+
+  @override
+  State<_CalendarCardSurface> createState() => _CalendarCardSurfaceState();
+}
+
+class _CalendarCardSurfaceState extends State<_CalendarCardSurface> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = HiemalPalette.of(context);
+    final reduce = HiemalMotion.reduceMotion(context);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) {
+        if (!_hovered) setState(() => _hovered = true);
+      },
+      onExit: (_) {
+        if (_hovered) setState(() => _hovered = false);
+      },
+      child: AnimatedContainer(
+        duration: reduce ? Duration.zero : HiemalMotion.micro,
+        curve: HiemalMotion.air,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: _hovered ? palette.snowbank : palette.drift,
+          borderRadius: HiemalShape.tile,
+          border: Border.all(color: _hovered ? palette.rimeStrong : palette.rime),
+        ),
+        child: widget.child,
+      ),
+    );
+  }
 }
 
 class _ScheduleCustomList extends StatefulWidget {
@@ -514,7 +657,11 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
     if (node.currentDay) {
       return _buildCurrentDayTile(node, index);
     }
-    final labelSmall = Theme.of(context).textTheme.labelSmall;
+    final palette = HiemalPalette.of(context);
+    final labelSmall = Theme.of(context)
+        .textTheme
+        .labelSmall
+        ?.copyWith(fontSize: 11, color: palette.flurry);
     final timestamp = node.scheduleData.timestamp!;
     // Episode is only known from a future LiveChart entry; the MAL
     // broadcast fallback has none, so omit the segment instead of '?'.
@@ -524,18 +671,11 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
             ? _hourMinText(timestamp)
             : 'Episode $episode · ${_hourMinText(timestamp)}',
         style: labelSmall);
-    final dateTime = ShadowButton(
-      onPressed: () => _showShowSnack(S.current.Show, node),
-      padding: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(3.0),
-        child: Text(_hourMinText(timestamp)),
-      ),
-    );
+    final imageUrl = node.anime.mainPicture?.large ?? '';
     return HiemalStagger(
       index: index.clamp(0, HiemalMotion.staggerMaxItems),
       child: Padding(
-        padding: const EdgeInsets.all(8.0),
+        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 5.0),
         child: HiemalPressable(
           borderRadius: HiemalShape.tile,
           semanticLabel: node.anime.title,
@@ -544,95 +684,116 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
               newPage: ContentDetailedScreen(
                 node: node.anime,
               )),
-          child: Material(
-          color: Colors.transparent,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              SB.w15,
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AvatarWidget(
-                    height: 60,
-                    width: 60,
-                    url: node.anime.mainPicture!.large,
-                  ),
-                  SB.h10,
-                  dateTime
-                ],
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 15.0),
+          child: _CalendarCardSurface(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: imageUrl.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: imageUrl,
+                          width: 64,
+                          height: 94,
+                          fit: BoxFit.cover,
+                          memCacheWidth: decodeWidthFor(
+                            context,
+                            width: 64,
+                            height: 94,
+                          ),
+                          placeholder: (_, __) =>
+                              ColoredBox(color: palette.snowbank),
+                          errorWidget: (_, __, ___) => ColoredBox(
+                            color: palette.snowbank,
+                            child: Icon(Icons.movie_outlined,
+                                size: 22, color: palette.flurry),
+                          ),
+                        )
+                      : ColoredBox(
+                          color: palette.snowbank,
+                          child: SizedBox(
+                            width: 64,
+                            height: 94,
+                            child: Icon(Icons.movie_outlined,
+                                size: 22, color: palette.flurry),
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      title(
-                        node.anime.title,
-                        fontSize: 16.0,
-                        align: TextAlign.center,
+                      Text(
+                        node.anime.title ?? '',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Geist',
+                          fontSize: 15.5,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
+                          color: palette.glacier,
+                        ),
                       ),
+                      const SizedBox(height: 8),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.all(4.0),
-                              child: CountDownWidget(
-                                timestamp: timestamp,
-                                elevation: 0,
-                                prefix: epsWidget,
-                                style: labelSmall,
-                              ),
+                            child: CountDownWidget(
+                              timestamp: timestamp,
+                              elevation: 0,
+                              prefix: epsWidget,
+                              style: labelSmall,
                             ),
                           ),
                           IconButton(
-                            icon: Icon(Icons.add_alert),
+                            tooltip: S.current.Add_To_Calendar_Prompt,
                             onPressed: () => _addToCalendar(node),
+                            icon: const Icon(Icons.add_alert_outlined, size: 18),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 32,
+                              minHeight: 32,
+                            ),
+                            visualDensity: VisualDensity.compact,
                           ),
                         ],
                       ),
                     ],
                   ),
                 ),
-              )
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
 
   Widget get _buildFilterHeader {
     return SliverWrapper(
-      // Filter strip sits in the frost fade: solid behind the chips,
-      // dissolving into the list below (see HiemalFadeStrip.pinnedBar).
-      HiemalFadeStrip.pinnedBar(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 5),
-          child: Row(
-          children: _filters
-              .map(
-                (e) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 7.0),
-                  child: _buildFilter(e),
-                ),
-              )
-              .toList(),
-        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(15, 12, 15, 6),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: _filters.map(_buildFilter).toList(),
         ),
       ),
     );
   }
 
-  Padding _buildFilter(_Filter filter) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: PlainButton(
-        child: filter.isApplied
-            ? iconAndText(Icons.close, filter.displayText)
-            : title(filter.displayText, fontSize: 12),
-        onPressed: () {
+  Widget _buildFilter(_Filter filter) {
+    final palette = HiemalPalette.of(context);
+    final reduce = HiemalMotion.reduceMotion(context);
+    return Semantics(
+      button: true,
+      selected: filter.isApplied,
+      child: InkWell(
+        borderRadius: HiemalShape.pill,
+        onTap: () {
           if (mounted)
             setState(() {
               if (filter.isAll) {
@@ -659,8 +820,38 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
               }
             });
         },
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        shape: btnBorder(context),
+        child: AnimatedContainer(
+          duration: reduce ? Duration.zero : HiemalMotion.fast,
+          curve: HiemalMotion.inOut,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: filter.isApplied
+                ? palette.ice
+                : palette.drift.withValues(alpha: .72),
+            borderRadius: HiemalShape.pill,
+            border: Border.all(
+              color: filter.isApplied ? palette.ice : palette.rime,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (filter.isApplied) ...[
+                Icon(Icons.close, size: 14, color: palette.frost),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                filter.displayText,
+                style: TextStyle(
+                  fontFamily: 'Geist',
+                  fontSize: 12,
+                  fontWeight: filter.isApplied ? FontWeight.w700 : FontWeight.w500,
+                  color: filter.isApplied ? palette.frost : palette.glacier,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

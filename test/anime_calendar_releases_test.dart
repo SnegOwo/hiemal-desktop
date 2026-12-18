@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/theme/design_system.dart';
@@ -7,6 +9,7 @@ import 'package:hiemal/util/episode_alert_planner.dart';
 import 'package:hiemal/util/upcoming_releases.dart';
 import 'package:hiemal/pages/animedetailed/synopsiswidget.dart';
 import 'package:hiemal/widgets/home/anime_calendar.dart';
+import 'package:hiemal/widgets/loading/skeleton.dart';
 import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -300,6 +303,25 @@ void main() {
     testWidgets('empty state only when there are no releases', (tester) async {
       await pumpCalendar(tester, () async => []);
       expect(find.text(S.current.No_Scheduled_Notificatons), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+      tester.takeException();
+    });
+
+    testWidgets('loading is a shimmering schedule skeleton, not a spinner',
+        (tester) async {
+      final pending = Completer<List<UpcomingRelease>>();
+      await pumpCalendar(tester, () => pending.future);
+      expect(find.byType(SkeletonShimmer), findsOneWidget);
+      expect(find.byType(SkeletonBox), findsWidgets);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text(S.current.AnimeCalendar), findsOneWidget);
+
+      pending.complete(const []);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(S.current.No_Scheduled_Notificatons), findsOneWidget);
+      expect(find.byType(SkeletonShimmer), findsNothing);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
       tester.takeException();

@@ -14,6 +14,8 @@ class UserPreferences {
   bool showCountDownInDetailed;
   bool detailsExpanded;
   bool nsfw;
+  /// Legacy preference kept so old user JSON still parses. Desktop sections
+  /// are now always kept alive by HomeTabStack, so nothing reads this.
   bool keepPagesInMemory;
   bool showPriority;
   bool showOnlyLastQuote;
@@ -103,7 +105,7 @@ class UserPreferences {
     NotifPref _notifPref = NotifPref();
     bool _detailsExpanded = true,
         _nsfw = false,
-        _keepPagesInMemory = false,
+        _keepPagesInMemory = true,
         _showOnlyLastQuote = true,
         _autoAddStartEndDate = true,
         _showAiringInfo = false,
