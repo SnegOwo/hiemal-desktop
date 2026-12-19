@@ -43,6 +43,10 @@ class WindowsDesktopHelper extends TrayListener {
 
   static WindowsWindowMode get mode => modeNotifier.value;
 
+  /// Whether the window is in front. Flutter's own lifecycle state stays
+  /// 'resumed' behind other apps on Windows, so this asks the window.
+  static final ValueNotifier<bool> focused = ValueNotifier<bool>(true);
+
   static Future<void> init() async {
     if (!Platform.isWindows || kIsWeb) return;
     try {
@@ -70,6 +74,9 @@ class WindowsDesktopHelper extends TrayListener {
         await windowManager.focus();
       });
       windowManager.addListener(_WindowsWindowListener());
+      // Windows may refuse the focus() above when another app is in use, and
+      // then no blur event ever comes.
+      focused.value = await windowManager.isFocused();
       // platformDispatcher.displays is empty before the first frame, so the
       // clamp above can be a no-op and open the window taller than the screen.
       WidgetsBinding.instance.addPostFrameCallback((_) => _clampToDisplay());
@@ -287,7 +294,11 @@ class _WindowsWindowListener extends WindowListener {
   }
 
   @override
+  void onWindowFocus() => WindowsDesktopHelper.focused.value = true;
+
+  @override
   void onWindowBlur() {
+    WindowsDesktopHelper.focused.value = false;
     if (WindowsDesktopHelper.mode == WindowsWindowMode.mini) {
       unawaited(WindowsDesktopHelper.hideToTray());
     }

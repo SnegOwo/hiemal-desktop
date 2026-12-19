@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:hiemal/theme/design_system.dart';
+import 'package:hiemal/util/windows_desktop_helper.dart';
 
 const Color _paleFrostBlue = Color(0xFFCFE9F7);
 
@@ -149,6 +150,19 @@ class _FrostSnowStarsOverlayState extends State<FrostSnowStarsOverlay> {
   Timer? _timer;
   bool? _reduceMotion;
 
+  // Snow behind another app is wasted work: it holds still until the window
+  // is in front again, then falls on from where it was.
+  void _onFocus() {
+    if (_reduceMotion != false) return;
+    WindowsDesktopHelper.focused.value ? _startTimer() : _stopTimer();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WindowsDesktopHelper.focused.addListener(_onFocus);
+  }
+
   void _startTimer() {
     _timer?.cancel();
     final step = FrostSnowStarsOverlay.tick.inMilliseconds /
@@ -173,12 +187,13 @@ class _FrostSnowStarsOverlayState extends State<FrostSnowStarsOverlay> {
       _stopTimer();
       _t.value = 0;
     } else {
-      _startTimer();
+      _onFocus();
     }
   }
 
   @override
   void dispose() {
+    WindowsDesktopHelper.focused.removeListener(_onFocus);
     _stopTimer();
     _t.dispose();
     super.dispose();
