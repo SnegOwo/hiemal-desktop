@@ -30,6 +30,8 @@ import 'package:hiemal/widgets/home/animecard.dart';
 import 'package:hiemal/widgets/homeappbar.dart';
 import 'package:hiemal/widgets/random_loading_sheet.dart';
 import 'package:hiemal/widgets/loading/loadingcard.dart';
+import 'package:hiemal/pages/userpage.dart' show AnimeMangaChangeWidget;
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
 import 'package:hiemal/widgets/translator.dart';
 import 'package:hiemal_commons/commons.dart';
@@ -85,7 +87,10 @@ class _ExplorePageState extends State<ExplorePage> {
     final isTablet = ResponsiveHelper.isExpandedOrLarger(context);
     return CustomScrollView(
       slivers: [
-        _buildAnimeMangaPicker(isTablet),
+        if (ShellScope.of(context))
+          _wrapSliver(_shellHeader())
+        else
+          _buildAnimeMangaPicker(isTablet),
         _wrapSliver(_randomPickerWidget),
         _wrapSliver(_leadingWidget(VisibleSection(
             S.current.Categories, AllRankingWidget(category: category)))),
@@ -357,6 +362,29 @@ class _ExplorePageState extends State<ExplorePage> {
   // Picker content height: 10 top pad + 48 row + 10 bottom pad.
   static const double _pickerHeight = 68;
 
+  Widget _shellHeader() => Padding(
+        padding: EdgeInsets.fromLTRB(horizPadding, 6, horizPadding, 18),
+        child: Row(children: [
+          Expanded(
+            child: Text(
+              S.current.Explore,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -1,
+                color: HiemalPalette.of(context).glacier,
+              ),
+            ),
+          ),
+          AnimeMangaChangeWidget(
+            dense: true,
+            category: category,
+            onCategoryChange: (value) => setState(() => category = value),
+          ),
+        ]),
+      );
+
   Widget _buildAnimeMangaPicker(bool isTablet) {
     final palette = HiemalPalette.of(context);
     Widget pill(String label) {
@@ -530,12 +558,15 @@ class _ExplorePageState extends State<ExplorePage> {
       onTap: onPressed,
       depth: const [],
       child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints:
+              BoxConstraints(minHeight: ShellScope.of(context) ? 36 : 48),
           decoration: BoxDecoration(
               color: primary ? palette.glacier : palette.drift,
               borderRadius: HiemalShape.pill,
               border: primary ? null : Border.all(color: palette.rimeStrong)),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          padding: EdgeInsets.symmetric(
+              horizontal: ShellScope.of(context) ? 16 : 20,
+              vertical: ShellScope.of(context) ? 6 : 10),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -713,7 +744,8 @@ class RecomBuilderWidget extends StatelessWidget {
                   ),
                 ),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
+                  constraints:
+              BoxConstraints(minHeight: ShellScope.of(context) ? 36 : 48),
                   child: Row(
                     children: [
                       CircleAvatar(

@@ -20,6 +20,9 @@ import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'package:hiemal/widgets/home/accordion.dart';
 import 'package:hiemal/widgets/loading/skeleton.dart';
 import 'package:hiemal/widgets/slivers.dart';
+import 'package:hiemal/widgets/shell/home_hero.dart' show untilLabel;
+import 'package:hiemal/widgets/shell/poster_card.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 import 'package:add_2_calendar/add_2_calendar.dart';
@@ -542,8 +545,161 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
         widget.header!(),
       ],
       _buildFilterHeader,
-      for (int index = 0; index < map.length; ++index) ..._weekChildren(index)
+      if (ShellScope.of(context))
+        SliverToBoxAdapter(child: _weekBoard())
+      else for (int index = 0; index < map.length; ++index) ..._weekChildren(index)
     ]);
+  }
+
+  /// Desktop: the coming week side by side, today first.
+  Widget _weekBoard() {
+    final palette = HiemalPalette.of(context);
+    final today = DateUtils.dateOnly(DateTime.now());
+    // Calendar arithmetic, not +24h: a clock change must not skip a day.
+    final days = [
+      for (var i = 0; i < 7; i++)
+        DateTime(today.year, today.month, today.day + i),
+    ];
+    final byDay = <DateTime, List<SchduledNode>>{};
+    for (final entry in widget.scheduleNodeData.entries) {
+      final day = DateUtils.dateOnly(
+          DateTime.fromMillisecondsSinceEpoch(entry.key * 1000));
+      byDay.putIfAbsent(day, () => []).addAll(
+          entry.value.where((e) => !e.currentDay && _filterScheduleNode(e)));
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+      child: LayoutBuilder(builder: (context, box) {
+        const gap = 14.0;
+        final columns =
+            ((box.maxWidth + gap) / (118 + gap)).floor().clamp(2, 7);
+        final width = (box.maxWidth - gap * (columns - 1)) / columns;
+        Widget dayColumn(DateTime day, int index) {
+          final isToday = day == today;
+          final nodes = byDay[day] ?? const <SchduledNode>[];
+          return SizedBox(
+            width: width,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  height: 1.5,
+                  color: isToday ? palette.ice : palette.rime,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  isToday ? 'Today' : DateFormat.EEEE().format(day),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Geist',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isToday ? palette.glacier : palette.lantern,
+                  ),
+                ),
+                Text(
+                  DateFormat.MMMd().format(day),
+                  style: TextStyle(
+                      fontFamily: 'Geist',
+                      fontSize: 12,
+                      color: palette.flurry),
+                ),
+                const SizedBox(height: 14),
+                if (nodes.isEmpty)
+                  Text(
+                    'Nothing airs',
+                    style: TextStyle(
+                        fontFamily: 'Geist',
+                        fontSize: 12,
+                        color: palette.flurry),
+                  ),
+                for (final node in nodes)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: HiemalStagger(
+                      index: index.clamp(0, HiemalMotion.staggerMaxItems),
+                      child: SizedBox(
+                        height: width * 1.42 + kPosterCaption,
+                        child: _boardCard(node, width),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        }
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: 24,
+          children: [
+            for (final (index, day) in days.indexed) dayColumn(day, index),
+          ],
+        );
+      }),
+    );
+  }
+
+  Widget _boardCard(SchduledNode node, double width) {
+    final timestamp = node.scheduleData.timestamp!;
+    final episode = node.scheduleData.episode;
+    final url = node.anime.mainPicture?.large ?? '';
+    return PosterCard(
+      title: node.anime.title ?? '',
+      meta: [
+        _hourMinText(timestamp),
+        if (episode != null) 'Ep $episode',
+      ].join('  ·  '),
+      actionIcon: Icons.add_alert_outlined,
+      editLabel: S.current.Add_To_Calendar_Prompt,
+      onEdit: () => _addToCalendar(node),
+      art: HiemalHover(
+        child: InkWell(
+          onTap: () => gotoPage(
+              context: context,
+              newPage: ContentDetailedScreen(node: node.anime)),
+          child: url.isEmpty
+              ? const Center(child: Icon(Icons.movie_outlined))
+              : SizedBox.expand(
+                  child: CachedNetworkImage(
+                    imageUrl: url,
+                    fit: BoxFit.cover,
+                    memCacheWidth: decodeWidthFor(context, width: width),
+                    placeholder: (_, __) => const SizedBox.shrink(),
+                    errorWidget: (_, __, ___) =>
+                        const Center(child: Icon(Icons.movie_outlined)),
+                  ),
+                ),
+        ),
+      ),
+      overlays: [
+        Positioned(
+          left: 8,
+          top: 8,
+          child: IgnorePointer(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xCC000000),
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: Text(
+                untilLabel(
+                    DateTime.fromMillisecondsSinceEpoch(timestamp * 1000),
+                    DateTime.now()),
+                style: const TextStyle(
+                  fontFamily: 'Geist',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   List<Widget> _weekChildren(int weekIndex) {

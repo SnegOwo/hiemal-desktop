@@ -53,6 +53,9 @@ import 'package:hiemal/widgets/loading/skeleton.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/user/contenteditwidget.dart';
 import 'package:hiemal/widgets/will_pop_widget.dart';
+import 'package:hiemal/util/watching_now.dart';
+import 'package:hiemal/widgets/shell/detail_header.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -992,12 +995,12 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
         body: Stack(
           fit: StackFit.expand,
           children: [
-            AdaptiveLayout(
+            if (ShellScope.of(context)) _buildShellLayout() else AdaptiveLayout(
               compactBuilder: (context) => _buildPhoneLayout(),
               mediumBuilder: (context) => _buildTabletLayout(),
               expandedBuilder: (context) => _buildTabletLayout(),
             ),
-            Positioned(
+            if (!ShellScope.of(context)) Positioned(
               right: 16,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 16,
               child:
@@ -1070,6 +1073,143 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
             ),
           ),
         )
+      ],
+    );
+  }
+
+  Widget _buildShellLayout() {
+    final tabs = tabBarWidget;
+    final reduce = HiemalMotion.reduceMotion(context);
+    return Stack(children: [
+      CustomScrollView(
+        key: _listKey,
+        controller: _autoScrollController,
+        slivers: [
+          SliverToBoxAdapter(child: _shellHeader()),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _PinnedTabBarDelegate(
+                child: tabs, height: tabs.preferredSize.height),
+          ),
+          contentDetailedBody,
+          SB.lh80,
+        ],
+      ),
+      Positioned.fill(
+        child: AnimatedSwitcher(
+          duration: reduce ? Duration.zero : HiemalMotion.standard,
+          reverseDuration: reduce ? Duration.zero : HiemalMotion.fast,
+          switchInCurve: HiemalMotion.emphasized,
+          switchOutCurve: Curves.easeIn,
+          child: !showContentEdit
+              ? const SizedBox.shrink()
+              : Stack(key: const ValueKey('detail-edit'), children: [
+                  Positioned.fill(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _onButtonPressed,
+                      child: const ColoredBox(color: Color(0x99000000)),
+                    ),
+                  ),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: SingleChildScrollView(child: _editPanel()),
+                    ),
+                  ),
+                ]),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _editPanel() => ContentEditWidget(
+        id: _id,
+        applyHero: false,
+        editMode: EditMode.floating,
+        category: widget.category,
+        contentDetailed: contentDetailed,
+        isCacheRefreshed: isCacheRefreshed,
+        applyPopScope: true,
+        onClose: () {
+          if (mounted) setState(() => showContentEdit = false);
+        },
+        onListStatusChange: (myListStatus) {
+          if (mounted) {
+            setState(() => contentDetailed.myListStatus = myListStatus);
+          }
+        },
+        onUpdate: (didUpdate) {
+          if (!didUpdate) return;
+          widget.onUpdateList?.call();
+          WatchingNow.i.load(fromCache: false);
+        },
+      );
+
+  Widget _shellHeader() {
+    final detail = contentDetailed;
+    final status = detail?.myListStatus?.status as String?;
+    String count(num? value) =>
+        value == null ? '?' : userCountFormat.format(value);
+    return DetailHeader(
+      artUrl: _url,
+      poster: Material(color: Colors.transparent, child: _posterArt()),
+      title: animeTitle,
+      loading: _headerLoading,
+      byline: [
+        _getMediaString(phone: true),
+        _getAiredString(),
+        _getStudiosString(),
+      ].where((e) => e.trim().isNotEmpty && !e.contains('?')).join('  ·  '),
+      facts: [
+        (
+          value: (detail?.mean as double?)?.toStringAsFixed(2) ?? 'N/A',
+          label: '${count(detail?.numScoringUsers as num?)} ratings',
+        ),
+        (value: '#${detail?.rank ?? '?'}', label: 'Ranked'),
+        (value: '#${detail?.popularity ?? '?'}', label: S.current.Popularity),
+        (
+          value: count(detail?.numListUsers as num?),
+          label: S.current.Members
+        ),
+      ],
+      trailing: Align(
+          alignment: Alignment.topRight,
+          child: Row(
+              mainAxisSize: MainAxisSize.min, children: [langChangeWidget()])),
+      actions: [
+        if (detail == null && cacheRefreshFailed)
+          DetailAction(
+            primary: true,
+            icon: Icons.refresh,
+            label: S.current.refresh,
+            onTap: _retryLoad,
+          )
+        else
+          DetailAction(
+            primary: true,
+            icon: status == null ? Icons.add : Icons.edit_outlined,
+            label: status == null
+                ? S.current.Add_to_List
+                : combinedStatusMap[status] ?? S.current.Edit,
+            onTap:
+                detail == null || !isCacheRefreshed ? null : _onButtonPressed,
+          ),
+        if (detail != null) ...[
+          DetailActionBox(
+            child: BookmarkTag(
+              type: BookmarkType.values.byName(widget.category),
+              id: _id,
+              data: _getNode(),
+            ),
+          ),
+          DetailAction(
+            icon: Icons.info_outline,
+            label: S.current.More_Info,
+            onTap: _openMoreInfo,
+          ),
+          DetailActionBox(child: _appMenuWidget()),
+        ],
       ],
     );
   }
@@ -2510,7 +2650,12 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
       contentDetailed?.mainPicture?.medium ??
       "";
 
-  Widget get animeCard {
+  /// [animeCard] without its corner controls.
+  Widget _posterArt() => _animeCard(controls: false);
+
+  Widget get animeCard => _animeCard();
+
+  Widget _animeCard({bool controls = true}) {
     final urlList = [_url];
     if (!nullOrEmpty(contentDetailed?.pictures)) {
       List<String> list = (contentDetailed.pictures as List<Picture>)
@@ -2563,8 +2708,9 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
                 ),
               ),
             ),
-            Positioned(top: 5, right: 5, child: langChangeWidget()),
-            if (contentDetailed != null)
+            if (controls)
+              Positioned(top: 5, right: 5, child: langChangeWidget()),
+            if (controls && contentDetailed != null)
               Positioned(bottom: 5, right: 5, child: _contentCardBottom()),
           ],
         ),

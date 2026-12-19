@@ -17,6 +17,9 @@ import 'package:hiemal/widgets/listsortfilter.dart';
 import 'package:hiemal/widgets/loading/expandedwidget.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/widgets/user/customizedlist.dart';
+import 'package:hiemal/widgets/shell/poster_card.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
+import 'package:hiemal/widgets/shell/sidebar.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:line_icons/line_icons.dart';
@@ -217,11 +220,11 @@ class _UserContentBuilderState extends State<UserContentBuilder>
     final option = _sortFilterDisplay?.displayOption;
     final palette = HiemalPalette.of(context);
     final isGrid = option == null || option.displayType == DisplayType.grid;
-    final crossAxisCount = option?.gridCrossAxisCount ??
-        ResponsiveHelper.getCrossAxisCount(context);
-    final rowHeight = isGrid
-        ? (option?.gridHeight ?? 280).clamp(120.0, 420.0).toDouble()
-        : 112.0;
+    final grid = posterGrid(
+        context, _gridWidth, option ?? _defaultObject().displayOption);
+    final crossAxisCount = grid.columns;
+    final rowHeight =
+        isGrid ? grid.rowHeight.clamp(120.0, 460.0).toDouble() : 112.0;
     final rowCount = isGrid ? 4 : 6;
     return SizedBox.expand(
       child: ColoredBox(
@@ -343,6 +346,10 @@ class _UserContentBuilderState extends State<UserContentBuilder>
     );
   }
 
+  double get _gridWidth => MediaQuery.sizeOf(context).width - 2 * _gridInset;
+
+  double get _gridInset => ShellScope.of(context) ? 14 : 0;
+
   /// Search/sort row band over the top of the list.
   static const double _subHeaderHeight = 35;
 
@@ -352,6 +359,8 @@ class _UserContentBuilderState extends State<UserContentBuilder>
   @override
   Widget build(BuildContext context) {
     if (_sortFilterDisplay == null) return _loadingSkeleton();
+    final grid = posterGrid(
+        context, _gridWidth, _sortFilterDisplay!.displayOption);
     return AppRefreshIndicator(
       onRefresh: _refresh,
       // Frost surface: an empty/error/loading list must never fall through
@@ -362,7 +371,8 @@ class _UserContentBuilderState extends State<UserContentBuilder>
         children: [
           Padding(
             padding: widget.listPadding ??
-                const EdgeInsets.only(top: _subHeaderHeight + _rowGap),
+                EdgeInsets.fromLTRB(
+                    _gridInset, _subHeaderHeight + _rowGap, _gridInset, 0),
             child: InfinitePagination(
               scrollController: widget.controller,
               refKey: _sortFilterDisplay?.refKey(refKey),
@@ -385,8 +395,7 @@ class _UserContentBuilderState extends State<UserContentBuilder>
                 }
                 return list;
               },
-              gridChildCount:
-                  _sortFilterDisplay!.displayOption.gridCrossAxisCount,
+              gridChildCount: grid.columns,
               itemBuilder: (_, item, index) {
                 return buildBaseNodePageItem(
                   widget.category,
@@ -396,9 +405,8 @@ class _UserContentBuilderState extends State<UserContentBuilder>
                   showEdit: widget.username.equals("@me"),
                   displaySubType:
                       _sortFilterDisplay!.displayOption.displaySubType,
-                  gridAxisCount:
-                      _sortFilterDisplay!.displayOption.gridCrossAxisCount,
-                  gridHeight: _sortFilterDisplay!.displayOption.gridHeight,
+                  gridAxisCount: grid.columns,
+                  gridHeight: grid.rowHeight,
                   id: _sortFilterDisplay!.displayOption.id,
                 );
               },
@@ -417,7 +425,75 @@ class _UserContentBuilderState extends State<UserContentBuilder>
     );
   }
 
+  Widget _shellSubHeader() {
+    final palette = HiemalPalette.of(context);
+    final filters = _sortFilterDisplay!.filterOutputs.length;
+    return SizedBox(
+      key: const ValueKey('user-list-subheader'),
+      height: _subHeaderHeight,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(children: [
+          Container(
+            width: 240,
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: palette.drift,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: palette.rime),
+            ),
+            child: Row(children: [
+              Icon(Icons.search, size: 15, color: palette.flurry),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  focusNode: _searchNode,
+                  onChanged: (value) =>
+                      setState(() => _enableSearch = value.isNotBlank),
+                  style: TextStyle(
+                      fontFamily: 'Geist',
+                      fontSize: 13,
+                      color: palette.glacier),
+                  decoration: InputDecoration(
+                    isCollapsed: true,
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    hintText: 'Find in this list',
+                    hintStyle: TextStyle(
+                        fontFamily: 'Geist',
+                        fontSize: 13,
+                        color: palette.flurry),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+          const Spacer(),
+          ChromeButton(
+              icon: Icons.refresh, label: S.current.refresh, onTap: _refresh),
+          const SizedBox(width: 4),
+          ChromeButton(
+            icon: filters == 0 ? LineIcons.filter : filterLengthIcon(filters),
+            label: 'Sort, filter and layout',
+            onTap: _openSortFilter,
+          ),
+        ]),
+      ),
+    );
+  }
+
+  void _openSortFilter() => showSortFilterDisplayModal(
+        context: context,
+        sortFilterDisplay: _sortFilterDisplay!.clone(),
+        onSortFilterChange: _changeDropDownValue,
+      );
+
   Widget _listSubHeaderWidget() {
+    if (ShellScope.of(context)) return _shellSubHeader();
     // No vertical padding: the band starts flush under the pinned bar, so the
     // list's own top padding (band + one row gap) sets the rhythm.
     return Container(
@@ -547,13 +623,7 @@ class _UserContentBuilderState extends State<UserContentBuilder>
     final filterOutputs = _sortFilterDisplay!.filterOutputs;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: () {
-        showSortFilterDisplayModal(
-          context: context,
-          sortFilterDisplay: _sortFilterDisplay!.clone(),
-          onSortFilterChange: _changeDropDownValue,
-        );
-      },
+      onTap: _openSortFilter,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 5),
         child: Icon(

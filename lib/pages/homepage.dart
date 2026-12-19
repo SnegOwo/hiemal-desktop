@@ -24,6 +24,8 @@ import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/section_header.dart';
 import 'package:hiemal/widgets/hiemal/skeleton.dart';
 import 'package:hiemal/widgets/homeappbar.dart';
+import 'package:hiemal/widgets/shell/home_hero.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal_commons/commons.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
@@ -206,7 +208,11 @@ class _HomePageState extends State<HomePage> {
             child: CustomScrollView(
               controller: scrollController,
               slivers: [
-                _buildAppBar(isTablet),
+                if (ShellScope.of(context)) ...[
+                  const SliverToBoxAdapter(child: HomeHero()),
+                  SliverToBoxAdapter(child: _chipsRow()),
+                ] else
+                  _buildAppBar(isTablet),
                 ...newSlivers(isTablet),
               ],
             ),
@@ -217,7 +223,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   List<Widget> newSlivers(bool isTablet) {
-    if (isTablet) {
+    if (isTablet && !ShellScope.of(context)) {
       return [
         SliverPadding(
           padding: ResponsiveHelper.getContentPadding(context),
@@ -327,7 +333,16 @@ class _HomePageState extends State<HomePage> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(
                     horizontal: HiemalShape.padScreen - 4),
-                children: topHeaders.keys
+                children: _chips(scrolled),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _chips(bool scrolled) => topHeaders.keys
                     .map((key) => Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: _TopHeaderChip(
@@ -343,14 +358,19 @@ class _HomePageState extends State<HomePage> {
                             },
                           ),
                         ))
-                    .toList(),
-              ),
-            ),
+      .toList();
+
+  Widget _chipsRow() => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: SizedBox(
+          height: 34,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: _chips(false),
           ),
         ),
-      ),
-    );
-  }
+      );
 
   Widget contentSliverBuilder() {
     return SliverList(

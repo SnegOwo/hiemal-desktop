@@ -22,6 +22,8 @@ import 'package:hiemal/widgets/common/image_preview.dart';
 import 'package:hiemal/widgets/custombutton.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/home/nodebadge.dart';
+import 'package:hiemal/widgets/shell/poster_card.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/widgets/user/stats_screen.dart';
@@ -268,6 +270,13 @@ class AnimeGridCard extends StatelessWidget {
       time = MalApi.getFormattedAiringDate(node.broadcast!);
     }
 
+    if (_compact && ShellScope.of(context)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: _posterCard(context, nodeTitle, time),
+      );
+    }
+
     if (_compact || _coverOnly) {
       return Padding(
         padding: const EdgeInsets.only(top: 4.0, left: 6.0, right: 6.0),
@@ -299,6 +308,38 @@ class AnimeGridCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _posterCard(BuildContext context, String nodeTitle, String? time) {
+    double? mean;
+    int? members;
+    if (node is AnimeDetailed || node is MangaDetailed) {
+      final detailed = node as dynamic;
+      mean = detailed.mean as double?;
+      members = detailed.numListUsers as int?;
+      if (showRecommendations) members = detailed.numRecommendations as int?;
+    }
+    final score = (myListStatus as dynamic)?.score as int?;
+    return PosterCard(
+      art: animePicture(context),
+      title: nodeTitle,
+      meta: [
+        if (mean != null) mean.toStringAsFixed(2),
+        if (members != null)
+          showRecommendations
+              ? '${userCountFormat.format(members)} recommend it'
+              : '${userCountFormat.format(members)} members',
+      ].join('  ·  '),
+      ownScore: score != null && score > 0 ? score : null,
+      progress: _watchFraction(myListStatus),
+      overlays: [
+        _dubStatusIcon(),
+        if (time != null) _timeCard(time),
+        if (addtionalWidget != null) addtionalWidget!,
+      ],
+      editLabel: S.current.Edit,
+      onEdit: isEditable && showEdit ? () => _onEdit(context) : null,
     );
   }
 
@@ -520,8 +561,11 @@ class AnimeGridCard extends StatelessWidget {
                           decodeWidth, null, imageProvider),
                     ),
                   );
-                  final tinted =
-                      _PosterHoverTint(radius: borderRadius, child: image);
+                  // Desktop cards keep nothing on the art, so it needs no
+                  // darkening to stay readable.
+                  final tinted = _compact && ShellScope.of(context)
+                      ? SizedBox.expand(child: image)
+                      : _PosterHoverTint(radius: borderRadius, child: image);
                   if (selected == null) {
                     return HiemalPressScale(tilt: false, child: tinted);
                   }
@@ -744,8 +788,7 @@ class AnimeGridCard extends StatelessWidget {
     return SB.z;
   }
 
-  Widget _episodeWatchProgressBar(MyListStatus? myListStatus) {
-    double? watchProgress;
+  double? _watchFraction(MyListStatus? myListStatus) {
     final episodes = scheduleData?.episode;
     if (node is AnimeDetailed) {
       final listStatus = myListStatus as MyAnimeListStatus?;
@@ -755,9 +798,14 @@ class AnimeGridCard extends StatelessWidget {
         numEpisodes = (episodes + 5);
       }
       if (watched != null && numEpisodes != null && numEpisodes > 0) {
-        watchProgress = watched / numEpisodes;
+        return watched / numEpisodes;
       }
     }
+    return null;
+  }
+
+  Widget _episodeWatchProgressBar(MyListStatus? myListStatus) {
+    final watchProgress = _watchFraction(myListStatus);
     if (watchProgress == null) return SB.z;
     return EpisodeWatchProgressBar(fraction: watchProgress);
   }

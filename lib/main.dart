@@ -26,6 +26,7 @@ import 'package:hiemal/util/windows_desktop_helper.dart';
 import 'package:hiemal/util/local_profile_service.dart';
 import 'package:hiemal/util/streamutils.dart';
 import 'package:hiemal/widgets/customfuture.dart';
+import 'package:hiemal/widgets/shell/desktop_shell.dart';
 import 'package:hiemal_api/hiemal_local_api.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -36,7 +37,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_phoenix/flutter_phoenix.dart';
-import 'package:window_manager/window_manager.dart';
 
 /// Global UserData
 late User user;
@@ -240,48 +240,7 @@ class MyApp extends StatelessWidget {
                   hiemalThemeData(colorScheme, glass: user.pref.glassEnabled),
               scrollBehavior: const AppScrollBehavior(),
               builder: (context, child) {
-                // AppFrostOverlay wraps only the content area, so on
-                // Windows the frost edges sit below the WindowCaption
-                // and never creep over the caption buttons.
-                final content = UpdatePrompt(
-                  navigatorKey: MyApp.navigatorKey,
-                  child: StarPrompt(
-                    navigatorKey: MyApp.navigatorKey,
-                    child: AppFrostOverlay(
-                      child: DesktopShortcuts(
-                        child: PrimaryScrollController(
-                          controller: _smoothScroll,
-                          automaticallyInheritForPlatforms:
-                              TargetPlatform.values.toSet(),
-                          child: child ?? const SizedBox.shrink(),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-                final isDesktop =
-                    Platform.isWindows || Platform.isLinux || Platform.isMacOS;
-                if (!isDesktop) return content;
-                final palette = colorScheme.brightness == Brightness.dark
-                    ? HiemalPalette.dark
-                    : HiemalPalette.light;
-                if (!Platform.isWindows) {
-                  return ColoredBox(
-                    color: palette.frost,
-                    child: Stack(
-                      children: [
-                        if (user.pref.snowEnabled)
-                          const Positioned.fill(
-                            child: IgnorePointer(
-                              child: RepaintBoundary(
-                                  child: FrostSnowStarsOverlay()),
-                            ),
-                          ),
-                        content,
-                      ],
-                    ),
-                  );
-                }
+                final palette = HiemalPalette.of(context);
                 return ColoredBox(
                   color: palette.frost,
                   child: Stack(
@@ -293,22 +252,23 @@ class MyApp extends StatelessWidget {
                                 RepaintBoundary(child: FrostSnowStarsOverlay()),
                           ),
                         ),
-                      Column(
-                        children: [
-                          SizedBox(
-                            height: kWindowCaptionHeight,
-                            child: WindowCaption(
-                              backgroundColor: palette.frost,
-                              brightness: colorScheme.brightness,
-                              title: Text(
-                                'Hiemal',
-                                style: TextStyle(
-                                    color: palette.glacier, fontSize: 14),
+                      UpdatePrompt(
+                        navigatorKey: MyApp.navigatorKey,
+                        child: StarPrompt(
+                          navigatorKey: MyApp.navigatorKey,
+                          child: AppFrostOverlay(
+                            child: DesktopShortcuts(
+                              child: DesktopShell(
+                                child: PrimaryScrollController(
+                                  controller: _smoothScroll,
+                                  automaticallyInheritForPlatforms:
+                                      TargetPlatform.values.toSet(),
+                                  child: child ?? const SizedBox.shrink(),
+                                ),
                               ),
                             ),
                           ),
-                          Expanded(child: content),
-                        ],
+                        ),
                       ),
                     ],
                   ),

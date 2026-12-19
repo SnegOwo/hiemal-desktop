@@ -1,20 +1,14 @@
 import 'package:hiemal/widgets/common/max_content_width.dart';
 import 'dart:async' as async;
 import 'dart:io';
-import 'dart:ui' as ui;
-import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/api/hiemalapi.dart';
-import 'package:hiemal/cache/cachemanager.dart';
 import 'package:hiemal/constant.dart';
-import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/notifservice.dart';
 
 import 'package:hiemal/pages/explorepage.dart';
 import 'package:hiemal/pages/forumpage.dart';
 import 'package:hiemal/pages/homepage.dart';
-import 'package:hiemal/pages/settings/about.dart';
 import 'package:hiemal/pages/settings_page.dart';
-import 'package:hiemal/pages/side_bar.dart';
 import 'package:hiemal/pages/userpage.dart';
 import 'package:hiemal/pages/userpop.dart';
 import 'package:hiemal/screens/contentdetailedscreen.dart';
@@ -23,22 +17,17 @@ import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/local_profile_service.dart';
 import 'package:hiemal/util/responsive_helper.dart';
 import 'package:hiemal/util/linux_desktop_helper.dart';
-import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/background.dart';
 import 'package:hiemal/widgets/bottomnavbar.dart';
-import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/hiemal/home_tab_stack.dart';
-import 'package:hiemal/widgets/hiemal/sidebar_rail.dart';
-import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/home/anime_calendar.dart';
 import 'package:hiemal/widgets/home/bookmarks_widget.dart';
 import 'package:hiemal/widgets/home/feature_first.dart';
-import 'package:hiemal/widgets/rail_profile_icon.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/widgets/will_pop_widget.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:line_icons/line_icons.dart';
 
 import '../main.dart';
 
@@ -59,25 +48,43 @@ class ModalRouteTracker extends NavigatorObserver {
     return count;
   }
 
+  /// True while a page sits on top of the first one (the title bar's Back).
+  final ValueNotifier<bool> canGoBack = ValueNotifier(false);
+
+  // Route changes can land mid-build, when listeners must not rebuild.
+  void _publish() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      canGoBack.value = _stack.whereType<PageRoute>().length > 1;
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   @visibleForTesting
   void reset() => _stack.clear();
 
   @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _stack.add(route);
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _stack.add(route);
+    _publish();
+  }
 
   @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _stack.remove(route);
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _stack.remove(route);
+    _publish();
+  }
 
   @override
-  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _stack.remove(route);
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _stack.remove(route);
+    _publish();
+  }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     if (oldRoute != null) _stack.remove(oldRoute);
     if (newRoute != null) _stack.add(newRoute);
+    _publish();
   }
 }
 
@@ -127,7 +134,13 @@ class _HomeScreenState extends State<HomeScreen> {
   final Set<int> _visited = {};
   async.StreamSubscription? _traySubscription;
   bool _startUpApplied = false;
-  bool _railCollapsed = false;
+
+  // The shell brings the sidebar at any window width; without it (tests)
+  // the page set follows the width.
+  bool get _wide =>
+      ShellScope.of(context) ||
+      ResponsiveHelper.getScreenSize(context).index >=
+          ScreenSize.expanded.index;
 
   @override
   void initState() {
@@ -144,6 +157,8 @@ class _HomeScreenState extends State<HomeScreen> {
       pageIndex = widget.pageIndex!;
     }
 
+    ShellController.i.attach(this, pageIndex, _onSidebarSelect);
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await setupScheduledNotifications();
       HiemalApi.i.scheduleForMalIds.then((value) => logHiemal('loaded'));
@@ -151,9 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Navigator.pushNamed(context, widget.uri!.path);
       } else if (widget.notifNode?.id == -1) {
         // Digest notification tap: open the watching list.
-        final expanded = ResponsiveHelper.getScreenSize(context).index >=
-            ScreenSize.expanded.index;
-        _selectTab(expanded ? profileIndex : phoneProfileIndex);
+        _selectTab(_wide ? profileIndex : phoneProfileIndex);
       } else if (widget.notifNode != null) {
         gotoPage(
           context: context,
@@ -208,8 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.didChangeDependencies();
 
     // Now MediaQuery is available, determine the correct widget map
-    final screenSize = ResponsiveHelper.getScreenSize(context);
-    final useNavigationRail = screenSize.index >= ScreenSize.expanded.index;
+    final useNavigationRail = _wide;
 
     final newWidgets =
         useNavigationRail ? _getTabletWidgets() : _getPhoneWidgets();
@@ -312,6 +324,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    ShellController.i.detach(this);
     _traySubscription?.cancel();
     super.dispose();
   }
@@ -324,13 +337,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final screenSize = ResponsiveHelper.getScreenSize(context);
-    final useNavigationRail = screenSize.index >= ScreenSize.expanded.index;
+    final useNavigationRail = _wide;
     // Desktop: transparent scaffold lets the window canvas show through;
     // phone keeps the theme frost.
     final isDesktop =
         Platform.isWindows || Platform.isLinux || Platform.isMacOS;
     _visited.add(pageIndex);
+    ShellController.i.pageChanged(this, pageIndex);
 
     final bodyContent = WillPopWidget(
       onWillPop: () async {
@@ -372,186 +385,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
 
     if (useNavigationRail) {
-      // Floating rail. The collapse button removes the rail completely and
-      // leaves a small edge handle to bring it back; profile/settings stay
-      // pinned at the bottom of the scroll-proof pill while it is open.
-      final railItems = <HiemalRailItem>[
-        HiemalRailItem(
-          index: homeIndex,
-          label: S.current.Home,
-          icon: LineIcons.home,
-        ),
-        HiemalRailItem(
-          index: socialIndex,
-          label: S.current.Social,
-          icon: LineIcons.users,
-        ),
-        HiemalRailItem(
-          index: userIndex,
-          label: S.current.List,
-          icon: LineIcons.list,
-        ),
-        HiemalRailItem(
-          index: exploreIndex,
-          label: S.current.Explore,
-          icon: LineIcons.compass,
-        ),
-        HiemalRailItem(
-          index: searchIndex,
-          label: S.current.Search,
-          icon: LineIcons.search,
-        ),
-        HiemalRailItem(
-          index: bookmarksIndex,
-          label: S.current.Bookmarks,
-          icon: LineIcons.bookmark,
-        ),
-        HiemalRailItem(
-          index: calendarIndex,
-          label: S.current.Calendar,
-          icon: LineIcons.calendar,
-        ),
-      ];
-      final bottomItems = <HiemalRailItem>[
-        HiemalRailItem(
-          index: profileIndex,
-          label: S.current.Profile,
-          child: _userProfileWidget(),
-          selectedChild: _userProfileWidget(isSelected: true),
-        ),
-        HiemalRailItem(
-          index: settingsIndex,
-          label: S.current.Settings,
-          icon: LineIcons.cog,
-        ),
-      ];
-      final reduce = HiemalMotion.reduceMotion(context);
-      final palette = HiemalPalette.of(context);
-      Widget railTransition(Widget child, Animation<double> animation) {
-        return AnimatedBuilder(
-          animation: animation,
-          child: child,
-          builder: (context, child) {
-            final t = animation.value.clamp(0.0, 1.0);
-            final fadeT = HiemalMotion.enter.transform(t);
-            return SizeTransition(
-              axis: Axis.horizontal,
-              axisAlignment: -1,
-              sizeFactor: animation,
-              child: Opacity(
-                opacity: fadeT,
-                child: ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(
-                    sigmaX: 2.4 * (1 - fadeT),
-                    sigmaY: 2.4 * (1 - fadeT),
-                  ),
-                  child: Transform.translate(
-                    offset: Offset(-18 * (1 - t), 0),
-                    child: child,
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      }
-
-      Widget revealTransition(Widget child, Animation<double> animation) {
-        return AnimatedBuilder(
-          animation: animation,
-          child: child,
-          builder: (context, child) {
-            final t = animation.value.clamp(0.0, 1.0);
-            final fadeT = HiemalMotion.enter.transform(t);
-            return Opacity(
-              opacity: fadeT,
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(
-                  sigmaX: 1.8 * (1 - fadeT),
-                  sigmaY: 1.8 * (1 - fadeT),
-                ),
-                child: Transform.translate(
-                  offset: Offset(-12 * (1 - t), 0),
-                  child: child,
-                ),
-              ),
-            );
-          },
-        );
-      }
-
       return Scaffold(
         backgroundColor: isDesktop ? Colors.transparent : null,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            Row(
-              children: [
-                AnimatedSwitcher(
-                  duration: reduce ? Duration.zero : HiemalMotion.standard,
-                  switchInCurve: HiemalMotion.air,
-                  switchOutCurve: HiemalMotion.air,
-                  transitionBuilder: railTransition,
-                  child: _railCollapsed
-                      ? const SizedBox.shrink(
-                          key: ValueKey('rail-hidden'),
-                        )
-                      : HiemalPillRail(
-                          key: const ValueKey('rail-open'),
-                          items: railItems,
-                          bottomItems: bottomItems,
-                          selectedIndex: pageIndex,
-                          onDestinationSelected: _onSelected,
-                          collapsed: false,
-                          onToggleCollapsed: () =>
-                              setState(() => _railCollapsed = true),
-                          collapseLabel: S.current.Collapse,
-                          expandLabel: S.current.Open,
-                        ),
-                ),
-                Expanded(child: bodyContent),
-              ],
-            ),
-            Positioned(
-              left: 8,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: IgnorePointer(
-                  ignoring: !_railCollapsed,
-                  child: AnimatedSwitcher(
-                    duration: reduce ? Duration.zero : HiemalMotion.standard,
-                    switchInCurve: HiemalMotion.air,
-                    switchOutCurve: HiemalMotion.air,
-                    transitionBuilder: revealTransition,
-                    child: _railCollapsed
-                        ? IconButton(
-                            key: const Key('rail-reveal-button'),
-                            tooltip: S.current.Open,
-                            onPressed: () =>
-                                setState(() => _railCollapsed = false),
-                            icon: const Icon(Icons.view_sidebar_outlined,
-                                size: 18),
-                            style: IconButton.styleFrom(
-                              backgroundColor:
-                                  palette.drift.withValues(alpha: .92),
-                              foregroundColor: palette.glacier,
-                              side: BorderSide(color: palette.rime),
-                              shape: const CircleBorder(),
-                              minimumSize: const Size(36, 36),
-                              fixedSize: const Size(36, 36),
-                              padding: EdgeInsets.zero,
-                            ),
-                          )
-                        : const SizedBox.shrink(
-                            key: ValueKey('rail-reveal-hidden'),
-                          ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+        body: bodyContent,
       );
     } else {
       // On phone, clamp pageIndex to valid phone navigation range (0-4)
@@ -570,6 +406,15 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // The sidebar stays visible over pushed pages, so a section can be picked
+  // from any depth: come back to this screen first.
+  void _onSidebarSelect(int value) {
+    final home = ModalRoute.of(context);
+    Navigator.of(context)
+        .popUntil((route) => route == home || route.isFirst);
+    _onSelected(value);
+  }
+
   void _onSelected(int value) {
     if (value == settingsIndex) {
       _selectTab(settingsIndex);
@@ -582,52 +427,5 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     _selectTab(value);
-  }
-
-  Widget _userProfileWidget({bool isSelected = false}) {
-    if (user.status != AuthStatus.AUTHENTICATED) {
-      return _localProfileFallback(isSelected);
-    }
-    return RailProfileIcon(
-      future: UserProfService.i.userProf,
-      isSelected: isSelected,
-      onTap: () => _onSelected(profileIndex),
-    );
-  }
-
-  // Local (non-MAL) profile slot: photo when one exists, else initials
-  // of the local profile name, else a person icon. Never the settings
-  // gear, which already shows in the item below.
-  Widget _localProfileFallback(bool isSelected) {
-    final name =
-        (LocalProfileService.i.profile?['name'] as String?)?.trim() ?? '';
-    final initials = name.isEmpty
-        ? ''
-        : name
-            .split(RegExp(r'\s+'))
-            .take(2)
-            .map((word) => word[0].toUpperCase())
-            .join();
-    return FutureBuilder<File?>(
-      future: LocalProfileService.i.avatarFile(),
-      builder: (context, snapshot) {
-        final file = snapshot.data;
-        if (file != null) {
-          return ClipOval(
-            child: Image.file(file, width: 40, height: 40, fit: BoxFit.cover),
-          );
-        }
-        if (initials.isNotEmpty) {
-          return Text(
-            initials,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          );
-        }
-        return Icon(
-          isSelected ? Icons.person : Icons.person_outline,
-          size: 20,
-        );
-      },
-    );
   }
 }

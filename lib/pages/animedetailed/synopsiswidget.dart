@@ -8,6 +8,7 @@ import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/widgets/translator.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal_commons/commons.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/gestures.dart';
@@ -181,7 +182,10 @@ class _SysonpsisWidgetState extends State<SysonpsisWidget>
                       widget.totalEpisodes,
                     ))
                   _schedulesWidget(),
-                genresWidget(widget.genres ?? [], widget.category, context),
+                genresWidget(widget.genres ?? [], widget.category, context,
+                    textAlign: ShellScope.of(context)
+                        ? TextAlign.start
+                        : TextAlign.center),
                 SB.h5,
                 // shortcut: zero-duration AnimatedSize mutates itself during
                 // this shrinkWrap ListView layout, so swap instantly.

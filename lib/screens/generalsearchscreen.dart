@@ -38,6 +38,7 @@ import 'package:hiemal/widgets/search/sliderwidget.dart';
 import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/widgets/will_pop_widget.dart';
+import 'package:hiemal/widgets/shell/poster_card.dart';
 import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1666,6 +1667,13 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
         displaySubType: DisplaySubType.compact,
         gridCrossAxisCount: _gridCrossAxisCount(context),
       ));
+    }
+    if (displayOption.displayOption.displayType == DisplayType.grid) {
+      final grid = posterGrid(context, MediaQuery.sizeOf(context).width - 40,
+          displayOption.displayOption);
+      displayOption = displayOption.copyWith(
+          display: displayOption.displayOption.copyWith(
+              gridCrossAxisCount: grid.columns, gridHeight: grid.rowHeight));
     }
     return ContentListWithDisplayType(
       category: _category,

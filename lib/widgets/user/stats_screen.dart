@@ -32,6 +32,7 @@ import 'package:hiemal/widgets/user/charts/stats_chart.dart';
 import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/widgets/user/monthly_stats_card.dart';
 import 'package:hiemal/widgets/loading/skeleton.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/gestures.dart';
@@ -312,7 +313,7 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     // Wide desktop dashboard at >=1024dp available width; below that
     // the narrow sliver stack is byte-identical to before.
     return LayoutBuilder(builder: (context, constraints) {
-      if (constraints.maxWidth < 1024) return _statsNarrow(prof);
+      if (constraints.maxWidth < (ShellScope.of(context) ? 860 : 1024)) return _statsNarrow(prof);
       return CustomScrollView(
         controller: widget.scrollController,
         slivers: _wideSlivers(prof),
@@ -2114,7 +2115,7 @@ class _ProfileLoadingSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 1024;
+      final wide = constraints.maxWidth >= (ShellScope.of(context) ? 860 : 1024);
       final gutter = wide ? 24.0 : 16.0;
       final children = <Widget>[];
       if (wide) {

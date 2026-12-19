@@ -103,10 +103,10 @@ class HiemalDepth {
 class HiemalShape {
   const HiemalShape._();
 
-  static const double radiusPoster = 24;
-  static const double radiusTile = 22;
-  static const double radiusCard = 28;
-  static const double radiusSheet = 34;
+  static const double radiusPoster = 14;
+  static const double radiusTile = 14;
+  static const double radiusCard = 18;
+  static const double radiusSheet = 22;
   static const double radiusPill = 999;
 
   static const double padScreen = 20;

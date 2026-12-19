@@ -26,6 +26,7 @@ import 'package:hiemal/widgets/slivers.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/widgets/user/contentbuilder.dart';
 import 'package:hiemal/widgets/user/signinpage.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
@@ -704,21 +705,36 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
           HiemalTitleRowBackdrop(
             height: MediaQuery.paddingOf(context).top +
                 _listToolbarHeight +
-                _listStripHeight,
+                (ShellScope.of(context) ? 8 : _listStripHeight),
           ),
         ]),
       ),
-      title: widget.isSelf
+      title: widget.isSelf && ShellScope.of(context)
+          ? _shellHeader()
+          : widget.isSelf
           ? AppBarHome(
               titleWidget: Flexible(flex: 100, child: _categoryChangeWidget()))
           : SB.z,
       titleSpacing: 0.0,
-      bottom: animeBodyHeader(),
+      bottom: widget.isSelf && ShellScope.of(context)
+          ? const PreferredSize(
+              preferredSize: Size.fromHeight(8), child: SizedBox(height: 8))
+          : animeBodyHeader(),
     );
   }
 
-  AnimeMangaChangeWidget _categoryChangeWidget() {
+  /// Desktop has room for the switch and the status tabs on one line, and
+  /// the sidebar already holds the shortcuts AppBarHome repeats.
+  Widget _shellHeader() => Row(children: [
+        const SizedBox(width: 20),
+        _categoryChangeWidget(dense: true),
+        const SizedBox(width: 12),
+        Expanded(child: _statusTabs()),
+      ]);
+
+  AnimeMangaChangeWidget _categoryChangeWidget({bool dense = false}) {
     return AnimeMangaChangeWidget(
+      dense: dense,
       category: category,
       onCategoryChange: (value) => changeCategory(value),
     );
@@ -895,7 +911,6 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
       userProf?.picture ?? externalUser?.images?.jpg?.imageUrl;
 
   PreferredSizeWidget animeBodyHeader() {
-    final palette = HiemalPalette.of(context);
     return PreferredSize(
       preferredSize:
           Size(double.infinity, _listStripHeight + HiemalFadeStrip.defaultTail),
@@ -906,7 +921,15 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
       child: HiemalFadeStrip.pinnedBar(
         child: SizedBox(
           height: _listStripHeight,
-          child: StreamBuilder<Map<String, int?>>(
+          child: _statusTabs(),
+        ),
+      ),
+    );
+  }
+
+  Widget _statusTabs() {
+    final palette = HiemalPalette.of(context);
+    return StreamBuilder<Map<String, int?>>(
               initialData: _listener.initialData,
               stream: _listener.stream,
               builder: (context, snapshot) {
@@ -958,10 +981,7 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
                           ))
                       .toList(),
                 );
-              }),
-        ),
-      ),
-    );
+              });
   }
 
   Widget showInfo(String titleText, String content) {
@@ -1038,13 +1058,22 @@ class AnimeMangaChangeWidget extends StatelessWidget {
   final String category;
   final ValueChanged<String> onCategoryChange;
   const AnimeMangaChangeWidget(
-      {super.key, required this.category, required this.onCategoryChange});
+      {super.key,
+      required this.category,
+      required this.onCategoryChange,
+      this.dense = false});
+
+  /// Pointer-sized: 32dp tall instead of the 48dp touch target.
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
     final palette = HiemalPalette.of(context);
     final reduce = HiemalMotion.reduceMotion(context);
     const values = ['anime', 'manga'];
+    final height = dense ? 28.0 : 48.0;
+    final radius =
+        dense ? BorderRadius.circular(9) : HiemalShape.pill;
     final selected = values.indexOf(category).clamp(0, values.length - 1);
     return HiemalPressScale(
       child: Container(
@@ -1052,17 +1081,18 @@ class AnimeMangaChangeWidget extends StatelessWidget {
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: palette.drift,
-          borderRadius: HiemalShape.pill,
-          border: Border.all(color: palette.rimeStrong),
+          borderRadius: radius,
+          border: Border.all(
+              color: dense ? palette.rime : palette.rimeStrong),
         ),
         // One frost-pill selection that glides between the two segments,
         // with the ink crossfading through the same curve. Cuts the abrupt
         // background swap that made the anime/manga switch feel like a
         // different page rather than a change of view.
         child: ClipRRect(
-          borderRadius: HiemalShape.pill,
+          borderRadius: radius,
           child: SizedBox(
-            height: 48,
+            height: height,
             child: Stack(
               children: [
               AnimatedAlign(
@@ -1077,7 +1107,7 @@ class AnimeMangaChangeWidget extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: palette.snowbank,
-                      borderRadius: HiemalShape.pill,
+                      borderRadius: radius,
                     ),
                   ),
                 ),
@@ -1090,7 +1120,7 @@ class AnimeMangaChangeWidget extends StatelessWidget {
                       child: TextButton(
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
-                          minimumSize: const Size(0, 48),
+                          minimumSize: Size(0, height),
                           visualDensity: VisualDensity.standard,
                           shape: const StadiumBorder(),
                           backgroundColor: Colors.transparent,

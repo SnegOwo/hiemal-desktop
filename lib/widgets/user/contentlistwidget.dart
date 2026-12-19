@@ -32,6 +32,8 @@ import 'package:hiemal/widgets/home/animecard.dart';
 import 'package:hiemal/widgets/listsortfilter.dart';
 import 'package:hiemal/widgets/user/customizedlist.dart';
 import 'package:hiemal/widgets/web/c_webview.dart';
+import 'package:hiemal/widgets/shell/poster_card.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal_commons/commons.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/cupertino.dart';
@@ -449,10 +451,16 @@ class ContentListWithDisplayType extends StatelessWidget {
     final List<PageItem<BaseNode>> pageItems;
     DisplayType displayType = sortFilterDisplay.displayOption.displayType;
     final gridAxisCount = sortFilterDisplay.displayOption.gridCrossAxisCount;
-    final gridHeight = sortFilterDisplay.displayOption.gridHeight;
+    final tileHeight = sortFilterDisplay.displayOption.gridHeight;
     final displaySubType = sortFilterDisplay.displayOption.displaySubType;
     final isHoriz =
         sortFilterDisplay.displayOption.displayType == DisplayType.list_horiz;
+    // Desktop posters carry their caption under the art, so the rail grows by
+    // exactly that much and the art keeps its size.
+    final captioned = isHoriz &&
+        displaySubType == DisplaySubType.compact &&
+        ShellScope.of(context);
+    final gridHeight = captioned ? tileHeight + kPosterCaption : tileHeight;
 
     if (displayType == DisplayType.list_vert) {
       pageItems = items.map((e) => PageItem([e])).toList();
@@ -463,7 +471,7 @@ class ContentListWithDisplayType extends StatelessWidget {
       return conditional(
         on: isHoriz,
         parent: (child) => SizedBox(
-          width: gridHeight / 1.4,
+          width: tileHeight / 1.4,
           child: child,
         ),
         child: buildBaseNodePageItem(
@@ -493,7 +501,7 @@ class ContentListWithDisplayType extends StatelessWidget {
       return Container(
         // Headroom so hover scale/tilt overflow stays inside the strip
         // (and its ShaderMask) instead of being clipped at the tile edge.
-        height: gridHeight * 1.12 + 16,
+        height: captioned ? gridHeight : gridHeight * 1.12 + 16,
         child: ListView.separated(
           clipBehavior: Clip.none,
           padding: padding ??
@@ -501,7 +509,7 @@ class ContentListWithDisplayType extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           scrollCacheExtent: const ScrollCacheExtent.pixels(600),
           itemCount: pageItems.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          separatorBuilder: (_, __) => SizedBox(width: captioned ? 4 : 12),
           itemBuilder: (context, index) => Align(
             alignment: Alignment.center,
             child: index < 6

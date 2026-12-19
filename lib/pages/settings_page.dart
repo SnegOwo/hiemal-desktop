@@ -28,6 +28,8 @@ import 'package:hiemal/main.dart';
 import 'dart:io';
 import 'package:hiemal/user/user.dart';
 import 'package:flutter/foundation.dart';
+import 'package:hiemal/widgets/shell/black_ice.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:line_icons/line_icons.dart';
 
@@ -565,6 +567,7 @@ class _SettingsPageState extends State<SettingsPage> {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _menuAutofocusClaimed = true);
     }
+    if (ShellScope.of(context)) return _shellMenuTile(item, index, isSelected);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: OptionTile(
@@ -575,18 +578,70 @@ class _SettingsPageState extends State<SettingsPage> {
         focusNode: _menuNodeFor(item),
         autofocus: autofocus,
         onFocusChange: (focused) => _handleMenuFocus(item, focused),
-        onPressed: () {
-          if (item.replayOnboarding) {
-            _replayOnboarding(context);
-            return;
-          }
-          if (index >= 0) {
-            setState(() {
-              _selectedIndex = index;
-              _showAbout = false;
-            });
-          }
-        },
+        onPressed: () => _openMenuItem(item, index),
+      ),
+    );
+  }
+
+  void _openMenuItem(_SettingsItem item, int index) {
+    if (item.replayOnboarding) {
+      _replayOnboarding(context);
+      return;
+    }
+    if (index >= 0) {
+      setState(() {
+        _selectedIndex = index;
+        _showAbout = false;
+      });
+    }
+  }
+
+  /// One quiet line per section, like the app's own sidebar.
+  Widget _shellMenuTile(_SettingsItem item, int index, bool selected) {
+    final p = HiemalPalette.of(context);
+    final ink = selected ? p.glacier : p.lantern;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 2),
+      child: Semantics(
+        selected: selected,
+        child: Tooltip(
+          message: item.desc,
+          waitDuration: const Duration(milliseconds: 600),
+          child: InkWell(
+            focusNode: _menuNodeFor(item),
+            onFocusChange: (focused) => _handleMenuFocus(item, focused),
+            onTap: () => _openMenuItem(item, index),
+            borderRadius: BorderRadius.circular(10),
+            hoverColor: p.ice.withValues(alpha: .05),
+            child: AnimatedContainer(
+              duration: HiemalMotion.fast,
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: p.ice.withValues(alpha: selected ? .1 : 0),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(children: [
+                Icon(item.iconData, size: 17, color: ink),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    item.text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Geist',
+                      fontSize: 13.5,
+                      fontWeight:
+                          selected ? FontWeight.w600 : FontWeight.w500,
+                      color: ink,
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -849,6 +904,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: p.glacier)),
+                          const BlackIceWordmark(size: 12),
                           AppVersionText(
                               maxLines: 1,
                               style: TextStyle(
