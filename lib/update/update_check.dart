@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:hiemal/theme/design_system.dart';
+import 'package:hiemal/widgets/hiemal/ice_surface.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,8 +12,8 @@ import 'package:url_launcher/url_launcher.dart';
 /// Where the desktop updater looks for the latest release.
 ///
 /// The manifest is JSON: `{"version": "0.1.2-alpha", "url": "https://...",
-/// "notes": "one line"}`. `version` and `url` are required; `notes` is
-/// optional and shown in the update dialog.
+/// "name": "BLACK ICE", "notes": "one line"}`. `version` and `url` are
+/// required; `name` and `notes` are optional and shown in the dialog.
 const String updateManifestUrl =
     'https://hiemal.vercel.app/desktop/latest.json';
 
@@ -25,11 +26,13 @@ class AppUpdate {
     required this.version,
     required this.url,
     this.notes = '',
+    this.name = '',
   });
 
   final String version;
   final String url;
   final String notes;
+  final String name;
 
   /// Returns null unless [json] carries non-empty `version` and `url`.
   static AppUpdate? fromJson(Map<String, dynamic> json) {
@@ -42,10 +45,12 @@ class AppUpdate {
       return null;
     }
     final notes = json['notes'];
+    final name = json['name'];
     return AppUpdate(
       version: version,
       url: url,
       notes: notes is String ? notes : '',
+      name: name is String ? name : '',
     );
   }
 }
@@ -206,48 +211,51 @@ class _UpdateDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = HiemalPalette.of(context);
-    final body = update.notes.isEmpty
-        ? 'hiemal ${update.version} is out.'
-        : 'hiemal ${update.version} is out.\n${update.notes}';
+    final named = update.name.isNotEmpty;
+    final body = TextStyle(
+        fontFamily: 'Geist', fontSize: 14, height: 1.5, color: p.lantern);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
-        child: Material(
-          color: p.frost,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-            side: BorderSide(color: p.rime),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Update available',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: p.glacier,
+        child: IceSurface(
+          radius: 22,
+          opacity: 1,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('A new Hiemal is out', style: body),
+                  const SizedBox(height: 6),
+                  Text(
+                    named ? update.name : update.version,
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 34,
+                      height: 1.15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1,
+                      color: p.glacier,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  body,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Geist',
-                    fontSize: 14,
-                    color: p.flurry,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
+                  if (named)
+                    Text(update.version,
+                        style: body.copyWith(color: p.flurry)),
+                  if (update.notes.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 240),
+                      child: SingleChildScrollView(
+                          child: Text(update.notes, style: body)),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  Row(children: [
                     FilledButton(
+                      autofocus: true,
                       onPressed: () => Navigator.of(context).pop('open'),
                       child: const Text('Open download'),
                     ),
@@ -256,9 +264,9 @@ class _UpdateDialog extends StatelessWidget {
                       onPressed: () => Navigator.of(context).pop(),
                       child: const Text('Later'),
                     ),
-                  ],
-                ),
-              ],
+                  ]),
+                ],
+              ),
             ),
           ),
         ),
