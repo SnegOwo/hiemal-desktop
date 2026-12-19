@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hiemal/tray/continue_watching_popup.dart';
+import 'package:hiemal/util/watching_now.dart';
 
 void main() {
   group('knownTotalEpisodes', () {

@@ -2,96 +2,15 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:hiemal/api/maluser.dart';
-import 'package:hiemal/main.dart' show user;
 import 'package:hiemal/theme/design_system.dart';
-import 'package:hiemal/user/user.dart' show AuthStatus;
 import 'package:hiemal/util/local_profile_service.dart';
+import 'package:hiemal/util/watching_now.dart';
 import 'package:hiemal/util/windows_desktop_helper.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/skeleton.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
-
-/// Total episode count for a local entry, when one was ever stored.
-/// Local entries normally carry no total (recordWatched has no such field),
-/// in which case this is null and the popup applies no cap.
-int? knownTotalEpisodes(Map<String, dynamic> entry) {
-  for (final key in const [
-    'totalEpisodes',
-    'numEpisodes',
-    'num_episodes',
-    'total',
-  ]) {
-    final value = (entry[key] as num?)?.toInt();
-    if (value != null && value > 0) return value;
-  }
-  return null;
-}
-
-/// The entry after one "+1 episode" tap: episodes + 1, completed when that
-/// reaches a known total, still watching otherwise. Null when already at
-/// (or past) a known total — the cap from contenteditwidget's
-/// updateEpisodeCount, minus its MAL calls and toasts.
-({int episodes, String status})? advanceWatchingEntry(
-    Map<String, dynamic> entry) {
-  final current = (entry['episodes'] as num?)?.toInt() ?? 0;
-  final next = current + 1;
-  final total = knownTotalEpisodes(entry);
-  if (total != null && next > total) return null;
-  final status = (total != null && next == total)
-      ? 'completed'
-      : (entry['status'] as String?) ?? 'watching';
-  return (episodes: next, status: status);
-}
-
-/// Genre names as recordWatched stores them (List<String>); older entries
-/// may hold maps, so read both shapes the way contenteditwidget does.
-List<String>? _entryGenres(Map<String, dynamic> entry) {
-  final stored = entry['genres'];
-  if (stored is! List) return null;
-  return [
-    for (final g in stored) g is Map ? '${g['name']}' : '$g',
-  ];
-}
-
-/// One popup row after the local/MAL merge. [localEntry] is the stored map
-/// for local rows (recordWatched rebuilds from it); MAL rows carry the
-/// MAL id only and persist through [MalUser.updateMyAnimeListStatus].
-class _WatchRow {
-  _WatchRow({
-    required this.id,
-    required this.title,
-    required this.picture,
-    required this.episodes,
-    required this.total,
-    required this.isMal,
-    this.localEntry,
-  });
-
-  final int id;
-  final String title;
-  final String? picture;
-  int episodes;
-  final int? total;
-  final bool isMal;
-  final Map<String, dynamic>? localEntry;
-  final GlobalKey rowKey = GlobalKey();
-
-  bool get atCap => total != null && episodes >= total!;
-}
-
-int? _intOf(dynamic value) {
-  if (value is num) return value.toInt();
-  return int.tryParse('$value');
-}
-
-String? _pictureOf(dynamic value) {
-  if (value is! String || value.isEmpty || value == 'null') return null;
-  return value;
-}
 
 /// The tray Mini popup: watching anime with a one-tap +1 episode. Local
 /// rows come from [LocalProfileService]; MAL rows merge in from the cached
@@ -111,9 +30,10 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
   late final Animation<double> _scale;
   late final Animation<Offset> _slide;
 
-  List<_WatchRow> _rows = [];
+  List<WatchEntry> _rows = [];
   bool _loading = true;
   final Map<int, FocusNode> _focusNodes = {};
+  final Map<int, GlobalKey> _rowKeys = {};
   int? _focusedId;
   int? _hoveredId;
   bool _footerHover = false;
@@ -121,17 +41,6 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
   int? _undoId;
   Timer? _checkTimer;
   Timer? _undoTimer;
-
-  /// True when MAL is the active library: authenticated and not in the
-  /// local-only gate (mirrors the startup gate in notifservice).
-  bool get _malConnected {
-    if (LocalProfileService.i.useLocal) return false;
-    try {
-      return user.status == AuthStatus.AUTHENTICATED;
-    } catch (_) {
-      return false;
-    }
-  }
 
   @override
   void initState() {
@@ -150,9 +59,9 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
         .animate(curved);
     _controller.forward();
 
-    _rows = _localRows();
+    _rows = localWatching();
     _syncFocusNodes();
-    if (_malConnected) {
+    if (malLibraryActive) {
       unawaited(_loadMalRows());
     } else {
       _loading = false;
@@ -170,55 +79,9 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
     super.dispose();
   }
 
-  List<_WatchRow> _localRows() {
-    final rows = <_WatchRow>[];
-    for (final entry in LocalProfileService.i.entriesByStatus('watching')) {
-      if (entry['category'] == 'manga') continue;
-      final id = _intOf(entry['id']);
-      if (id == null) continue;
-      rows.add(_WatchRow(
-        id: id,
-        title: '${entry['title'] ?? 'entry #$id'}',
-        picture: _pictureOf(entry['picture']),
-        episodes: _intOf(entry['episodes']) ?? 0,
-        total: knownTotalEpisodes(entry),
-        isMal: false,
-        localEntry: entry,
-      ));
-    }
-    return rows;
-  }
-
   Future<void> _loadMalRows() async {
     try {
-      final result = await MalUser.getMyContentList(
-        category: 'anime',
-        status: 'watching',
-        limit: 1000,
-        fromCache: true,
-      );
-      final localIds = _rows.map((row) => row.id).toSet();
-      final seen = <int>{};
-      final merged = [..._rows];
-      for (final nodeEntry in result.data ?? []) {
-        final node = nodeEntry.content;
-        final id = node?.id;
-        if (node == null || id == null || localIds.contains(id)) continue;
-        if (!seen.add(id)) continue;
-        final status = nodeEntry.myListStatus;
-        final watched =
-            status is MyAnimeListStatus ? (status.numEpisodesWatched ?? 0) : 0;
-        final total = node.numEpisodes;
-        merged.add(_WatchRow(
-          id: id,
-          title: node.title ?? 'entry #$id',
-          picture: _pictureOf(node.mainPicture?.large) ??
-              _pictureOf(node.mainPicture?.medium),
-          episodes: watched,
-          total: total != null && total > 0 ? total : null,
-          isMal: true,
-        ));
-      }
+      final merged = await mergeMalWatching(_rows);
       if (mounted) {
         setState(() {
           _rows = merged;
@@ -244,36 +107,10 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
     }
   }
 
-  /// Persists [episodes] for [row]. Local rows round-trip the stored entry
-  /// through recordWatched; MAL rows go through the list-status endpoint.
-  /// Returns false when the MAL call fails so the caller can roll back.
-  Future<bool> _persist(_WatchRow row, int episodes, String status) async {
-    if (row.isMal) {
-      final result = await MalUser.updateMyAnimeListStatus(
-        row.id,
-        numEpisodesWatched: episodes,
-        status: status,
-      );
-      return result != null;
-    }
-    final entry = row.localEntry;
-    await LocalProfileService.i.recordWatched(
-      row.id,
-      entry?['title'] as String?,
-      episodes: episodes,
-      status: status,
-      score: (entry?['score'] as num?)?.toInt(),
-      genres: entry == null ? null : _entryGenres(entry),
-      picture: row.picture,
-      category: entry?['category'] as String?,
-    );
-    return true;
-  }
-
-  String _statusFor(_WatchRow row, int episodes) =>
+  String _statusFor(WatchEntry row, int episodes) =>
       row.total != null && episodes >= row.total! ? 'completed' : 'watching';
 
-  Future<void> _increment(_WatchRow row) async {
+  Future<void> _increment(WatchEntry row) async {
     if (row.atCap) return;
     final previous = row.episodes;
     final next = previous + 1;
@@ -293,7 +130,7 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
       if (mounted && _undoId == row.id) setState(() => _undoId = null);
     });
     try {
-      final saved = await _persist(row, next, _statusFor(row, next));
+      final saved = await saveWatchProgress(row, next, _statusFor(row, next));
       if (!saved) throw StateError('MAL update rejected');
     } catch (e) {
       debugPrint('tray popup +1 failed: $e');
@@ -307,7 +144,7 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
     }
   }
 
-  Future<void> _undo(_WatchRow row) async {
+  Future<void> _undo(WatchEntry row) async {
     final previous = row.episodes - 1;
     if (previous < 0) return;
     _undoTimer?.cancel();
@@ -318,19 +155,19 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
       _justAddedId = null;
     });
     try {
-      await _persist(row, previous, _statusFor(row, previous));
+      await saveWatchProgress(row, previous, _statusFor(row, previous));
     } catch (e) {
       debugPrint('tray popup undo failed: $e');
     }
   }
 
-  void _moveFocus(_WatchRow row, int delta) {
+  void _moveFocus(WatchEntry row, int delta) {
     final index = _rows.indexOf(row);
     if (index < 0) return;
     final next = (index + delta).clamp(0, _rows.length - 1);
     _focusNodes[_rows[next].id]?.requestFocus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = _rows[next].rowKey.currentContext;
+      final context = _rowKeys[_rows[next].id]?.currentContext;
       if (context != null) {
         Scrollable.ensureVisible(
           context,
@@ -341,7 +178,7 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
     });
   }
 
-  KeyEventResult _onRowKey(_WatchRow row, KeyEvent event) {
+  KeyEventResult _onRowKey(WatchEntry row, KeyEvent event) {
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.arrowDown) {
       if (event is KeyDownEvent || event is KeyRepeatEvent) {
@@ -555,7 +392,7 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
                 _style(palette, size: 12.5, color: palette.flurry),
                 align: TextAlign.center,
               ),
-              if (!_malConnected) ...[
+              if (!malLibraryActive) ...[
                 const SizedBox(height: 8),
                 _text(
                   'Connect MyAnimeList in the full app to sync this list.',
@@ -622,12 +459,12 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
     );
   }
 
-  Widget _row(_WatchRow row, int index, HiemalPalette palette) {
+  Widget _row(WatchEntry row, int index, HiemalPalette palette) {
     final focused = _focusedId == row.id;
     final hovered = _hoveredId == row.id;
     final justAdded = _justAddedId == row.id;
     return Focus(
-      key: row.rowKey,
+      key: _rowKeys.putIfAbsent(row.id, GlobalKey.new),
       focusNode: _focusNodes[row.id],
       autofocus: index == 0,
       onFocusChange: (hasFocus) {
@@ -720,7 +557,7 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
     );
   }
 
-  Widget _epChip(_WatchRow row, HiemalPalette palette) {
+  Widget _epChip(WatchEntry row, HiemalPalette palette) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
@@ -737,7 +574,7 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
     );
   }
 
-  Widget _addButton(_WatchRow row, HiemalPalette palette, bool justAdded) {
+  Widget _addButton(WatchEntry row, HiemalPalette palette, bool justAdded) {
     final done = justAdded || row.atCap;
     return SizedBox(
       width: 36,
@@ -761,7 +598,7 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
     );
   }
 
-  Widget _progressHairline(_WatchRow row, HiemalPalette palette) {
+  Widget _progressHairline(WatchEntry row, HiemalPalette palette) {
     final total = row.total;
     final fraction =
         total == null ? 1.0 : (row.episodes / total).clamp(0.0, 1.0).toDouble();
@@ -794,7 +631,7 @@ class _ContinueWatchingPopupState extends State<ContinueWatchingPopup>
     );
   }
 
-  Widget _posterThumb(_WatchRow row, HiemalPalette palette) {
+  Widget _posterThumb(WatchEntry row, HiemalPalette palette) {
     final radius = BorderRadius.circular(12);
     final placeholder = Container(
       width: 44,
