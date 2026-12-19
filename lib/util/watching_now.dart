@@ -194,6 +194,20 @@ class WatchingNow extends ChangeNotifier {
   List<WatchEntry> entries = [];
   bool loaded = false;
   Future<void>? _inFlight;
+  DateTime? _freshAt;
+
+  static const Duration _staleAfter = Duration(minutes: 2);
+
+  /// Cached list first so something shows at once, then MAL's own when the
+  /// last answer is older than [_staleAfter]. Cheap to call often.
+  Future<void> refresh() async {
+    if (!loaded) await load();
+    final fresh = _freshAt;
+    if (fresh != null && DateTime.now().difference(fresh) < _staleAfter) {
+      return;
+    }
+    await load(fromCache: false);
+  }
 
   Future<void> load({bool fromCache = true}) =>
       _inFlight ??= _load(fromCache).whenComplete(() => _inFlight = null);
@@ -216,6 +230,7 @@ class WatchingNow extends ChangeNotifier {
     // forgotten status); there is no next episode to offer for those.
     entries = rows.where((row) => !row.atCap).toList();
     loaded = true;
+    if (!fromCache) _freshAt = DateTime.now();
     notifyListeners();
   }
 

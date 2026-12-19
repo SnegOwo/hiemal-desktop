@@ -7,6 +7,8 @@ import 'package:hiemal/screens/generalsearchscreen.dart';
 import 'package:hiemal/screens/homescreen.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/watching_now.dart';
+import 'package:hiemal/util/windows_desktop_helper.dart';
+import 'package:hiemal/widgets/hiemal/frost_horse_background.dart';
 import 'package:hiemal/widgets/listsortfilter.dart';
 import 'package:hiemal/widgets/shell/black_ice.dart';
 import 'package:hiemal/widgets/shell/command_palette.dart';
@@ -204,6 +206,30 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('snow holds still while another app is in front',
+      (tester) async {
+    await tester.pumpWidget(_app(const FrostSnowStarsOverlay()));
+    double frame() => (tester
+            .widgetList<CustomPaint>(find.descendant(
+                of: find.byType(FrostSnowStarsOverlay),
+                matching: find.byType(CustomPaint)))
+            .map((e) => e.painter)
+            .whereType<FrostSnowPainter>()
+            .single)
+        .t;
+    await tester.pump(const Duration(milliseconds: 400));
+    final falling = frame();
+    expect(falling, greaterThan(0));
+    WindowsDesktopHelper.focused.value = false;
+    await tester.pump(const Duration(seconds: 1));
+    final held = frame();
+    await tester.pump(const Duration(seconds: 1));
+    expect(frame(), held);
+    WindowsDesktopHelper.focused.value = true;
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(frame(), isNot(held));
   });
 
   testWidgets('a few hits crack the ice, then it heals',

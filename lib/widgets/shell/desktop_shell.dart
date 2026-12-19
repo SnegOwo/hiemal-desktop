@@ -48,10 +48,9 @@ class _DesktopShellState extends State<DesktopShell> {
     super.dispose();
   }
 
-  // Changing section is a cheap moment to pick up edits made elsewhere; the
-  // list itself comes from the cache unless it has expired.
+  // Changing section is the moment to pick up edits made elsewhere.
   void _onPage() {
-    if (_shell.index.value != null) WatchingNow.i.load();
+    if (_shell.index.value != null) WatchingNow.i.refresh();
   }
 
   @override

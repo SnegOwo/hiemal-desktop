@@ -572,7 +572,7 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
       child: LayoutBuilder(builder: (context, box) {
         const gap = 14.0;
         final columns =
-            ((box.maxWidth + gap) / (118 + gap)).floor().clamp(2, 7);
+            ((box.maxWidth + gap) / (104 + gap)).floor().clamp(2, 7);
         final width = (box.maxWidth - gap * (columns - 1)) / columns;
         Widget dayColumn(DateTime day, int index) {
           final isToday = day == today;

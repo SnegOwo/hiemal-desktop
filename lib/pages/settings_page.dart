@@ -329,7 +329,7 @@ class _SettingsPageState extends State<SettingsPage> {
     // Desktop-wide only (ResponsiveHelper ScreenSize.large, >=1200): 1000dp
     // tablets keep the frost bands.
     final wide = MediaQuery.sizeOf(context).width >= 1200;
-    final desktopWide = isDesktop && wide;
+    final desktopWide = isDesktop && (wide || ShellScope.of(context));
 
     return Scaffold(
       backgroundColor: isDesktop ? Colors.transparent : null,
@@ -605,7 +605,7 @@ class _SettingsPageState extends State<SettingsPage> {
       child: Semantics(
         selected: selected,
         child: Tooltip(
-          message: item.desc,
+          message: item.desc ?? item.text,
           waitDuration: const Duration(milliseconds: 600),
           child: InkWell(
             focusNode: _menuNodeFor(item),
