@@ -4,6 +4,42 @@ Desktop release notes for Hiemal. Versions follow `pubspec.yaml`; the `+N`
 build number identifies a local build. For history before the Hiemal rename,
 see the upstream [DailyAL](https://github.com/JICA98/DailyAL) project.
 
+## 0.1.0-lambda - 2026-12-27
+
+The BLACK ICE one. Hiemal stops being a phone app in a big window.
+
+### Added
+
+- **Frozen over.** The first launch is a sheet of black ice. Break it.
+- **A real sidebar.** Names next to the icons, what you're watching under them,
+  and it stays when you open a title. Ctrl+B folds it down to icons.
+- **Ctrl+K, from anywhere.** Anime, manga and pages as you type. Arrows and
+  Enter do the rest.
+- **Keep watching.** Home opens on the show you're in the middle of, on its own
+  artwork, with the next episode one click away. Clicked too fast? Undo.
+- **Your week, side by side.** The calendar is seven columns of posters with a
+  countdown on each.
+- Ctrl+1 to Ctrl+7 for the sections, Ctrl+comma for settings, and the back
+  button on your mouse goes back.
+- A few cracks for whoever pokes at the ice.
+
+### Changed
+
+- Posters are just posters. Title and scores sit under them, and the edit
+  button waits for your pointer.
+- A title's page is one page now, artwork across the top, not two panes.
+- Your list keeps the switch and the status tabs on one line, and fits more
+  posters as the window grows. Sizes you set yourself are left alone.
+- Edges catch the light as your pointer goes by, and posters lean towards it.
+- The settings menu is short enough to read.
+- Update notices can carry the name of the release.
+
+### Fixed
+
+- The snow stops falling while you're in another app, so it stops using your
+  processor too.
+- Shows you've finished don't come up as the next thing to watch.
+
 ## 0.0.2-lambda - 2026-12-18
 
 ### Added

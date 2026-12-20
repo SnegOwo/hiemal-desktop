@@ -18,7 +18,7 @@ zero accent hues — the artwork brings every colour, hiemal keeps the room quie
 [![Flutter](https://img.shields.io/badge/built%20with-flutter-02569B?style=flat-square&logo=flutter&logoColor=white)](#)
 [![License: MIT](https://img.shields.io/badge/license-MIT-black?style=flat-square)](/LICENSE)
 [![Platform](https://img.shields.io/badge/platform-windows%20desktop-111111?style=flat-square)](#getting-started)
-[![Version](https://img.shields.io/badge/version-0.0.2--lambda-2A2A2A?style=flat-square)](#getting-started)
+[![Version](https://img.shields.io/badge/version-0.1.0--lambda%20BLACK%20ICE-2A2A2A?style=flat-square)](#getting-started)
 
 🌐 **[hiemal.vercel.app](https://hiemal.vercel.app/)** · 📖 **[docs](https://hiemal.vercel.app/docs)** · 📱 **[android app](https://github.com/SnegOwo/hiemal)** · 📝 **[changelog](CHANGELOG.md)**
 
@@ -48,10 +48,12 @@ MyAnimeList, and it does not use their logo.
 ## features
 
 - **seasonal, ranked, discovered** — seasonal anime with a pick-year-and-season flow, top rankings, news, animated genre boards, studios and recommendations.
-- **a calendar worth opening** — a schedule-shaped shimmer while it loads, then poster cards with episode time, countdown and add-to-calendar; filter chips animate when selected. time stays quiet and only appears when the episode number is unknown.
-- **rich detail pages** — big poster, synopsis, episodes, characters & voice actors, videos, stats and forums. poster hero flights from the rails; edit panel tidied up.
+- **ctrl+k, from anywhere** - any anime, manga or page, as you type, without touching the mouse.
+- **keep watching** - home opens on the show you're in the middle of, next episode one click away, with an undo.
+- **your week, side by side** - seven columns of posters with a countdown on each, and add-to-calendar.
+- **rich detail pages** - artwork across the top, then synopsis, episodes, characters & voice actors, videos, stats and forums on one page.
 - **a profile that breathes** — frosted pills and tab strip, a quiet frost/snow canvas behind the dashboard, skeleton loading, and a monthly watch panel with a 12-month timeline below the hero numbers.
-- **a sidebar that gets out of the way** — one sliding highlight marks the current section across the whole rail; collapse blurs/fades it away and leaves a small edge handle to bring it back.
+- **a sidebar that stays** - sections and what you're watching, always there, even inside a title. ctrl+b folds it down to icons.
 - **your lists, your way** — inline episode/score editing, real sorting (popularity = actual member counts, asc/desc are true reverses), filters, custom home sections — reorder by drag handle or long press in settings, order persists — and side navigation.
 - **new-episode alerts** — “Episode 12 of … is out” for your watching list: grouped digests, daily cap, quiet hours 23:00–08:00. never spammy.
 - **random button** — slot-machine shuffle through your list.
@@ -84,6 +86,7 @@ Looking for the phone app? It is in the
 | area | where |
 | --- | --- |
 | design system | `lib/theme/design_system.dart`, `lib/widgets/hiemal/` |
+| window, sidebar, ctrl+k, black ice | `lib/widgets/shell/` |
 | home / explore | `lib/pages/homepage.dart`, `lib/widgets/home/` |
 | detail pages | `lib/screens/contentdetailedscreen.dart`, `lib/pages/animedetailed/` |
 | local profile | `lib/util/local_profile_service.dart` |
