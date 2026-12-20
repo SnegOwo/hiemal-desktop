@@ -9,16 +9,23 @@ import 'package:flutter/foundation.dart';
 /// to the first: "come to the front", or the link a browser opened to finish
 /// signing in.
 ///
+/// windows/runner/hand_over.cpp is the other end.
+///
 /// The running copy listens on a loopback port. Port and a random key sit in a
 /// file only this Windows user can read, so web pages and other users cannot
 /// talk to it. Links are never logged: they can carry a sign-in token.
 class SingleInstance {
-  SingleInstance({required this.file, required this.onShow});
+  SingleInstance({required this.file, required this.onShow, this.onPanel});
 
   final File file;
 
   /// Another launch wants the window.
   final void Function() onShow;
+
+  /// Launched again with [panelFlag]: open the tray panel instead.
+  final void Function()? onPanel;
+
+  static const String panelFlag = '--tray';
 
   static SingleInstance? current;
 
@@ -31,10 +38,9 @@ class SingleInstance {
   String? _key;
   ({String prefix, Completer<Uri> done})? _waiting;
 
-  /// True when this is the only copy. False when a running one took over, in
-  /// which case this process has nothing left to do.
-  Future<bool> claim({String? link}) async {
-    if (await _handOver(link)) return false;
+  /// Starts listening. The launcher has already made sure no other copy is
+  /// running (windows/runner/hand_over.cpp).
+  Future<void> listen() async {
     try {
       final random = Random.secure();
       _key = base64Url.encode(List.generate(24, (_) => random.nextInt(256)));
@@ -46,30 +52,6 @@ class SingleInstance {
     } catch (e) {
       // Running without the channel only costs its conveniences.
       debugPrint('single instance unavailable: ${e.runtimeType}');
-    }
-    return true;
-  }
-
-  Future<bool> _handOver(String? link) async {
-    Socket? socket;
-    try {
-      if (!await file.exists()) return false;
-      final parts = (await file.readAsString()).split(' ');
-      socket = await Socket.connect(
-          InternetAddress.loopbackIPv4, int.parse(parts[0]),
-          timeout: _patience);
-      socket.writeln(jsonEncode({'key': parts[1], 'link': link}));
-      await socket.flush();
-      final answer = await utf8.decoder
-          .bind(socket)
-          .transform(const LineSplitter())
-          .first
-          .timeout(_patience);
-      return answer == 'ok';
-    } catch (_) {
-      return false; // A stale file: that copy is gone.
-    } finally {
-      socket?.destroy();
     }
   }
 
@@ -92,7 +74,7 @@ class SingleInstance {
           !waiting.done.isCompleted) {
         waiting.done.complete(Uri.parse(link));
       }
-      onShow();
+      link == panelFlag && onPanel != null ? onPanel!() : onShow();
       socket.writeln('ok');
       await socket.flush();
     } catch (_) {

@@ -21,7 +21,6 @@ import 'package:hiemal/util/env_loader.dart';
 import 'package:hiemal/util/error/error_reporting.dart';
 import 'package:hiemal/util/pathutils.dart';
 import 'package:hiemal/theme/design_system.dart';
-import 'package:hiemal/tray/continue_watching_popup.dart';
 import 'package:hiemal/util/linux_desktop_helper.dart';
 import 'package:hiemal/util/windows_desktop_helper.dart';
 import 'package:hiemal/util/local_profile_service.dart';
@@ -72,15 +71,15 @@ Future<void> _loadAndroidSdk() async {
   androidSDKVersion = androidInfo.version.sdkInt;
 }
 
-void main(List<String> args) async {
+void main() async {
   if (Platform.isWindows) {
     final instance = SingleInstance.current = SingleInstance(
       // A debug build runs next to the installed one.
       file: File('${SingleInstance.defaultFile().path}${kDebugMode ? '-debug' : ''}'),
       onShow: WindowsDesktopHelper.showFull,
+      onPanel: WindowsDesktopHelper.showMini,
     );
-    final link = args.where((a) => a.contains('://')).firstOrNull;
-    if (!await instance.claim(link: link)) exit(0);
+    await instance.listen();
   }
   try {
     // Universal Log Config for Hiemal
@@ -191,25 +190,6 @@ class _RestartAppState extends State<RestartApp> {
   }
 }
 
-/// Root selection: on Windows the tray Mini mode swaps the normal home
-/// for the Continue Watching popup. All other platforms are untouched.
-class _RootHome extends StatelessWidget {
-  final Node? notifNode;
-
-  const _RootHome({this.notifNode});
-
-  @override
-  Widget build(BuildContext context) {
-    if (!Platform.isWindows) return OpenScreen(notifNode: notifNode);
-    return ValueListenableBuilder<WindowsWindowMode>(
-      valueListenable: WindowsDesktopHelper.modeNotifier,
-      builder: (context, mode, _) => mode == WindowsWindowMode.mini
-          ? const ContinueWatchingPopup()
-          : OpenScreen(notifNode: notifNode),
-    );
-  }
-}
-
 class MyApp extends StatelessWidget {
   final Node? notifNode;
 
@@ -240,7 +220,7 @@ class MyApp extends StatelessWidget {
               navigatorKey: navigatorKey,
               navigatorObservers: [modalRouteTracker],
               scaffoldMessengerKey: messenger,
-              home: _RootHome(notifNode: notifNode),
+              home: OpenScreen(notifNode: notifNode),
               themeMode: user.theme.themeMode == UserThemeMode.Auto
                   ? ThemeMode.system
                   : (user.theme.themeMode == UserThemeMode.Light

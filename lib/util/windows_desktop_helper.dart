@@ -5,9 +5,15 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:hiemal/main.dart';
 import 'package:hiemal/theme/design_system.dart';
+import 'package:hiemal/tray/tray_panel.dart';
 import 'package:hiemal/util/single_instance.dart';
 import 'package:hiemal/util/window_bounds_store.dart';
+import 'package:hiemal/util/watching_now.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
+import 'package:screen_retriever/screen_retriever.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -29,10 +35,19 @@ class WindowsDesktopHelper extends TrayListener {
 
   static final WindowsDesktopHelper _instance = WindowsDesktopHelper._();
 
-  static const Size miniSize = Size(360, 520);
+  /// Space between the panel and the taskbar or screen edge.
+  static const double _panelGap = 12;
 
-  /// Height reserved for the Windows taskbar when anchoring the popup.
-  static const double _taskbarInset = 48;
+  static const String _explainedKey = 'tray_explained';
+
+  /// The panel says once that closing leaves Hiemal in the tray.
+  static bool explainTray = false;
+
+  /// The window hides itself while it changes shape; the blur that causes is
+  /// not someone clicking away.
+  static bool _changing = false;
+
+  static DateTime _hiddenAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   static bool _trayInitialized = false;
   static bool get trayInitialized => _trayInitialized;
@@ -84,6 +99,8 @@ class WindowsDesktopHelper extends TrayListener {
       await _instance._initTray();
     } catch (e) {
       print('WARNING: Windows desktop helper failed: $e');
+      // The runner leaves showing the window to us.
+      await windowManager.show();
     }
   }
 
@@ -104,31 +121,73 @@ class WindowsDesktopHelper extends TrayListener {
     unawaited(_instance._refreshTrayMenu());
   }
 
-  /// Shrinks the window to the always-on-top popup anchored above the
-  /// taskbar at the bottom-right of the primary view.
+  /// Turns the window into the tray panel, in the corner by the tray icon.
   static Future<void> showMini() async {
-    if (!Platform.isWindows) return;
+    if (!Platform.isWindows || _changing) return;
+    _changing = true;
+    try {
+      await _toPanel();
+      // The blur from hiding is delivered after the calls above return.
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    } catch (e) {
+      print('WARNING: tray panel failed: $e');
+    } finally {
+      _changing = false;
+    }
+  }
+
+  static Future<void> _toPanel() async {
+    // Out of sight while it changes shape.
+    await windowManager.hide();
     // Mode flips first so the bounds listener ignores the resize below.
     _setMode(WindowsWindowMode.mini);
-    await windowManager.setMinimumSize(miniSize);
+    unawaited(WatchingNow.i.refresh());
+    if (await windowManager.isMaximized()) await windowManager.unmaximize();
+    final size =
+        TrayPanel.sizeFor(WatchingNow.i.entries.length, note: explainTray);
+    await windowManager.setMinimumSize(size);
     await windowManager.setResizable(false);
     await windowManager.setAlwaysOnTop(true);
     await windowManager.setSkipTaskbar(true);
-    await windowManager.setSize(miniSize);
-    final view = WidgetsBinding.instance.platformDispatcher.views.first;
-    final logicalSize = view.physicalSize / view.devicePixelRatio;
-    final x = logicalSize.width - miniSize.width;
-    final y = logicalSize.height - _taskbarInset - miniSize.height;
-    await windowManager.setPosition(Offset(x < 0 ? 0 : x, y < 0 ? 0 : y));
+    await windowManager.setBounds(await _panelPlace(size) & size);
     await windowManager.show();
     await windowManager.focus();
   }
 
-  /// Restores the normal full window: flags reversed, saved Full bounds
-  /// restored (or centered when none were ever saved).
+  /// The corner of the work area nearest the tray icon, so the panel sits by
+  /// the icon wherever the taskbar is.
+  static Future<Offset> _panelPlace(Size size) async {
+    final display = await screenRetriever.getPrimaryDisplay();
+    final area = (display.visiblePosition ?? Offset.zero) &
+        (display.visibleSize ?? display.size);
+    var icon = area.bottomRight;
+    try {
+      icon = (await trayManager.getBounds())?.center ?? icon;
+    } catch (_) {}
+    return panelPlace(size, area, icon);
+  }
+
+  @visibleForTesting
+  static Offset panelPlace(Size size, Rect area, Offset icon) => Offset(
+        icon.dx < area.center.dx
+            ? area.left + _panelGap
+            : area.right - _panelGap - size.width,
+        icon.dy < area.center.dy
+            ? area.top + _panelGap
+            : area.bottom - _panelGap - size.height,
+      );
+
+  /// The normal window, back where it was, on the page it was on.
   static Future<void> showFull() async {
     if (!Platform.isWindows) return;
-    _setMode(WindowsWindowMode.full);
+    if (mode == WindowsWindowMode.full) {
+      if (await windowManager.isMinimized()) await windowManager.restore();
+      await windowManager.show();
+      await windowManager.focus();
+      return;
+    }
+    await windowManager.hide();
+    explainTray = false;
     await windowManager.setAlwaysOnTop(false);
     await windowManager.setResizable(true);
     await windowManager.setSkipTaskbar(false);
@@ -137,8 +196,11 @@ class WindowsDesktopHelper extends TrayListener {
     if (savedBounds != null) {
       await windowManager.setBounds(_fitToDisplay(savedBounds));
     } else {
+      await windowManager.setSize(const Size(1280, 720));
       await windowManager.center();
     }
+    // Last, so the pages are laid out once, at the size they get.
+    _setMode(WindowsWindowMode.full);
     await windowManager.show();
     await windowManager.focus();
   }
@@ -167,6 +229,10 @@ class WindowsDesktopHelper extends TrayListener {
   static Future<void> hideToTray() async {
     if (!_trayInitialized) return;
     // Mode flips before hide() so the resulting blur is not read as Mini.
+    if (mode == WindowsWindowMode.mini) {
+      _hiddenAt = DateTime.now();
+      explainTray = false;
+    }
     _setMode(WindowsWindowMode.hidden);
     await windowManager.hide();
   }
@@ -202,6 +268,7 @@ class WindowsDesktopHelper extends TrayListener {
       await trayManager.setIcon(iconPath);
       await trayManager.setToolTip('Hiemal');
       trayManager.addListener(this);
+      WatchingNow.i.addListener(() => unawaited(_refreshTrayMenu()));
       _trayInitialized = true;
       await _refreshTrayMenu();
       // Only now that the tray can bring the window back may close hide
@@ -216,33 +283,58 @@ class WindowsDesktopHelper extends TrayListener {
 
   Future<void> _refreshTrayMenu() async {
     if (!_trayInitialized) return;
+    final shows = WatchingNow.i.entries.take(3).toList();
     try {
+      await trayManager.setToolTip(shows.isEmpty
+          ? 'Hiemal'
+          : 'Hiemal\nNext: ${_short(shows.first.title)}, '
+              'episode ${shows.first.episodes + 1}');
       await trayManager.setContextMenu(Menu(items: [
-        MenuItem(key: 'open_hiemal', label: 'Open Hiemal'),
-        MenuItem.checkbox(
-          key: 'continue_watching',
-          label: 'Continue Watching',
-          checked: mode == WindowsWindowMode.mini,
-        ),
+        MenuItem(key: 'open', label: 'Open Hiemal'),
         MenuItem.separator(),
-        MenuItem(key: 'quit_app', label: 'Quit'),
+        for (final show in shows)
+          if (!show.atCap)
+            MenuItem(
+              key: 'watched:${show.id}',
+              label:
+                  'Watched ${_short(show.title)}, episode ${show.episodes + 1}',
+            ),
+        if (shows.isNotEmpty) MenuItem.separator(),
+        MenuItem(key: 'page:$calendarIndex', label: 'Calendar'),
+        MenuItem(key: 'page:$userIndex', label: 'My list'),
+        MenuItem(key: 'page:$settingsIndex', label: 'Settings'),
+        MenuItem.separator(),
+        MenuItem(key: 'quit', label: 'Quit Hiemal'),
       ]));
     } catch (e) {
       print('WARNING: Windows tray menu update failed: $e');
     }
   }
 
-  /// Left-click toggles Mini <-> Hidden. From Full it opens Mini.
+  /// Long titles would make the menu half a screen wide. '&' marks an access
+  /// key in Windows menus unless doubled.
+  static String _short(String title) =>
+      (title.length <= 34 ? title : '${title.substring(0, 33).trimRight()}…')
+          .replaceAll('&', '&&');
+
+  DateTime _lastClick = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// One click: the panel, or away with it. Two: the whole app.
   @override
   void onTrayIconMouseDown() {
-    unawaited(_toggleMiniFromTray());
-  }
-
-  Future<void> _toggleMiniFromTray() async {
-    if (mode == WindowsWindowMode.mini) {
-      await hideToTray();
-    } else {
-      await showMini();
+    final now = DateTime.now();
+    final double =
+        now.difference(_lastClick) < const Duration(milliseconds: 350);
+    _lastClick = now;
+    if (double) {
+      unawaited(showFull());
+    } else if (mode == WindowsWindowMode.mini) {
+      unawaited(hideToTray());
+    } else if (now.difference(_hiddenAt) >
+        const Duration(milliseconds: 350)) {
+      // Pressing the icon took focus from the open panel, which hid itself
+      // just before this event: that click meant close, not open again.
+      unawaited(showMini());
     }
   }
 
@@ -253,16 +345,23 @@ class WindowsDesktopHelper extends TrayListener {
 
   @override
   void onTrayMenuItemClick(MenuItem menuItem) async {
-    if (menuItem.key == 'open_hiemal') {
-      await showFull();
-    } else if (menuItem.key == 'continue_watching') {
-      await _toggleMiniFromTray();
-    } else if (menuItem.key == 'quit_app') {
-      await quit();
+    final parts = (menuItem.key ?? '').split(':');
+    switch (parts.first) {
+      case 'open':
+        await showFull();
+      case 'page':
+        await showFull();
+        ShellController.i.select(int.parse(parts[1]));
+      case 'watched':
+        final id = int.parse(parts[1]);
+        final show =
+            WatchingNow.i.entries.where((e) => e.id == id).firstOrNull;
+        if (show != null) await WatchingNow.i.step(show);
+      case 'quit':
+        await quit();
     }
   }
 }
-
 class _WindowsWindowListener extends WindowListener {
   Timer? _saveBoundsTimer;
 
@@ -290,9 +389,17 @@ class _WindowsWindowListener extends WindowListener {
     // Caption X: hide to the tray in Full and in Mini. Quit clears
     // preventClose first, so this does not fire on the way out.
     bool isPreventClose = await windowManager.isPreventClose();
-    if (isPreventClose) {
-      await WindowsDesktopHelper.hideToTray();
+    if (!isPreventClose) return;
+    if (WindowsDesktopHelper.mode == WindowsWindowMode.full) {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(WindowsDesktopHelper._explainedKey) != true) {
+        await prefs.setBool(WindowsDesktopHelper._explainedKey, true);
+        WindowsDesktopHelper.explainTray = true;
+        await WindowsDesktopHelper.showMini();
+        return;
+      }
     }
+    await WindowsDesktopHelper.hideToTray();
   }
 
   @override
@@ -301,7 +408,8 @@ class _WindowsWindowListener extends WindowListener {
   @override
   void onWindowBlur() {
     WindowsDesktopHelper.focused.value = false;
-    if (WindowsDesktopHelper.mode == WindowsWindowMode.mini) {
+    if (WindowsDesktopHelper.mode == WindowsWindowMode.mini &&
+        !WindowsDesktopHelper._changing) {
       unawaited(WindowsDesktopHelper.hideToTray());
     }
   }

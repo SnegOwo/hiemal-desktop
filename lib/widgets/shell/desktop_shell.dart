@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/screens/homescreen.dart' show modalRouteTracker;
 import 'package:hiemal/theme/design_system.dart';
+import 'package:hiemal/tray/tray_panel.dart';
 import 'package:hiemal/util/watching_now.dart';
 import 'package:hiemal/util/windows_desktop_helper.dart';
 import 'package:hiemal/widgets/shell/black_ice.dart';
@@ -74,11 +75,40 @@ class _DesktopShellState extends State<DesktopShell> {
     );
   }
 
+  Size _fullSize = const Size(1280, 720);
+
+  /// The tray panel borrows this window. The app stays underneath at its own
+  /// size, paused, so coming back finds every page as it was left.
   Widget _layout(BuildContext context) {
     final media = MediaQuery.of(context);
+    final full = WindowsDesktopHelper.mode == WindowsWindowMode.full;
+    if (full) _fullSize = media.size;
+    return Stack(fit: StackFit.expand, children: [
+      Offstage(
+        offstage: !full,
+        child: TickerMode(
+          enabled: full,
+          child: ExcludeFocus(
+            excluding: !full,
+            child: OverflowBox(
+              alignment: Alignment.topLeft,
+              minWidth: _fullSize.width,
+              maxWidth: _fullSize.width,
+              minHeight: _fullSize.height,
+              maxHeight: _fullSize.height,
+              child: _window(context, media.copyWith(size: _fullSize)),
+            ),
+          ),
+        ),
+      ),
+      if (WindowsDesktopHelper.mode == WindowsWindowMode.mini)
+        const TrayPanel(),
+    ]);
+  }
+
+  Widget _window(BuildContext context, MediaQueryData media) {
     final window = media.size;
-    final mini = WindowsDesktopHelper.mode == WindowsWindowMode.mini;
-    final page = mini ? null : _shell.index.value;
+    final page = _shell.index.value;
     final canExpand = window.width >= DesktopShell.expandFrom;
     final collapsed = _shell.collapsed.value || !canExpand;
     final sidebar = page == null
