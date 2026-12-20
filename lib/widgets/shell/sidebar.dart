@@ -15,6 +15,7 @@ import 'package:hiemal/util/watching_now.dart';
 import 'package:hiemal/widgets/hiemal/hiemal_logo.dart';
 import 'package:hiemal/widgets/hiemal/ice_surface.dart';
 import 'package:hiemal/widgets/hiemal/profile_switch_transition.dart';
+import 'package:hiemal/widgets/shell/black_ice.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:line_icons/line_icons.dart';
 import 'package:window_manager/window_manager.dart';
@@ -662,16 +663,27 @@ String episodeLabel(WatchEntry entry) => entry.total == null
 /// +1 with a way back: the notice carries an Undo.
 Future<void> stepWithNotice(WatchEntry entry) async {
   final saved = await WatchingNow.i.step(entry);
+  final finished = saved && entry.atCap;
+  if (finished) IceEffects.i.celebrate();
   final bar = messenger.currentState;
   if (bar == null) return;
   bar
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       duration: const Duration(seconds: 5),
-      content: Text(saved
+      content: Text(finished
+          ? 'You finished ${entry.title}.'
+          : saved
           ? '${entry.title}: episode ${entry.episodes}'
           : "Couldn't save that episode. Nothing changed."),
-      action: saved
+      action: finished
+          ? SnackBarAction(
+              label: 'Rate it',
+              onPressed: () {
+                final nav = MyApp.navigatorKey.currentContext;
+                if (nav != null) openWatchEntry(nav, entry);
+              })
+          : saved
           ? SnackBarAction(
               label: 'Undo', onPressed: () => WatchingNow.i.step(entry, -1))
           : null,

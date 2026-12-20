@@ -120,6 +120,11 @@ class IceEffects extends ChangeNotifier {
     }
   }
 
+  /// Ice crystals thrown from the middle of the window: a show is finished.
+  void celebrate() {
+    if (!HiemalMotion.reduceMotionGlobal) _host?.burst();
+  }
+
   /// [shatter] from the middle of the window.
   Future<void> shatterAll({VoidCallback? onBroken}) => shatter(
       _host?.context.size?.center(Offset.zero) ?? Offset.zero,
@@ -165,6 +170,8 @@ class _IceEffectsHostState extends State<IceEffectsHost>
   final GlobalKey _pane = GlobalKey();
   final List<_Crack> _cracks = [];
   AnimationController? _fall;
+  AnimationController? _burst;
+  List<_Flake> _flakes = const [];
   ui.Image? _picture;
   List<List<Offset>> _shards = const [];
   Offset _origin = Offset.zero;
@@ -182,8 +189,25 @@ class _IceEffectsHostState extends State<IceEffectsHost>
       crack.anim.dispose();
     }
     _fall?.dispose();
+    _burst?.dispose();
     _picture?.dispose();
     super.dispose();
+  }
+
+  void burst() {
+    _burst?.dispose();
+    final random = math.Random();
+    final anim = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 2200));
+    setState(() {
+      _burst = anim;
+      _flakes = List.generate(70, (_) => _Flake(random));
+    });
+    anim.forward().whenComplete(() {
+      if (!mounted || _burst != anim) return;
+      setState(() => _burst = null);
+      anim.dispose();
+    });
   }
 
   void crack(Offset at) {
@@ -253,6 +277,7 @@ class _IceEffectsHostState extends State<IceEffectsHost>
   Widget build(BuildContext context) {
     final fall = _fall;
     final picture = _picture;
+    final burst = _burst;
     return Stack(fit: StackFit.expand, children: [
       RepaintBoundary(
         key: _pane,
@@ -264,6 +289,15 @@ class _IceEffectsHostState extends State<IceEffectsHost>
             ),
         ]),
       ),
+      if (burst != null)
+        IgnorePointer(
+          child: LayoutBuilder(
+            builder: (context, box) => CustomPaint(
+              painter: _BurstPainter(
+                  burst, box.biggest.center(Offset.zero), _flakes),
+            ),
+          ),
+        ),
       if (fall != null && picture != null)
         IgnorePointer(
           child: CustomPaint(
@@ -278,6 +312,69 @@ class _IceEffectsHostState extends State<IceEffectsHost>
         ),
     ]);
   }
+}
+
+/// One crystal thrown off when a show is finished.
+class _Flake {
+  _Flake(math.Random random)
+      : angle = random.nextDouble() * 2 * math.pi,
+        speed = 160 + random.nextDouble() * 620,
+        size = 5 + random.nextDouble() * 15,
+        spin = (random.nextDouble() - .5) * 5,
+        delay = random.nextDouble() * .12,
+        arms = random.nextBool() ? 6 : 4;
+  final double angle, speed, size, spin, delay;
+  final int arms;
+}
+
+class _BurstPainter extends CustomPainter {
+  _BurstPainter(this.anim, this.at, this.flakes) : super(repaint: anim);
+  final Animation<double> anim;
+  final Offset at;
+  final List<_Flake> flakes;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // A ring of light first, then the crystals, slowing as they drift down.
+    final ring = Curves.easeOutCubic.transform((anim.value / .5).clamp(0, 1));
+    if (ring < 1) {
+      canvas.drawCircle(
+          at,
+          40 + ring * 420,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.5 * (1 - ring)
+            ..color = Colors.white.withValues(alpha: .7 * (1 - ring)));
+    }
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.6;
+    for (final flake in flakes) {
+      final t = ((anim.value - flake.delay) / (1 - flake.delay)).clamp(0.0, 1.0);
+      if (t == 0) continue;
+      final out = 1 - math.pow(1 - t, 3).toDouble();
+      final centre = at +
+          Offset.fromDirection(flake.angle, flake.speed * out) +
+          Offset(0, 170 * t * t);
+      paint.color = Colors.white.withValues(alpha: .9 * (1 - t * t));
+      for (var arm = 0; arm < flake.arms; arm++) {
+        final way = flake.spin * t + arm * 2 * math.pi / flake.arms;
+        final tip = centre + Offset.fromDirection(way, flake.size);
+        canvas.drawLine(centre, tip, paint);
+        if (flake.size > 11 && flake.arms == 6) {
+          final knot = centre + Offset.fromDirection(way, flake.size * .6);
+          for (final side in const [-.7, .7]) {
+            canvas.drawLine(knot,
+                knot + Offset.fromDirection(way + side, flake.size * .32), paint);
+          }
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BurstPainter old) => old.anim != anim;
 }
 
 class _CrackPainter extends CustomPainter {
@@ -476,8 +573,8 @@ class _IceTiltState extends State<IceTilt> {
   @override
   Widget build(BuildContext context) {
     if (HiemalMotion.reduceMotion(context)) return widget.child;
-    return LayoutBuilder(
-      builder: (context, box) => MouseRegion(
+    return Builder(
+      builder: (context) => MouseRegion(
         onHover: (event) {
           final size = context.size;
           if (size == null || size.isEmpty) return;
@@ -571,6 +668,16 @@ class _BlackIceIntroState extends State<BlackIceIntro>
       icon: Icons.calendar_view_week_outlined,
       title: 'Your week, side by side',
       body: 'Seven days of episodes, with a countdown on each.',
+    ),
+    (
+      icon: Icons.swap_horiz_rounded,
+      title: 'AniList is here',
+      body: 'Use it instead of MyAnimeList, or keep both the same.',
+    ),
+    (
+      icon: Icons.south_east,
+      title: 'Down in the tray',
+      body: 'One click on the icon: your shows, and the next episode.',
     ),
   ];
 

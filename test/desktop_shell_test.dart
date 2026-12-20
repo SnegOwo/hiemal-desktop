@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,8 @@ import 'package:hiemal/util/watching_now.dart';
 import 'package:hiemal/util/windows_desktop_helper.dart';
 import 'package:hiemal/widgets/hiemal/frost_horse_background.dart';
 import 'package:hiemal/widgets/listsortfilter.dart';
+import 'package:hiemal/util/app_scroll_behavior.dart';
+import 'package:hiemal/widgets/shell/about_view.dart';
 import 'package:hiemal/widgets/shell/black_ice.dart';
 import 'package:hiemal/widgets/shell/command_palette.dart';
 import 'package:hiemal/widgets/shell/home_hero.dart';
@@ -266,6 +269,36 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     expect(revealed, 2);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('About scrolls with the wheel and lays out when narrow',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(520, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      scrollBehavior: const AppScrollBehavior(),
+      home: Scaffold(body: AboutView(onThanks: () {}, onLicence: () {})),
+    ));
+    await tester.pump(const Duration(milliseconds: 300));
+    final heading = find.text('Freeze it again');
+    final before = tester.getTopLeft(heading).dy;
+    await tester.sendEventToBinding(PointerScrollEvent(
+        position: tester.getCenter(heading), scrollDelta: const Offset(0, 200)));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(tester.getTopLeft(heading).dy, lessThan(before - 100));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('finishing a show throws crystals once and cleans up',
+      (tester) async {
+    await tester.pumpWidget(
+        _app(const IceEffectsHost(child: Center(child: Text('underneath')))));
+    IceEffects.i.celebrate();
+    await tester.pump(const Duration(milliseconds: 400));
+    IceEffects.i.celebrate();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('underneath'), findsOneWidget);
   });
 
   testWidgets('a hidden edit button leaves the tap to the poster',
