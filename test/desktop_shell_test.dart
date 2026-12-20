@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -206,6 +208,83 @@ void main() {
         }
       }
     }
+  });
+
+  WatchEntry show() => WatchEntry(
+      id: 1, title: 'a', picture: null, episodes: 3, total: 12, isMal: true);
+
+  test('quick clicks save once each in order, newest count last', () async {
+    final watching = WatchingNow.i;
+    addTearDown(() => watching.save = saveWatchProgress);
+    final sent = <int>[];
+    final gate = Completer<void>();
+    watching.save = (entry, episodes, status) async {
+      sent.add(episodes);
+      if (sent.length == 1) await gate.future;
+      return true;
+    };
+    final entry = show();
+    final first = watching.step(entry);
+    await Future<void>.delayed(Duration.zero);
+    final rest = [watching.step(entry), watching.step(entry, -1)];
+    expect(entry.episodes, 4);
+    gate.complete();
+    expect(await Future.wait([first, ...rest]), everyElement(isTrue));
+    expect(sent, [4, 4]);
+    expect(entry.episodes, 4);
+  });
+
+  test('a refused save goes back to the last saved count', () async {
+    final watching = WatchingNow.i;
+    addTearDown(() => watching.save = saveWatchProgress);
+    var accept = true;
+    watching.save = (_, __, ___) async => accept;
+    final entry = show();
+    expect(await watching.step(entry), isTrue);
+    accept = false;
+    final a = watching.step(entry), b = watching.step(entry);
+    await Future.wait([a, b]);
+    expect(await b, isFalse);
+    expect(entry.episodes, 4);
+  });
+
+  testWidgets('breaking the ice twice still reveals what is under it',
+      (tester) async {
+    await tester.pumpWidget(
+        _app(const IceEffectsHost(child: Center(child: Text('underneath')))));
+    var revealed = 0;
+    await tester.runAsync(() async {
+      final a = IceEffects.i
+          .shatter(const Offset(50, 50), onBroken: () => revealed++);
+      final b = IceEffects.i
+          .shatter(const Offset(90, 90), onBroken: () => revealed++);
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      await Future.wait([a, b]);
+    });
+    await tester.pump(const Duration(seconds: 4));
+    expect(revealed, 2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a hidden edit button leaves the tap to the poster',
+      (tester) async {
+    var opened = 0, edited = 0;
+    await tester.pumpWidget(_app(Center(
+      child: SizedBox(
+        width: 150,
+        height: 260,
+        child: PosterCard(
+          title: 't',
+          onEdit: () => edited++,
+          art: GestureDetector(
+              behavior: HitTestBehavior.opaque, onTap: () => opened++),
+        ),
+      ),
+    )));
+    await tester.tapAt(tester.getCenter(find.byIcon(Icons.edit_outlined)));
+    expect((opened, edited), (1, 0));
   });
 
   testWidgets('snow holds still while another app is in front',

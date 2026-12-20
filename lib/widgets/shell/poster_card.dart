@@ -126,30 +126,34 @@ class _PosterCardState extends State<PosterCard> {
                     Positioned(
                       right: 8,
                       bottom: 8,
-                      child: AnimatedOpacity(
-                        opacity: showEdit ? 1 : 0,
-                        duration: HiemalMotion.fast,
-                        child: Material(
-                          color: const Color(0xD9000000),
-                          shape: const CircleBorder(
-                              side: BorderSide(color: Color(0x40FFFFFF))),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: widget.onEdit,
-                            onFocusChange: (value) =>
-                                setState(() => _focused = value),
-                            child: Semantics(
-                              button: true,
-                              label: '${widget.editLabel} ${widget.title}',
-                              child: SizedBox.square(
-                                dimension: 32,
-                                child: Icon(widget.actionIcon,
-                                    size: 15, color: Colors.white),
+                      // Touch has no hover: an unseen button must not take
+                      // the tap meant for the poster.
+                      child: IgnorePointer(
+                          ignoring: !showEdit,
+                          child: AnimatedOpacity(
+                            opacity: showEdit ? 1 : 0,
+                            duration: HiemalMotion.fast,
+                            child: Material(
+                              color: const Color(0xD9000000),
+                              shape: const CircleBorder(
+                                  side: BorderSide(color: Color(0x40FFFFFF))),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: widget.onEdit,
+                                onFocusChange: (value) =>
+                                    setState(() => _focused = value),
+                                child: Semantics(
+                                  button: true,
+                                  label: '${widget.editLabel} ${widget.title}',
+                                  child: SizedBox.square(
+                                    dimension: 32,
+                                    child: Icon(widget.actionIcon,
+                                        size: 15, color: Colors.white),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                      ),
+                          )),
                     ),
                 ],
               ),

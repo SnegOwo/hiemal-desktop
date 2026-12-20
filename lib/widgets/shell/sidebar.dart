@@ -14,7 +14,6 @@ import 'package:hiemal/util/local_profile_service.dart';
 import 'package:hiemal/util/watching_now.dart';
 import 'package:hiemal/widgets/hiemal/hiemal_logo.dart';
 import 'package:hiemal/widgets/hiemal/ice_surface.dart';
-import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:line_icons/line_icons.dart';
 import 'package:window_manager/window_manager.dart';

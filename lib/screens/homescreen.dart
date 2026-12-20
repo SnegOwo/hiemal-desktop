@@ -15,6 +15,7 @@ import 'package:hiemal/screens/contentdetailedscreen.dart';
 import 'package:hiemal/screens/generalsearchscreen.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/local_profile_service.dart';
+import 'package:hiemal/util/watching_now.dart';
 import 'package:hiemal/util/responsive_helper.dart';
 import 'package:hiemal/util/linux_desktop_helper.dart';
 import 'package:hiemal/widgets/background.dart';
@@ -160,6 +161,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ShellController.i.attach(this, pageIndex, _onSidebarSelect);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Signing in or out opens a new home screen: whose list is it now?
+      WatchingNow.i.refresh();
       await setupScheduledNotifications();
       HiemalApi.i.scheduleForMalIds.then((value) => logHiemal('loaded'));
       if (widget.uri != null) {

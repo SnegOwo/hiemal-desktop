@@ -152,7 +152,8 @@ class _PaletteState extends State<_Palette> {
     _text.dispose();
     _focus.dispose();
     _scroll.dispose();
-    if (_before?.context != null) _before!.requestFocus();
+    // A page that was just opened takes focus itself.
+    if (!_ran && _before?.context != null) _before!.requestFocus();
     super.dispose();
   }
 
@@ -251,9 +252,7 @@ class _PaletteState extends State<_Palette> {
           group: 'Black Ice',
           title: 'Break the ice',
           icon: Icons.ac_unit,
-          run: () => IceEffects.i.shatter(
-              MediaQuery.sizeOf(MyApp.navigatorKey.currentContext!)
-                  .center(Offset.zero)),
+          run: IceEffects.i.shatterAll,
         ),
       ..._titles,
       if (_query.length >= 2)
@@ -274,7 +273,10 @@ class _PaletteState extends State<_Palette> {
     ];
   }
 
+  bool _ran = false;
+
   void _run(PaletteHit hit) {
+    _ran = true;
     _close();
     hit.run();
   }

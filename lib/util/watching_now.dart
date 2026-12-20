@@ -201,7 +201,7 @@ class WatchingNow extends ChangeNotifier {
   /// Cached list first so something shows at once, then MAL's own when the
   /// last answer is older than [_staleAfter]. Cheap to call often.
   Future<void> refresh() async {
-    if (!loaded) await load();
+    if (!loaded || _owner != _currentOwner()) await load();
     final fresh = _freshAt;
     if (fresh != null && DateTime.now().difference(fresh) < _staleAfter) {
       return;
@@ -209,10 +209,37 @@ class WatchingNow extends ChangeNotifier {
     await load(fromCache: false);
   }
 
-  Future<void> load({bool fromCache = true}) =>
-      _inFlight ??= _load(fromCache).whenComplete(() => _inFlight = null);
+  String? _owner;
+
+  /// Whose list this is. A different answer means another account (or the
+  /// local profile) took over since the last load.
+  static String _currentOwner() => malLibraryActive
+      ? 'mal ${user.authResponse?.accessToken}'
+      : 'local ${LocalProfileService.i.profile?['name']}';
+
+  Future<void> load({bool fromCache = true}) async {
+    final owner = _currentOwner();
+    if (_owner != null && _owner != owner) {
+      // Never show, or write to, one account with the other one's shows. The
+      // cached copy is still the old account's, so it is no use either.
+      entries = [];
+      loaded = false;
+      _freshAt = null;
+      fromCache = false;
+      notifyListeners();
+    }
+    _owner = owner;
+    final running = _inFlight;
+    if (running != null) {
+      await running;
+      if (fromCache) return;
+    }
+    await (_inFlight ??=
+        _load(fromCache).whenComplete(() => _inFlight = null));
+  }
 
   Future<void> _load(bool fromCache) async {
+    final owner = _owner;
     var rows = localWatching();
     try {
       if (malLibraryActive) {
@@ -222,6 +249,7 @@ class WatchingNow extends ChangeNotifier {
       debugPrint('watching list failed: $e');
       if (loaded) return;
     }
+    if (owner != _owner) return;
     final epoch = DateTime.fromMillisecondsSinceEpoch(0);
     // Local shows keep their stored order on top; sort is stable per key.
     rows.sort((a, b) =>
@@ -234,24 +262,49 @@ class WatchingNow extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// One more (or, with -1, one less) episode. Shows it at once and rolls
-  /// back when saving fails; returns whether it was saved.
+  @visibleForTesting
+  Future<bool> Function(WatchEntry, int, String) save = saveWatchProgress;
+
+  Future<void> _queue = Future.value();
+  final Map<WatchEntry, int> _latest = {};
+  final Map<WatchEntry, int> _saved = {};
+
+  /// One more (or, with -1, one less) episode. Shows it at once. Saves go out
+  /// one at a time and only the newest count of a show is sent, so quick
+  /// clicks cannot land out of order. Returns false when nothing was saved,
+  /// and the count goes back to the last one that was.
   Future<bool> step(WatchEntry entry, [int delta = 1]) async {
-    final before = entry.episodes;
-    final next = before + delta;
+    final next = entry.episodes + delta;
     if (next < 0 || (entry.total != null && next > entry.total!)) return false;
+    _saved.putIfAbsent(entry, () => entry.episodes);
     entry.episodes = next;
+    final turn = _latest[entry] = (_latest[entry] ?? 0) + 1;
     notifyListeners();
-    try {
-      final status = entry.total != null && next >= entry.total!
-          ? 'completed'
-          : 'watching';
-      if (await saveWatchProgress(entry, next, status)) return true;
-    } catch (e) {
-      debugPrint('episode update failed: $e');
-    }
-    entry.episodes = before;
-    notifyListeners();
-    return false;
+
+    final result = _queue.then((_) async {
+      if (_latest[entry] != turn) return true; // A newer click covers this.
+      var ok = false;
+      try {
+        final status = entry.total != null && next >= entry.total!
+            ? 'completed'
+            : 'watching';
+        ok = await save(entry, next, status);
+      } catch (e) {
+        debugPrint('episode update failed: $e');
+      }
+      if (ok) {
+        _saved[entry] = next;
+      } else if (_latest[entry] == turn) {
+        entry.episodes = _saved[entry]!;
+        notifyListeners();
+      }
+      if (_latest[entry] == turn) {
+        _latest.remove(entry);
+        _saved.remove(entry);
+      }
+      return ok;
+    });
+    _queue = result.then((_) {});
+    return result;
   }
 }

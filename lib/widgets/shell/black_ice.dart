@@ -120,6 +120,12 @@ class IceEffects extends ChangeNotifier {
     }
   }
 
+  /// [shatter] from the middle of the window.
+  void shatterAll() {
+    final size = _host?.context.size;
+    if (size != null) unawaited(shatter(size.center(Offset.zero)));
+  }
+
   /// Breaks what is on screen now. [onBroken] runs once the picture of it is
   /// taken, so whatever changes underneath is what the falling pieces reveal.
   Future<void> shatter(Offset at, {VoidCallback? onBroken}) async {
@@ -196,11 +202,12 @@ class _IceEffectsHostState extends State<IceEffectsHost>
   }
 
   Future<void> shatter(Offset at, VoidCallback? onBroken) async {
-    if (_fall != null) return;
+    // Already breaking: skip the show, never what it was meant to reveal.
+    if (_fall != null) return onBroken?.call();
     crack(at);
     // Let the crack be seen before the pane goes.
     await Future<void>.delayed(const Duration(milliseconds: 240));
-    if (!mounted) return;
+    if (!mounted || _fall != null) return onBroken?.call();
     ui.Image? picture;
     try {
       final box = _pane.currentContext!.findRenderObject()
