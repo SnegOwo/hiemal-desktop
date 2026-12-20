@@ -6,7 +6,7 @@
 
 **track what u watch. pick up where u left off. that's it.**
 
-a calm, monochrome MyAnimeList client for anime & manga, on your desktop.
+a calm, monochrome MyAnimeList and AniList client for anime & manga, on your desktop.
 zero accent hues — the artwork brings every colour, hiemal keeps the room quiet.
 
 <p>
@@ -54,11 +54,13 @@ MyAnimeList, and it does not use their logo.
 - **rich detail pages** - artwork across the top, then synopsis, episodes, characters & voice actors, videos, stats and forums on one page.
 - **a profile that breathes** — frosted pills and tab strip, a quiet frost/snow canvas behind the dashboard, skeleton loading, and a monthly watch panel with a 12-month timeline below the hero numbers.
 - **a sidebar that stays** - sections and what you're watching, always there, even inside a title. ctrl+b folds it down to icons.
+- **myanimelist, anilist, or both** - connect either one. connect both and every change goes to both.
+- **a tray panel** - click the icon for the show you're on and the next episode, without opening the app.
 - **your lists, your way** — inline episode/score editing, real sorting (popularity = actual member counts, asc/desc are true reverses), filters, custom home sections — reorder by drag handle or long press in settings, order persists — and side navigation.
 - **new-episode alerts** — “Episode 12 of … is out” for your watching list: grouped digests, daily cap, quiet hours 23:00–08:00. never spammy.
 - **random button** — slot-machine shuffle through your list.
 - **search results that wrap** — titles wrap cleanly and sit right, nothing spills or clips.
-- **no account needed** — local profile on your device, exportable anytime. MyAnimeList sync is optional.
+- **no account needed** — local profile on your device, exportable anytime. MyAnimeList and AniList are optional.
 - **friends, clubs & forums** — the MAL community, inside the app, with animated profile stats.
 - **monochrome by design** — frost/black/greys only; depth is one grey step plus a hairline. springs, staggers and crossfades everywhere; visited sections stay alive so switching never replays an entrance, rapid taps are handled, reduced motion is respected.
 - **quiet frost touches** — a frost horse drifts behind Settings → About → Special Thanks, snowfall and stars and all. leave Settings untouched for 8 seconds and frost crystallisation creeps in; touch anything and it thaws.
@@ -94,7 +96,7 @@ Looking for the phone app? It is in the
 | windows shell | `windows/` |
 | local API | `hiemal-api/` (runs in-process) |
 
-Data sources: MyAnimeList API v2, Tenrai (`api.tenrai.org`) and LiveChart
+Data sources: MyAnimeList API v2, AniList GraphQL, Tenrai (`api.tenrai.org`) and LiveChart
 (airing schedule). MAL credentials belong in the gitignored `env.local`
 (next to `hiemal.exe`, `%APPDATA%\hiemal\`, or the repo root) - never commit
 secrets.

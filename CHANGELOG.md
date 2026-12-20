@@ -17,6 +17,15 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
   Enter do the rest.
 - **Keep watching.** Home opens on the show you're in the middle of, on its own
   artwork, with the next episode one click away. Clicked too fast? Undo.
+- **AniList.** Sign in with it, with MyAnimeList, or with both. Lists, scores,
+  progress, stats: all of it. With both, every change goes to both, and where
+  they differ you are asked before anything is merged. Switching from one to the
+  other breaks the window.
+- **A tray panel worth opening.** Click the icon: the show you're on, the next
+  episode, the rest of your list. Double-click opens Hiemal, right-click has the
+  episodes too.
+- **About is a slab of black ice** with the logo frozen in it. Move the light.
+- Finish a show and you'll know.
 - **Your week, side by side.** The calendar is seven columns of posters with a
   countdown on each.
 - Ctrl+1 to Ctrl+7 for the sections, Ctrl+comma for settings, and the back
@@ -31,7 +40,7 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
 - Your list keeps the switch and the status tabs on one line, and fits more
   posters as the window grows. Sizes you set yourself are left alone.
 - Edges catch the light as your pointer goes by, and posters lean towards it.
-- The settings menu is short enough to read.
+- Settings are grouped, open on About, and glide from one to the next.
 - Update notices can carry the name of the release.
 
 ### Fixed
@@ -39,6 +48,11 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
 - The snow stops falling while you're in another app, so it stops using your
   processor too.
 - Shows you've finished don't come up as the next thing to watch.
+- Opening Hiemal while it's in the tray brings it back instead of starting it
+  twice, on the page you left.
+- The tray panel sits next to the tray, wherever your taskbar is.
+- No more blank window while it starts.
+- Signing out stays signed out.
 
 ## 0.0.2-lambda - 2026-12-18
 
