@@ -2,7 +2,10 @@ import 'dart:math';
 
 import 'dart:io';
 
+import 'package:hiemal/api/account_provider.dart';
+import 'package:hiemal/api/anilist/anilist_auth.dart';
 import 'package:hiemal/api/auth/auth.dart';
+import 'package:hiemal/api/credanilist.dart';
 import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/main.dart';
@@ -41,6 +44,7 @@ class _IntroScreenState extends State<IntroScreen>
   UserProf? _profile;
   bool _fetchingProfile = false;
   bool _connecting = false;
+  AccountProvider _connectProvider = AccountProvider.mal;
 
   bool _isPrivate = false;
   bool _profileCreated = false;
@@ -71,6 +75,7 @@ class _IntroScreenState extends State<IntroScreen>
     pageIndex = widget.index == 0 ? 0 : 2;
     // Replay from settings: keep a returning user's light mode on _finish.
     _darkMode = user.theme.themeMode != UserThemeMode.Light;
+    _connectProvider = user.provider;
 
     user.addListener(_onUserChanged);
     if (user.status == AuthStatus.AUTHENTICATED) _fetchProfile();
@@ -136,12 +141,21 @@ class _IntroScreenState extends State<IntroScreen>
     }
   }
 
-  void _connectMal() {
+  void _connect() {
     if (_connecting) return;
+    if (_connectProvider == AccountProvider.anilist &&
+        CredAniList.clientId.isEmpty) {
+      showToast('AniList sign-in is not configured yet');
+      return;
+    }
     setState(() {
       _connecting = true;
     });
-    MalAuth.handleSignIn();
+    if (_connectProvider == AccountProvider.anilist) {
+      AniListAuth.handleSignIn();
+    } else {
+      MalAuth.handleSignIn();
+    }
     Future.delayed(const Duration(seconds: 45)).then((_) {
       if (!mounted) return;
       if (user.status != AuthStatus.AUTHENTICATED) {
@@ -168,7 +182,9 @@ class _IntroScreenState extends State<IntroScreen>
               : S.current.intro_create_profile;
         return _isConnected
             ? S.current.intro_continue
-            : S.current.intro_connect_mal;
+            : (_connectProvider == AccountProvider.anilist
+                ? 'Connect to AniList'
+                : S.current.intro_connect_mal);
       case 3:
         return S.current.intro_next;
       default:
@@ -184,7 +200,7 @@ class _IntroScreenState extends State<IntroScreen>
         return () => _goTo(2);
       case 2:
         if (_isPrivate) return _handlePrivatePrimary;
-        return _isConnected ? () => _goTo(3) : _connectMal;
+        return _isConnected ? () => _goTo(3) : _connect;
       case 3:
         return () => _goTo(4);
       default:
@@ -527,8 +543,8 @@ class _IntroScreenState extends State<IntroScreen>
         child: _choiceCard(
           scheme: scheme,
           icon: Icons.sync_rounded,
-          title: S.current.intro_connect_mal,
-          desc: S.current.intro_connect_desc,
+          title: 'connect an account',
+          desc: 'your list, scores and progress, synced from mal or anilist.',
           selected: !_isPrivate,
           onTap: () {
             setState(() {
@@ -807,7 +823,39 @@ class _IntroScreenState extends State<IntroScreen>
     return _pageBody(scheme, [
       _bigTitle(S.current.intro_connect_title, scheme),
       const SizedBox(height: 10),
-      _subtitle(S.current.intro_connect_subtitle, scheme),
+      _subtitle(
+          _connectProvider == AccountProvider.anilist
+              ? 'connect your anilist account to see your list, scores and progress here.'
+              : S.current.intro_connect_subtitle,
+          scheme),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(
+          child: _ChoicePill(
+            scheme: scheme,
+            label: 'MyAnimeList',
+            selected: _connectProvider == AccountProvider.mal,
+            onTap: () {
+              if (!_connecting) {
+                setState(() => _connectProvider = AccountProvider.mal);
+              }
+            },
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _ChoicePill(
+            scheme: scheme,
+            label: 'AniList',
+            selected: _connectProvider == AccountProvider.anilist,
+            onTap: () {
+              if (!_connecting) {
+                setState(() => _connectProvider = AccountProvider.anilist);
+              }
+            },
+          ),
+        ),
+      ]),
       const SizedBox(height: 26),
       _SyncSweep(
         enabled: !_isConnected,
@@ -824,7 +872,9 @@ class _IntroScreenState extends State<IntroScreen>
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              S.current.intro_login_note,
+              _connectProvider == AccountProvider.anilist
+                  ? 'login happens on anilist.co. we never see your password.'
+                  : S.current.intro_login_note,
               style: TextStyle(
                 fontFamily: 'Geist',
                 fontSize: 12,
@@ -840,6 +890,7 @@ class _IntroScreenState extends State<IntroScreen>
   }
 
   Widget _signInCard(HiemalPalette scheme) {
+    final isAniList = _connectProvider == AccountProvider.anilist;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -851,7 +902,7 @@ class _IntroScreenState extends State<IntroScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('myanimelist',
+                  Text(isAniList ? 'anilist' : 'myanimelist',
                       style: TextStyle(
                         fontFamily: 'Geist',
                         fontSize: 18,
@@ -859,7 +910,10 @@ class _IntroScreenState extends State<IntroScreen>
                         letterSpacing: -0.5,
                         color: scheme.glacier,
                       )),
-                  Text(S.current.intro_mal_subtitle,
+                  Text(
+                      isAniList
+                          ? 'Your list, your progress, your score'
+                          : S.current.intro_mal_subtitle,
                       style: TextStyle(
                         fontFamily: 'Geist',
                         fontSize: 13,
@@ -880,7 +934,9 @@ class _IntroScreenState extends State<IntroScreen>
         ),
         const SizedBox(height: 18),
         Text(
-          S.current.intro_signin_desc,
+          isAniList
+              ? 'Sign in with AniList to sync your anime and manga lists.'
+              : S.current.intro_signin_desc,
           style: TextStyle(
             fontFamily: 'Geist',
             fontSize: 14,
@@ -1129,8 +1185,12 @@ class _IntroScreenState extends State<IntroScreen>
                       _isPrivate
                           ? '${S.current.intro_local_profile} - ${LocalProfileService.i.profile?['name'] ?? ''}'
                           : (_isConnected
-                              ? S.current.intro_ready_mal_connected
-                              : S.current.intro_ready_mal_not_connected),
+                              ? (user.provider == AccountProvider.anilist
+                                  ? 'Connected to AniList'
+                                  : S.current.intro_ready_mal_connected)
+                              : (_connectProvider == AccountProvider.anilist
+                                  ? 'anilist - not connected'
+                                  : S.current.intro_ready_mal_not_connected)),
                       style: TextStyle(
                         fontFamily: 'Geist',
                         fontSize: 15,

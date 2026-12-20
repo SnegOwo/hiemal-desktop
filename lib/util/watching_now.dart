@@ -202,19 +202,27 @@ class WatchingNow extends ChangeNotifier {
   /// last answer is older than [_staleAfter]. Cheap to call often.
   Future<void> refresh() async {
     if (!loaded || _owner != _currentOwner()) await load();
+    // Mid-click the counts here are ahead of the server's.
+    if (_latest.isNotEmpty) return;
     final fresh = _freshAt;
-    if (fresh != null && DateTime.now().difference(fresh) < _staleAfter) {
+    if (fresh != null &&
+        _revision == user.profileRevision &&
+        DateTime.now().difference(fresh) < _staleAfter) {
       return;
     }
+    _revision = user.profileRevision;
     await load(fromCache: false);
   }
+
+  /// [User.profileRevision] at the last fresh load: it moves on every edit.
+  int _revision = 0;
 
   String? _owner;
 
   /// Whose list this is. A different answer means another account (or the
   /// local profile) took over since the last load.
   static String _currentOwner() => malLibraryActive
-      ? 'mal ${user.authResponse?.accessToken}'
+      ? '${user.provider.name} ${user.authResponse?.accessToken}'
       : 'local ${LocalProfileService.i.profile?['name']}';
 
   Future<void> load({bool fromCache = true}) async {

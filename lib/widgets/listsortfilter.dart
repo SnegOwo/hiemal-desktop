@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
+import 'package:hiemal/api/account_provider.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/cache/cachemanager.dart';
 import 'package:hiemal/constant.dart';
@@ -21,6 +22,9 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 bool canBeFetchedFromAPI(
     String category, SortFilterDisplay _sortFilterDisplay) {
+  // AniList lists are fetched whole and filtered/sorted client-side; its
+  // MediaListCollection has no MAL-style server-side sort/filter paging.
+  if (user.provider == AccountProvider.anilist) return false;
   final _isAnime = category.equals('anime');
   final orderMap =
       _isAnime ? animeListDefaultOrderMap : mangaListDefaultOrderMap;

@@ -28,6 +28,7 @@ import 'package:hiemal/main.dart';
 import 'dart:io';
 import 'package:hiemal/user/user.dart';
 import 'package:flutter/foundation.dart';
+import 'package:hiemal/pages/settings/accounts_sync.dart';
 import 'package:hiemal/widgets/shell/black_ice.dart';
 import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:flutter/material.dart';
@@ -172,6 +173,12 @@ class _SettingsPageState extends State<SettingsPage> {
         desc: S.current.Theme_setting_desc_v2,
         iconData: Icons.color_lens,
         contentBuilder: (context, onUiChange) => ThemeSettings(),
+      ),
+      _SettingsItem(
+        text: 'Accounts and sync',
+        desc: 'Connect MyAnimeList and AniList, switch between them, keep both lists the same.',
+        iconData: Icons.swap_horiz_rounded,
+        contentBuilder: (context, onUiChange) => const AccountsSyncPage(),
       ),
       if (kDebugMode)
         _SettingsItem(

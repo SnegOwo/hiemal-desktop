@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hiemal/api/account_provider.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/api/external_api.dart';
 import 'package:hiemal/api/maluser.dart';
@@ -17,6 +18,8 @@ import 'package:hiemal/screens/plainscreen.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/local_profile_service.dart';
+import 'package:hiemal/util/account_links.dart';
+import 'package:hiemal/util/image_decode.dart';
 import 'package:hiemal/util/streamutils.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/common/image_preview.dart';
@@ -57,27 +60,32 @@ final profileHeaders = [
       S.current.Friends,
       Icons.people_alt,
       (name, _, c, [identityInHeader]) =>
-          UserHeader().friendsWidget(name, scrollController: c)),
+          UserHeader().friendsWidget(name, scrollController: c),
+      malOnly: true),
   UserProfileType(
       S.current.Clubs,
       Icons.castle,
       (name, _, c, [identityInHeader]) =>
-          UserHeader().clubsWidget(name, scrollController: c)),
+          UserHeader().clubsWidget(name, scrollController: c),
+      malOnly: true),
   UserProfileType(
       S.current.About,
       Icons.info,
       (name, _, c, [identityInHeader]) =>
-          UserHeader().aboutWidget(name, true, c)),
+          UserHeader().aboutWidget(name, true, c),
+      malOnly: true),
   UserProfileType(
       S.current.Favorites,
       Icons.favorite,
       (name, _, c, [identityInHeader]) =>
-          UserHeader().favoritesWidget(name, scrollController: c)),
+          UserHeader().favoritesWidget(name, scrollController: c),
+      malOnly: true),
   UserProfileType(
       S.current.History,
       Icons.history,
       (name, _, c, [identityInHeader]) =>
-          UserHistoryWidget(username: name, scrollController: c)),
+          UserHistoryWidget(username: name, scrollController: c),
+      malOnly: true),
 ];
 
 PreferredSize profileHeaderWidget({
@@ -105,11 +113,15 @@ PreferredSize profileHeaderWidget({
           // The fade below the strip comes from HiemalFadeStrip above
           // (plus the host's HiemalBelowBarFade over the body).
           return LayoutBuilder(builder: (context, constraints) {
-            final slot = constraints.maxWidth / profileHeaders.length;
+            // AniList shows only Profile: a lone tab stays compact.
+            final slot = profileHeaders.length == 1
+                ? 140.0
+                : constraints.maxWidth / profileHeaders.length;
             return Stack(children: [
               Row(children: [
                 for (var i = 0; i < profileHeaders.length; i++)
-                  Expanded(
+                  SizedBox(
+                      width: slot,
                       child: _profileTab(i, currentPage == i, palette,
                           profileHeaders, pageController, onTabTap)),
               ]),
@@ -207,11 +219,15 @@ class UserProfileType {
   final ProfileTabBuilder widget;
   final IconData icon;
   final bool isSelf;
+  /// Mal-only tabs use endpoints AniList does not provide; they are hidden
+  /// while an AniList account is active.
+  final bool malOnly;
   UserProfileType(
     this.title,
     this.icon,
     this.widget, {
     this.isSelf = true,
+    this.malOnly = false,
   });
 }
 
@@ -234,12 +250,12 @@ class _UserProfilePageState extends State<UserProfilePage> {
   late PageController _pageController;
   late StreamListener<int> _pageListner;
   String category = 'anime';
-  List<UserProfileType> get _profileHeaders => widget.isSelf
-      ? profileHeaders
-      : [
-          _userPageType(),
-          ...profileHeaders,
-        ];
+  List<UserProfileType> get _profileHeaders {
+    final tabs = user.provider == AccountProvider.anilist
+        ? profileHeaders.where((tab) => !tab.malOnly).toList()
+        : profileHeaders;
+    return widget.isSelf ? tabs : [_userPageType(), ...tabs];
+  }
   ScrollController _controller = ScrollController();
   late Future<UserProf?> _userProfFuture;
   Timer? _profileTimer;
@@ -614,7 +630,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                     children: [
                       ShadowButton(
                         onPressed: () => launchURLWithConfirmation(
-                          '${CredMal.htmlEnd}profile/${prof.name}',
+                          accountProfileUrl('${prof.name}'),
                           context: context,
                         ),
                         child: iconAndText(

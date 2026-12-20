@@ -5,7 +5,7 @@ import 'package:hiemal/util/pathutils.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const unresolvable = ['anime/abc', 'character/abc', 'profile/someone'];
+  const unresolvable = ['anime/abc', 'character/abc', 'profile'];
 
   test('a numeric anime ID resolves without a title slug', () async {
     for (final existing in [true, false]) {

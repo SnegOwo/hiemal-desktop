@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:collection/collection.dart';
+import 'package:hiemal/api/account_provider.dart';
+import 'package:hiemal/util/account_links.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/maluser.dart';
@@ -33,6 +35,7 @@ import 'package:hiemal/widgets/user/contentlistwidget.dart';
 import 'package:hiemal/widgets/user/monthly_stats_card.dart';
 import 'package:hiemal/widgets/loading/skeleton.dart';
 import 'package:hiemal/widgets/shell/shell_controller.dart';
+import 'package:hiemal_commons/src/model/hiemal/user_history.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/gestures.dart';
@@ -97,6 +100,10 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
   UserInsights? _insights;
   MonthlyWatchStats? _monthlyStats;
   bool _monthlyLoading = false;
+  int _profileRevision = 0;
+  int _statsRequest = 0;
+
+  bool get _isAniList => user.provider == AccountProvider.anilist;
   Map<int, String?> _picturesById = {};
   late Future<UserProf?> _userProfFuture;
 
@@ -110,6 +117,8 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
   @override
   void initState() {
     super.initState();
+    _profileRevision = user.profileRevision;
+    user.addListener(_onUserChanged);
     _userProfFuture = _getUserProfileFuture();
     // Post-frame: this page is built during the PageView swipe into the
     // stats tab; starting the Jikan fetch + full-list insights fetch in
@@ -121,7 +130,27 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     });
   }
 
+  /// A list edit or another account: the numbers here are out of date.
+  void _onUserChanged() {
+    if (!mounted || !widget.isSelf) return;
+    if (user.profileRevision == _profileRevision) return;
+    _profileRevision = user.profileRevision;
+    _userProfFuture = MalUser.getUserInfo(
+        fields: const ["anime_statistics", "manga_statistics"],
+        fromCache: false);
+    if (user.status == AuthStatus.AUTHENTICATED) _setUserInsights();
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    user.removeListener(_onUserChanged);
+    super.dispose();
+  }
+
   void _setExternalData() async {
+    // Jikan is MAL data; AniList brings its own statistics.
+    if (_isAniList) return;
     // Jikan directly: ExternalApi (Tenrai) is dead and always returned
     // null, which zeroed every friend/self manga statistic here.
     try {
@@ -134,56 +163,53 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
 
   void _setUserInsights() async {
     final category = _category;
-    final allUserList = await MalUser.getAllUserList(widget.username, category);
-    if (!mounted || category != _category) return;
-    final nodes = allUserList.data ?? const [];
-    if (nodes.isEmpty) {
-      setState(() {
-        _picturesById = {};
-        _insights = UserInsights(nodes, category);
-        _monthlyStats = MonthlyWatchStats.empty(category: category);
-        _monthlyLoading = false;
-      });
-      return;
-    }
-    _picturesById = {
-      for (final node in nodes)
-        if (node.content?.id != null)
-          node.content!.id!: node.content?.mainPicture?.large ??
-              node.content?.mainPicture?.medium,
-    };
-    _insights = UserInsights(nodes, category);
-    if (mounted) setState(() {});
-    _loadMonthlyStats(category);
-  }
-
-  Future<void> _loadMonthlyStats(String category) async {
-    if (mounted) {
-      setState(() {
-        _monthlyLoading = true;
-        _monthlyStats = null;
-      });
-    }
+    final request = ++_statsRequest;
+    bool gone() => !mounted || request != _statsRequest;
+    List<BaseNode> nodes;
     try {
-      final history =
-          await HiemalApi.i.getUserHistory(widget.username, type: category);
-      if (!mounted || category != _category) return;
-      setState(() {
-        _monthlyStats = MonthlyWatchStats.fromHistory(
-          history,
-          category,
-          pictureById: _picturesById,
-        );
-        _monthlyLoading = false;
-      });
+      nodes = (await MalUser.getAllUserList(widget.username, category)).data ??
+          const [];
     } catch (e) {
       logHiemal(e);
-      if (!mounted || category != _category) return;
-      setState(() {
-        _monthlyStats = MonthlyWatchStats.empty(category: category);
-        _monthlyLoading = false;
-      });
+      nodes = const [];
     }
+    if (gone()) return;
+    setState(() {
+      _picturesById = {
+        for (final node in nodes)
+          if (node.content?.id != null)
+            node.content!.id!: node.content?.mainPicture?.large ??
+                node.content?.mainPicture?.medium,
+      };
+      _insights = UserInsights(nodes, category);
+      _monthlyStats = null;
+      _monthlyLoading = nodes.isNotEmpty;
+    });
+    if (nodes.isEmpty) {
+      setState(
+          () => _monthlyStats = MonthlyWatchStats.empty(category: category));
+      return;
+    }
+    UserHistoryData? history;
+    // AniList has no such feed; the dates on its list still fill the months.
+    if (!_isAniList) {
+      try {
+        history =
+            await HiemalApi.i.getUserHistory(widget.username, type: category);
+      } catch (e) {
+        logHiemal(e);
+      }
+      if (gone()) return;
+    }
+    setState(() {
+      _monthlyStats = MonthlyWatchStats.fromHistory(
+        history,
+        category,
+        pictureById: _picturesById,
+        list: nodes,
+      );
+      _monthlyLoading = false;
+    });
   }
 
   var mangaList = [S.current.Reading, 'CMPL', 'On Hold', 'Dropped', 'PTR'];
@@ -819,7 +845,8 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
                 onStudioTap(studio, context);
               }
             }
-          : (ScoreItem item) {
+          // AniList numbers its people its own way: no page for them here.
+          : _isAniList ? null : (ScoreItem item) {
               final id = item.author?.author?.id;
               if (id != null) {
                 gotoPage(
@@ -932,13 +959,13 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
                 titlePadding: const EdgeInsets.symmetric(horizontal: 10.0),
                 atStartExpanded: true,
                 additional: [
-                  if (widget.isSelf)
+                  if (widget.isSelf && !_isAniList)
                     IconButton.filledTonal(
                         onPressed: () => launchURLWithConfirmation(
                             '${CredMal.htmlEnd}editprofile.php',
                             context: context),
                         icon: Icon(Icons.edit)),
-                  IconButton.filledTonal(
+                  if (!_isAniList) IconButton.filledTonal(
                       onPressed: () =>
                           showToast('${S.current.Gender}: $gender'),
                       tooltip: gender,
@@ -947,7 +974,7 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
                       )),
                   IconButton.filledTonal(
                       onPressed: () => launchURLWithConfirmation(
-                            '${CredMal.htmlEnd}profile/${widget.username}',
+                            accountProfileUrl(userProf?.name ?? widget.username),
                             context: context,
                           ),
                       icon: Icon(Icons.open_in_browser))

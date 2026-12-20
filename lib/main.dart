@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:hiemal/api/account_sync.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/cache/cachemanager.dart';
 import 'package:hiemal/cache/dubinfomanager.dart';
@@ -24,6 +25,7 @@ import 'package:hiemal/tray/continue_watching_popup.dart';
 import 'package:hiemal/util/linux_desktop_helper.dart';
 import 'package:hiemal/util/windows_desktop_helper.dart';
 import 'package:hiemal/util/local_profile_service.dart';
+import 'package:hiemal/util/single_instance.dart';
 import 'package:hiemal/util/streamutils.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/shell/desktop_shell.dart';
@@ -70,7 +72,16 @@ Future<void> _loadAndroidSdk() async {
   androidSDKVersion = androidInfo.version.sdkInt;
 }
 
-void main() async {
+void main(List<String> args) async {
+  if (Platform.isWindows) {
+    final instance = SingleInstance.current = SingleInstance(
+      // A debug build runs next to the installed one.
+      file: File('${SingleInstance.defaultFile().path}${kDebugMode ? '-debug' : ''}'),
+      onShow: WindowsDesktopHelper.showFull,
+    );
+    final link = args.where((a) => a.contains('://')).firstOrNull;
+    if (!await instance.claim(link: link)) exit(0);
+  }
   try {
     // Universal Log Config for Hiemal
     hiemalLogConfig.debugMode = kDebugMode;
@@ -219,6 +230,7 @@ class MyApp extends StatelessWidget {
         loadingChild: loadingStartup,
         done: (snap) {
           user = snap.data!;
+          AccountSync.instance.syncIfDirty();
           return DynamicColorBuilder(
               builder: (ColorScheme? lightDynamic, ColorScheme? darkDynamic) {
             final colorScheme = currentColorScheme(

@@ -39,6 +39,8 @@ class MonthlyStatsCard extends StatefulWidget {
 
 class _MonthlyStatsCardState extends State<MonthlyStatsCard> {
   late int _index;
+  int _from = 0;
+  int _to = 0;
 
   @override
   void initState() {
@@ -69,7 +71,10 @@ class _MonthlyStatsCardState extends State<MonthlyStatsCard> {
     final p = HiemalPalette.of(context);
     final reduce = HiemalMotion.reduceMotion(context);
     final stat = months[_index.clamp(0, months.length - 1)];
-    final maxTotal = months.fold<int>(0, (m, s) => math.max(m, s.total));
+    // A year at a time, counted back from now; the arrows walk into older ones.
+    _to = months.length - ((months.length - 1 - _index) ~/ 12) * 12;
+    _from = math.max(0, _to - 12);
+    final maxTotal = months.sublist(_from, _to).fold<int>(0, (m, s) => math.max(m, s.total));
     final unit = widget.data.category == 'manga' ? 'chapters' : 'episodes';
     final monthLabel = '${_monthName(stat.month)} ${stat.month.year}';
 
@@ -171,7 +176,7 @@ class _MonthlyStatsCardState extends State<MonthlyStatsCard> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (var i = 0; i < months.length; i++)
+              for (var i = _from; i < _to; i++)
                 Expanded(
                   child: _monthBar(months[i], i, maxTotal, p, reduce, unit),
                 ),
@@ -248,7 +253,7 @@ class _MonthlyStatsCardState extends State<MonthlyStatsCard> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    for (var i = 0; i < months.length; i++)
+                    for (var i = _from; i < _to; i++)
                       Expanded(
                         child: _monthBar(
                           months[i],
@@ -421,7 +426,7 @@ class _WideMonthBody extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              '${stat.total}',
+              '${stat.guessed ? '~' : ''}${stat.total}',
               style: TextStyle(
                 fontFamily: 'Geist',
                 fontSize: 52,
@@ -550,7 +555,7 @@ class _MonthDetail extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  '${stat.total}',
+                  '${stat.guessed ? '~' : ''}${stat.total}',
                   style: TextStyle(
                     fontFamily: 'Geist',
                     fontSize: 38,

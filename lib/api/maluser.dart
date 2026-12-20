@@ -1,5 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:hiemal/api/account_provider.dart';
+import 'package:hiemal/api/account_sync.dart';
+import 'package:hiemal/api/anilist/anilist_user.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/api/external_api.dart';
 import 'package:hiemal/api/malconnect.dart';
@@ -14,6 +18,10 @@ class MalUser {
       {List<String>? fields,
       bool fromCache = false,
       String username = "@me"}) async {
+    if (user.provider == AccountProvider.anilist) {
+      return AniListUser.getUserInfo(
+          fromCache: fromCache, username: username);
+    }
     if (username.notEquals('@me')) {
       // Throwing (not an empty UserProf) lets callers show their error
       // banner instead of a generic avatar with no name/stats.
@@ -41,6 +49,8 @@ class MalUser {
     String username, {
     bool fromCache = false,
   }) async {
+    // Jikan profiles are MAL data and do not describe an AniList account.
+    if (user.provider == AccountProvider.anilist) return null;
     final json = await MalConnect.getContent(
       'https://api.jikan.moe/v4/users/${Uri.encodeComponent(username)}/full',
       withNoHeaders: true,
@@ -130,7 +140,7 @@ class MalUser {
     return null;
   }
 
-  static Future<MyAnimeListStatus?> updateMyAnimeListStatus(int animeId,
+  static Future<MyAnimeListStatus?> updateMyAnimeListStatusMal(int animeId,
       {String? status,
       int? score,
       bool? isRewatching,
@@ -170,7 +180,94 @@ class MalUser {
     return null;
   }
 
-  static Future<MyMangaListStatus?> updateMyMangaListStatus(int mangaId,
+  /// Public anime write: goes to the active account, and to both accounts
+  /// when both are connected and Sync both lists is enabled.
+  static Future<MyAnimeListStatus?> updateMyAnimeListStatus(int animeId,
+      {String? status,
+      int? score,
+      bool? isRewatching,
+      int? priority,
+      int? numTimesRewatched,
+      int? rewatchValue,
+      String? tags,
+      String? comments,
+      int? numEpisodesWatched,
+      String? startDate,
+      String? endDate}) async {
+    final malConnected = user.isMalConnected;
+    final anilistConnected = user.isAniListConnected;
+    // Below zero it is only on AniList.
+    if (user.syncBothAccounts &&
+        malConnected &&
+        anilistConnected &&
+        animeId > 0) {
+      final results = await Future.wait<MyAnimeListStatus?>([
+        updateMyAnimeListStatusMal(animeId,
+            status: status,
+            score: score,
+            isRewatching: isRewatching,
+            priority: priority,
+            numTimesRewatched: numTimesRewatched,
+            rewatchValue: rewatchValue,
+            tags: tags,
+            comments: comments,
+            numEpisodesWatched: numEpisodesWatched,
+            startDate: startDate,
+            endDate: endDate),
+        AniListUser.updateMyAnimeListStatus(animeId,
+            status: status,
+            score: score,
+            isRewatching: isRewatching,
+            priority: priority,
+            numTimesRewatched: numTimesRewatched,
+            rewatchValue: rewatchValue,
+            tags: tags,
+            comments: comments,
+            numEpisodesWatched: numEpisodesWatched,
+            startDate: startDate,
+            endDate: endDate),
+      ]);
+      if (results[0] == null || results[1] == null) {
+        await AccountSync.markDirty();
+      }
+      if (results[0] != null || results[1] != null) {
+        user.notifyProfileChanged();
+      }
+      return user.provider == AccountProvider.anilist
+          ? (results[1] ?? results[0])
+          : (results[0] ?? results[1]);
+    }
+    final result = (user.provider == AccountProvider.anilist ||
+            (!malConnected && anilistConnected))
+        ? await AniListUser.updateMyAnimeListStatus(animeId,
+          status: status,
+          score: score,
+          isRewatching: isRewatching,
+          priority: priority,
+          numTimesRewatched: numTimesRewatched,
+          rewatchValue: rewatchValue,
+          tags: tags,
+          comments: comments,
+          numEpisodesWatched: numEpisodesWatched,
+          startDate: startDate,
+          endDate: endDate)
+        : await updateMyAnimeListStatusMal(animeId,
+            status: status,
+            score: score,
+            isRewatching: isRewatching,
+            priority: priority,
+            numTimesRewatched: numTimesRewatched,
+            rewatchValue: rewatchValue,
+            tags: tags,
+            comments: comments,
+            numEpisodesWatched: numEpisodesWatched,
+            startDate: startDate,
+            endDate: endDate);
+    if (result != null) user.notifyProfileChanged();
+    return result;
+  }
+
+  static Future<MyMangaListStatus?> updateMyMangaListStatusMal(int mangaId,
       {String? status,
       final int? score,
       final int? numVolumesRead,
@@ -216,6 +313,101 @@ class MalUser {
     return null;
   }
 
+  static Future<MyMangaListStatus?> updateMyMangaListStatus(int mangaId,
+      {String? status,
+      final int? score,
+      final int? numVolumesRead,
+      final bool? isRereading,
+      final DateTime? updatedAt,
+      final int? numChaptersRead,
+      final int? priority,
+      int? numTimesReread,
+      int? rereadValue,
+      String? tags,
+      String? comments,
+      String? startDate,
+      String? endDate}) async {
+    final malConnected = user.isMalConnected;
+    final anilistConnected = user.isAniListConnected;
+    // Below zero it is only on AniList.
+    if (user.syncBothAccounts &&
+        malConnected &&
+        anilistConnected &&
+        mangaId > 0) {
+      final results = await Future.wait<MyMangaListStatus?>([
+        updateMyMangaListStatusMal(mangaId,
+            status: status,
+            score: score,
+            numVolumesRead: numVolumesRead,
+            isRereading: isRereading,
+            updatedAt: updatedAt,
+            numChaptersRead: numChaptersRead,
+            priority: priority,
+            numTimesReread: numTimesReread,
+            rereadValue: rereadValue,
+            tags: tags,
+            comments: comments,
+            startDate: startDate,
+            endDate: endDate),
+        AniListUser.updateMyMangaListStatus(mangaId,
+            status: status,
+            score: score,
+            numVolumesRead: numVolumesRead,
+            isRereading: isRereading,
+            updatedAt: updatedAt,
+            numChaptersRead: numChaptersRead,
+            priority: priority,
+            numTimesReread: numTimesReread,
+            rereadValue: rereadValue,
+            tags: tags,
+            comments: comments,
+            startDate: startDate,
+            endDate: endDate),
+      ]);
+      if (results[0] == null || results[1] == null) {
+        await AccountSync.markDirty();
+      }
+      if (results[0] != null || results[1] != null) {
+        user.notifyProfileChanged();
+      }
+      return user.provider == AccountProvider.anilist
+          ? (results[1] ?? results[0])
+          : (results[0] ?? results[1]);
+    }
+    final result = (user.provider == AccountProvider.anilist ||
+            (!malConnected && anilistConnected))
+        ? await AniListUser.updateMyMangaListStatus(mangaId,
+          status: status,
+          score: score,
+          numVolumesRead: numVolumesRead,
+          isRereading: isRereading,
+          updatedAt: updatedAt,
+          numChaptersRead: numChaptersRead,
+          priority: priority,
+          numTimesReread: numTimesReread,
+          rereadValue: rereadValue,
+          tags: tags,
+          comments: comments,
+          startDate: startDate,
+          endDate: endDate)
+        : await updateMyMangaListStatusMal(mangaId,
+            status: status,
+            score: score,
+            numVolumesRead: numVolumesRead,
+            isRereading: isRereading,
+            updatedAt: updatedAt,
+            numChaptersRead: numChaptersRead,
+            priority: priority,
+            numTimesReread: numTimesReread,
+            rereadValue: rereadValue,
+            tags: tags,
+            comments: comments,
+            startDate: startDate,
+            endDate: endDate);
+    if (result != null) user.notifyProfileChanged();
+    return result;
+  }
+
   /// Get Animelist using query with default values limit=100, offset=0
   static Future<SearchResult> getContentSuggestions(
       {int limit = 100,
@@ -223,6 +415,10 @@ class MalUser {
       String category = "anime",
       List<String>? fields,
       bool fromCache = false}) async {
+    if (user.provider == AccountProvider.anilist) {
+      return AniListUser.getContentSuggestions(
+          limit: limit, offset: offset, category: category);
+    }
     String url = CredMal.endPoint +
         "$category/suggestions?limit=" +
         limit.toString() +
@@ -248,6 +444,18 @@ class MalUser {
       List<String>? fields,
       String username = "@me",
       bool fromCache = false}) async {
+    if (user.provider == AccountProvider.anilist) {
+      return AniListUser.getMyContentList(
+        limit: limit,
+        offset: offset,
+        category: category,
+        status: status,
+        sortType: sortType,
+        fields: fields,
+        username: username,
+        fromCache: fromCache,
+      );
+    }
     if (user.status != AuthStatus.AUTHENTICATED &&
         username != null &&
         username.notEquals("@me")) {
@@ -262,7 +470,7 @@ class MalUser {
         ? 'alternative_titles,start_date,status,mean,num_list_users,genres,media_type,num_volumes,num_chapters'
         : 'num_episodes,alternative_titles,broadcast,start_date,status,mean,num_list_users,genres,media_type,num_volumes';
     String url =
-        "${CredMal.userEndPoint}$username/${category}list?fields=$baseFields,${fieldsString != null ? (fieldsString + ',') : ''}list_status{is_rewatching,is_rereading,num_times_rewatched,num_times_reread,priority,rewatch_value,reread_value,start_date,finish_date,tags,comments}&limit=$limit&offset=$offset";
+        "${CredMal.userEndPoint}$username/${category}list?fields=$baseFields,${fieldsString != null ? (fieldsString + ',') : ''}list_status{status,score,is_rewatching,is_rereading,num_episodes_watched,num_chapters_read,num_volumes_read,num_times_rewatched,num_times_reread,priority,rewatch_value,reread_value,start_date,finish_date,tags,comments,updated_at}&limit=$limit&offset=$offset";
     if (status != null) {
       url += "&status=$status";
     }
@@ -309,7 +517,7 @@ class MalUser {
     return status;
   }
 
-  static Future<bool> deleteFromList(int id,
+  static Future<bool> deleteFromListMal(int id,
       {String category = "anime"}) async {
     try {
       var response = await MalConnect.delete(
@@ -323,6 +531,36 @@ class MalUser {
     return false;
   }
 
+  static Future<bool> deleteFromList(int id,
+      {String category = "anime"}) async {
+    final malConnected = user.isMalConnected;
+    final anilistConnected = user.isAniListConnected;
+    // Below zero it is only on AniList.
+    if (user.syncBothAccounts &&
+        malConnected &&
+        anilistConnected &&
+        id > 0) {
+      final results = await Future.wait<bool>([
+        deleteFromListMal(id, category: category),
+        AniListUser.deleteFromList(id, category: category),
+      ]);
+      if (!results[0] || !results[1]) {
+        await AccountSync.markDirty();
+      }
+      final result = user.provider == AccountProvider.anilist
+          ? (results[1] || results[0])
+          : (results[0] || results[1]);
+      if (result) user.notifyProfileChanged();
+      return result;
+    }
+    final result = (user.provider == AccountProvider.anilist ||
+            (!malConnected && anilistConnected))
+        ? await AniListUser.deleteFromList(id, category: category)
+        : await deleteFromListMal(id, category: category);
+    if (result) user.notifyProfileChanged();
+    return result;
+  }
+
   static Future<UserResult?> searchUser(String q,
       {Map<String, FilterOption>? filters, int offset = 0}) async {
     String url = '${CredMal.htmlEnd}users.php?cat=user&q=$q&show=$offset' +
@@ -332,7 +570,7 @@ class MalUser {
         validCodes: [200, 404]) as UserResult?;
   }
 
-  static Future<SearchResult> getAllUserList(
+  static Future<SearchResult> getAllUserListMal(
     String username,
     String category, {
     String? status,
@@ -341,9 +579,11 @@ class MalUser {
     String? fields,
   }) async {
     final limit = 1000;
+    const listStatus =
+        'list_status{status,score,is_rewatching,is_rereading,num_episodes_watched,num_chapters_read,num_volumes_read,num_times_rewatched,num_times_reread,priority,rewatch_value,reread_value,start_date,finish_date,tags,comments,updated_at}';
     final baseFields = category.equals('manga')
-        ? 'alternative_titles,genres,media_type,start_date,source,list_status,mean,num_list_users,num_volumes,num_chapters,authors'
-        : 'alternative_titles,genres,media_type,start_date,broadcast,source,studios,list_status,mean,num_list_users';
+        ? 'alternative_titles,genres,media_type,start_date,source,$listStatus,mean,num_list_users,num_volumes,num_chapters,authors{role,node{id,first_name,last_name}}'
+        : 'alternative_titles,genres,media_type,start_date,start_season,broadcast,source,studios,average_episode_duration,$listStatus,mean,num_list_users';
     String url =
         '${CredMal.userEndPoint}$username/${category}list?fields=$baseFields${fields == null ? '' : ',${fields}'}&limit=$limit';
     if (status != null) {
@@ -374,6 +614,31 @@ class MalUser {
       allNodes.addAll(list);
     }
     return SearchResult(data: allNodes);
+  }
+
+  static Future<SearchResult> getAllUserList(
+    String username,
+    String category, {
+    String? status,
+    String? sortType,
+    bool fromCache = true,
+    String? fields,
+  }) async {
+    if (user.provider == AccountProvider.anilist) {
+      return AniListUser.getAllUserList(
+        username,
+        category,
+        status: status,
+        sortType: sortType,
+        fromCache: fromCache,
+        fields: fields,
+      );
+    }
+    return getAllUserListMal(username, category,
+        status: status,
+        sortType: sortType,
+        fromCache: fromCache,
+        fields: fields);
   }
 }
 // {"id":7157100,"name":"OV3RKILL","gender":"male","birthday":"2022-09-29","location":"In Abyss","joined_at":"2018-04-12T06:33:38+00:00","picture":"https:\/\/api-cdn.myanimelist.net\/images\/userimages\/7157100.jpg?t=1610616600"}

@@ -1,6 +1,8 @@
 import 'dart:collection';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:hiemal/api/account_provider.dart';
+import 'package:hiemal/api/anilist/anilist_user.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/malconnect.dart';
@@ -88,6 +90,13 @@ class MalApi {
   /// Get Any Anime using Id with default values for fields
   static Future<AnimeDetailed> getAnimeDetails(int animeId,
       {List<String>? fields, bool fromCache = false}) async {
+    if (animeId < 0) {
+      final detail = AnimeDetailed.fromJson(
+          await AniListUser.detailsOf(animeId, 'anime'));
+      final status = await AniListUser.listStatusForMalId(animeId, 'anime');
+      detail.myListStatus = status is MyAnimeListStatus ? status : null;
+      return detail;
+    }
     String url = CredMal.endPoint + "anime/" + animeId.toString();
 
     if (fields != null && fields.length != 0) {
@@ -98,8 +107,13 @@ class MalApi {
           "?fields=id,title,main_picture,alternative_titles,ending_themes,opening_themes,start_date,end_date,synopsis,mean,rank,popularity,num_list_users,num_scoring_users,nsfw,created_at,updated_at,media_type,status,genres,my_list_status{is_rewatching,is_rereading,num_times_rewatched,num_times_reread,priority,rewatch_value,reread_value,start_date,finish_date,tags,comments},num_episodes,start_season,broadcast,source,average_episode_duration,rating,pictures,background,related_anime{my_list_status,mean,num_list_users},related_manga,recommendations{my_list_status,mean,num_list_users},studios,statistics";
     }
 
-    return AnimeDetailed.fromJson(
+    final detail = AnimeDetailed.fromJson(
         await MalConnect.getContent(url, fromCache: fromCache));
+    if (user.provider == AccountProvider.anilist) {
+      final status = await AniListUser.listStatusForMalId(animeId, 'anime');
+      detail.myListStatus = status is MyAnimeListStatus ? status : null;
+    }
+    return detail;
   }
 
   /// Get AnimeRanking using RankingType with default values limit=100, offset=0
@@ -268,6 +282,13 @@ class MalApi {
   /// Get Any Manga using Id with default values for fields
   static Future<MangaDetailed> getMangaDetails(int mangaId,
       {List<String>? fields, bool fromCache = false}) async {
+    if (mangaId < 0) {
+      final detail = MangaDetailed.fromJson(
+          await AniListUser.detailsOf(mangaId, 'manga'));
+      final status = await AniListUser.listStatusForMalId(mangaId, 'manga');
+      detail.myListStatus = status is MyMangaListStatus ? status : null;
+      return detail;
+    }
     String url = CredMal.endPoint + "manga/" + mangaId.toString();
 
     if (fields != null && fields.length != 0) {
@@ -278,8 +299,13 @@ class MalApi {
           "?fields=id,title,main_picture,alternative_titles,start_date,end_date,synopsis,mean,rank,popularity,num_list_users,num_scoring_users,nsfw,created_at,updated_at,media_type,status,genres,my_list_status{is_rewatching,is_rereading,num_times_rewatched,num_times_reread,priority,rewatch_value,reread_value,start_date,finish_date,tags,comments},num_volumes,num_chapters,authors{first_name,last_name},pictures,background,related_anime,related_manga{my_list_status,mean,num_list_users},recommendations{my_list_status,mean,num_list_users},serialization{name}";
     }
 
-    return MangaDetailed.fromJson(
+    final detail = MangaDetailed.fromJson(
         await MalConnect.getContent(url, fromCache: fromCache));
+    if (user.provider == AccountProvider.anilist) {
+      final status = await AniListUser.listStatusForMalId(mangaId, 'manga');
+      detail.myListStatus = status is MyMangaListStatus ? status : null;
+    }
+    return detail;
   }
 
   static Future<SearchResult?> searchAllCategories(String query) async {

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:hiemal/theme/design_system.dart';
+import 'package:hiemal/util/single_instance.dart';
 import 'package:hiemal/util/window_bounds_store.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
@@ -180,6 +181,7 @@ class WindowsDesktopHelper extends TrayListener {
     } catch (e) {
       print('WARNING: Windows tray destroy failed: $e');
     }
+    await SingleInstance.current?.close();
     await windowManager.destroy();
   }
 

@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:hiemal/api/account_provider.dart';
+import 'package:hiemal/api/anilist/anilist_user.dart';
 import 'package:hiemal/api/auth/authresp.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/cache/cachemanager.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/local_mal_sync.dart';
+import 'package:hiemal/util/account_merge_prompt.dart';
 import 'package:hiemal/util/local_profile_service.dart';
 import 'package:hiemal/widgets/web/c_webview.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
@@ -52,6 +55,9 @@ class MalAuth {
   static Future<void>? _refreshInFlight;
 
   static Future<void> refreshToken() {
+    // MAL refresh runs whenever a MAL account is connected, even while the
+    // AniList profile is the one being displayed.
+    if (user.malAuthResponse == null) return Future.value();
     return _refreshInFlight ??=
         _refreshToken().whenComplete(() => _refreshInFlight = null);
   }
@@ -67,7 +73,7 @@ class MalAuth {
       // MAL's refresh docs list no redirect_uri; keep the exact value
       // sent before the mobile scheme switch (still panel-registered).
       "redirect_uri": CredMal.registeredRedirectUri,
-      "refresh_token": user.authResponse?.refreshToken ?? ''
+      "refresh_token": user.malAuthResponse?.refreshToken ?? ''
     };
 
     try {
@@ -79,8 +85,7 @@ class MalAuth {
         // instead of keeping a session that can never recover. Tokens stay in
         // storage: a transient failure must never destroy them.
         if (response.statusCode == 400 || response.statusCode == 401) {
-          user.status = AuthStatus.UNAUTHENTICATED;
-          user.updateUserStatus();
+          user.markAccountUnavailable(AccountProvider.mal);
         }
         return;
       }
@@ -90,9 +95,11 @@ class MalAuth {
         logHiemal('token refresh returned no access token');
         return;
       }
-      user.authResponse = authResponse;
-      user.status = AuthStatus.AUTHENTICATED;
-      user.setIntance();
+      user.malAuthResponse = authResponse;
+      user.malAuthValid = true;
+      user.restoreSessionStatus();
+      user.updateUserStatus();
+      await user.setIntance();
     } catch (e) {
       logHiemal(e);
     }
@@ -142,7 +149,7 @@ class MalAuth {
       _authenticating = false;
       _signInCancel = null;
       if (user.status == AuthStatus.INPROGRESS) {
-        user.status = AuthStatus.UNAUTHENTICATED;
+        user.restoreSessionStatus();
         user.updateUserStatus();
       }
     }
@@ -172,23 +179,31 @@ class MalAuth {
     try {
       var response = await httpPostAsync(CredMal.otokenEndPoint, body: body);
       if (response.statusCode != 200) {
-        logHiemal('code exchange failed: ${response.statusCode}');
-        user.status = AuthStatus.UNAUTHENTICATED;
-        user.updateUserStatus();
+      logHiemal('code exchange failed: ${response.statusCode}');
+      user.restoreSessionStatus();
+      user.updateUserStatus();
         return false;
       }
       AuthResponse authResponse =
           AuthResponse.fromJson(jsonDecode(response.body));
       if (authResponse.accessToken == null) {
         logHiemal('code exchange returned no access token');
-        user.status = AuthStatus.UNAUTHENTICATED;
+        user.restoreSessionStatus();
         user.updateUserStatus();
         return false;
       }
-      user.authResponse = authResponse;
+      user.malAuthResponse = authResponse;
+      user.malAuthValid = true;
+      // Connecting MAL while AniList is the active profile must not switch
+      // the visible profile; first sign-in picks MAL as active.
+      if (!(user.provider == AccountProvider.anilist &&
+          user.isAniListConnected)) {
+        user.provider = AccountProvider.mal;
+      }
       user.status = AuthStatus.AUTHENTICATED;
       user.updateUserStatus();
       await user.setIntance();
+      user.notifyProfileChanged();
       // Just connected MAL: push any local library first (backup export
       // is written inside, flag cleared only on a successful push).
       try {
@@ -196,9 +211,12 @@ class MalAuth {
       } catch (e) {
         logHiemal(e);
       }
+      if (user.hasBothAccounts && user.syncBothAccounts) {
+        unawaited(confirmAndStartMerge());
+      }
       return true;
     } catch (e) {
-      user.status = AuthStatus.UNAUTHENTICATED;
+      user.restoreSessionStatus();
       user.updateUserStatus();
       logHiemal(e);
       return false;
@@ -252,7 +270,7 @@ class MalAuth {
       logHiemal('MAL_CLIENT_ID missing: cannot start MAL sign-in');
       showSnackBar(const Text(
           "Sign-in isn't set up in this build. You can keep using hiemal without an account."));
-      user.status = AuthStatus.UNAUTHENTICATED;
+      user.restoreSessionStatus();
       user.updateUserStatus();
       return;
     }
@@ -286,7 +304,7 @@ class MalAuth {
 
       if (!await checkIfSignIn(Uri.tryParse(result))) {
         logHiemal('No code received from OAuth callback');
-        user.status = AuthStatus.UNAUTHENTICATED;
+        user.restoreSessionStatus();
         user.updateUserStatus();
       }
     } catch (e) {
@@ -298,20 +316,29 @@ class MalAuth {
       }
       if (user.status != AuthStatus.AUTHENTICATED) {
         logHiemal('OAuth error: $e');
-        user.status = AuthStatus.UNAUTHENTICATED;
+        user.restoreSessionStatus();
         user.updateUserStatus();
       }
     }
   }
 
   static Future<void> signOut() async {
-    user.authResponse = new AuthResponse();
-    user.status = AuthStatus.UNAUTHENTICATED;
+    if (user.provider == AccountProvider.anilist) {
+      user.anilistAuthResponse = null;
+      user.anilistAuthValid = false;
+      AniListUser.reset();
+    } else {
+      user.malAuthResponse = null;
+      user.malAuthValid = false;
+    }
+    user.restoreSessionStatus();
     await user.setIntance();
     await CacheManager.instance.resetAccountData();
     // After the wipe above (it drops the local-choice key too): a local
-    // profile still on disk becomes active again.
-    await LocalProfileService.i.restoreLocalChoiceIfProfileExists();
+    // profile still on disk becomes active again only when no account remains.
+    if (!user.hasAnyAccount) {
+      await LocalProfileService.i.restoreLocalChoiceIfProfileExists();
+    }
   }
 
   // The route builder that calls checkIfSignIn can run again on rebuilds,

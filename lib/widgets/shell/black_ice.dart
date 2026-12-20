@@ -121,10 +121,9 @@ class IceEffects extends ChangeNotifier {
   }
 
   /// [shatter] from the middle of the window.
-  void shatterAll() {
-    final size = _host?.context.size;
-    if (size != null) unawaited(shatter(size.center(Offset.zero)));
-  }
+  Future<void> shatterAll({VoidCallback? onBroken}) => shatter(
+      _host?.context.size?.center(Offset.zero) ?? Offset.zero,
+      onBroken: onBroken);
 
   /// Breaks what is on screen now. [onBroken] runs once the picture of it is
   /// taken, so whatever changes underneath is what the falling pieces reveal.

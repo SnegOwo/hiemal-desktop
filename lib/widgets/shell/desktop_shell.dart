@@ -40,15 +40,17 @@ class _DesktopShellState extends State<DesktopShell> {
     super.initState();
     _shell.restore();
     _shell.index.addListener(_onPage);
+    user.addListener(_onPage);
   }
 
   @override
   void dispose() {
     _shell.index.removeListener(_onPage);
+    user.removeListener(_onPage);
     super.dispose();
   }
 
-  // Changing section is the moment to pick up edits made elsewhere.
+  // Another section, another account, or an edit made elsewhere.
   void _onPage() {
     if (_shell.index.value != null) WatchingNow.i.refresh();
   }

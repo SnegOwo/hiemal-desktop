@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hiemal/api/account_provider.dart';
 import 'package:hiemal/api/auth/auth.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/maluser.dart';
@@ -36,11 +37,27 @@ import '../widgets/custombutton.dart';
 class UserProfService {
   late Future<UserProf?> _userProf;
   bool _failed = false;
+  String? _profileKey;
+
+  String _currentProfileKey() {
+    final token = user.provider == AccountProvider.mal
+        ? user.malAuthResponse?.accessToken
+        : user.anilistAuthResponse?.accessToken;
+    return '${user.provider.name}:${user.profileRevision}:${token ?? ''}'.hashCode
+        .toString();
+  }
+
+  /// Drop the cached profile future and fetch the active provider's profile.
+  void refresh() {
+    _failed = false;
+    _profileKey = _currentProfileKey();
+    _userProf = getUserProfile();
+  }
 
   Future<UserProf?> get userProf {
-    if (_failed) {
-      _failed = false;
-      _userProf = getUserProfile();
+    final key = _currentProfileKey();
+    if (_failed || key != _profileKey) {
+      refresh();
     }
     return _userProf;
   }
@@ -48,10 +65,11 @@ class UserProfService {
   set userProf(Future<UserProf?> value) => _userProf = value;
 
   UserProfService._() {
-    userProf = getUserProfile();
+    refresh();
     user.addListener(() {
-      if (user.status == AuthStatus.AUTHENTICATED) {
-        userProf = getUserProfile();
+      if (user.status == AuthStatus.AUTHENTICATED &&
+          _currentProfileKey() != _profileKey) {
+        refresh();
       }
     });
   }
@@ -95,11 +113,13 @@ class _UserAction {
   final Widget Function(String) widget;
   final IconData icon;
   final bool useAppbar;
+  final bool malOnly;
   _UserAction(
     this.title,
     this.icon,
     this.widget, {
     this.useAppbar = true,
+    this.malOnly = false,
   });
 }
 
@@ -125,15 +145,20 @@ class _AppSideBarState extends State<AppSideBar> with TickerProviderStateMixin {
     _UserAction(S.current.Stats, Icons.stacked_bar_chart,
         (name) => UserStatsScreen(username: name)),
     _UserAction(
-        S.current.About, Icons.info, (name) => UserHeader().aboutWidget(name)),
+        S.current.About, Icons.info, (name) => UserHeader().aboutWidget(name),
+        malOnly: true),
     _UserAction(S.current.Friends, Icons.people_alt,
-        (name) => UserHeader().friendsWidget(name)),
+        (name) => UserHeader().friendsWidget(name),
+        malOnly: true),
     _UserAction(S.current.Clubs, Icons.castle,
-        (name) => UserHeader().clubsWidget(name)),
+        (name) => UserHeader().clubsWidget(name),
+        malOnly: true),
     _UserAction(S.current.Favorites, Icons.favorite,
-        (name) => UserHeader().favoritesWidget(name)),
+        (name) => UserHeader().favoritesWidget(name),
+        malOnly: true),
     _UserAction(S.current.History, Icons.history,
-        (name) => UserHistoryWidget(username: name)),
+        (name) => UserHistoryWidget(username: name),
+        malOnly: true),
     _UserAction(S.current.AnimeCalendar, Icons.calendar_today_outlined,
         (name) => AnimeCalendarWidget(),
         useAppbar: false),
@@ -212,7 +237,10 @@ class _AppSideBarState extends State<AppSideBar> with TickerProviderStateMixin {
       titlePadding: EdgeInsets.all(12.0),
       title: S.current.My_Profile,
       child: Builder(builder: (context) {
-        final chunked = _userActions.chunked(3);
+        final actions = user.provider == AccountProvider.anilist
+            ? _userActions.where((action) => !action.malOnly).toList()
+            : _userActions;
+        final chunked = actions.chunked(3);
         return Column(
           children: [
             for (var chunk in chunked)

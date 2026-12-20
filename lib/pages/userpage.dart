@@ -15,6 +15,7 @@ import 'package:hiemal/screens/plainscreen.dart';
 import 'package:hiemal/screens/user_profile.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/local_profile_service.dart';
+import 'package:hiemal/util/account_links.dart';
 import 'package:hiemal/util/streamutils.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/custombutton.dart';
@@ -859,7 +860,7 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
               ToolTipButton(
                   message: s.Open_In_Browser,
                   onTap: () => launchURLWithConfirmation(
-                      '${CredMal.htmlEnd}profile/$actualUsername',
+                      accountProfileUrl(actualUsername),
                       context: context),
                   child: SizedBox.square(
                       dimension: 48,

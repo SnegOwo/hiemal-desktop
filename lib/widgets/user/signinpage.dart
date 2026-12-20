@@ -1,4 +1,6 @@
 import 'package:hiemal/api/auth/auth.dart';
+import 'package:hiemal/api/anilist/anilist_auth.dart';
+import 'package:hiemal/api/credanilist.dart';
 import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/user/user.dart';
@@ -143,6 +145,22 @@ class _SigninWidgetState extends State<SigninWidget> {
             ),
           ),
         ),
+        const SizedBox(height: 10),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 20),
+          width: double.infinity,
+          height: 45,
+          child: PlainButton(
+            onPressed: () => _handleAniListSignIn(),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+            child: Text(
+              'Sign in with AniList',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 15),
+            ),
+          ),
+        ),
         SB.h30,
         // Keep manual input only for debug mode as a fallback
         if (kDebugMode)
@@ -179,6 +197,26 @@ class _SigninWidgetState extends State<SigninWidget> {
 
   void _handleSignIn() {
     MalAuth.handleSignIn();
+    Future.delayed(Duration(seconds: 45)).then((value) {
+      if (user.status != AuthStatus.AUTHENTICATED) {
+        logHiemal("timed out");
+        showToast(S.current.Setup_timed_out);
+        if (mounted)
+          setState(() {
+            user.status = AuthStatus.UNAUTHENTICATED;
+          });
+      } else {
+        if (mounted) setState(() {});
+      }
+    });
+  }
+
+  void _handleAniListSignIn() {
+    if (CredAniList.clientId.isEmpty) {
+      showToast('AniList sign-in is not configured yet');
+      return;
+    }
+    AniListAuth.handleSignIn();
     Future.delayed(Duration(seconds: 45)).then((value) {
       if (user.status != AuthStatus.AUTHENTICATED) {
         logHiemal("timed out");

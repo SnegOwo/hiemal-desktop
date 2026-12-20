@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hiemal/api/account_provider.dart';
 import 'package:hiemal/api/auth/auth.dart';
 import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/constant.dart';
@@ -22,6 +23,7 @@ import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/hiemal/frost_horse_background.dart';
+import 'package:hiemal/widgets/hiemal/profile_switch_transition.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
 import 'package:hiemal_commons/commons.dart';
 import 'package:hiemal/theme/design_system.dart';
@@ -53,10 +55,15 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
   late PageController _pageController;
   late StreamListener<int> _pageListner;
   String category = 'anime';
-  List<UserProfileType> get _profileHeaders => [
-        if (!isSelf) _userPageType(),
-        ...profileHeaders,
-      ];
+  List<UserProfileType> get _profileHeaders {
+    final tabs = user.provider == AccountProvider.anilist
+        ? profileHeaders.where((tab) => !tab.malOnly).toList()
+        : profileHeaders;
+    return [
+      if (!isSelf) _userPageType(),
+      ...tabs,
+    ];
+  }
   DraggableScrollableController _draggableScrollableController =
       DraggableScrollableController();
   late bool isSelf;
@@ -950,6 +957,15 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
                 if (!isSelf && prof != null && prof.id != null)
                   Flexible(child: _reportUserWidget(prof))
               ],
+              if (isSelf && user.hasBothAccounts && user.showAccountSwitch)
+                Flexible(
+                  child: _headerPill(
+                    key: const ValueKey('userpop-switch-pill'),
+                    icon: Icons.swap_horiz_rounded,
+                    label: 'Switch',
+                    onPressed: _switchAccount,
+                  ),
+                ),
               if (widget.showCloseBtn)
                 // 40dp box (not IconButton's 48dp): keeps the pills row at
                 // pill height so the banner can sit tighter under it.
@@ -972,6 +988,10 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
         ),
       ],
     );
+  }
+
+  Future<void> _switchAccount() async {
+    await switchProfile(context, otherAccount());
   }
 
   void _removeBG() async {

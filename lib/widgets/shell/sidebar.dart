@@ -14,6 +14,7 @@ import 'package:hiemal/util/local_profile_service.dart';
 import 'package:hiemal/util/watching_now.dart';
 import 'package:hiemal/widgets/hiemal/hiemal_logo.dart';
 import 'package:hiemal/widgets/hiemal/ice_surface.dart';
+import 'package:hiemal/widgets/hiemal/profile_switch_transition.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:line_icons/line_icons.dart';
 import 'package:window_manager/window_manager.dart';
@@ -483,6 +484,13 @@ class _ProfileRow extends StatelessWidget {
                   ),
                 ),
               ),
+              if (!collapsed && user.hasBothAccounts && user.showAccountSwitch)
+                ChromeButton(
+                  key: const Key('sidebar-switch-account'),
+                  icon: Icons.swap_horiz_rounded,
+                  label: 'Switch to ${accountName(otherAccount())}',
+                  onTap: () => switchProfile(context, otherAccount()),
+                ),
             ]),
           ),
         ),
