@@ -8,8 +8,12 @@ import 'package:hiemal/main.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/account_merge_prompt.dart';
+import 'package:hiemal/widgets/hiemal/ice_surface.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/profile_switch_transition.dart';
+import 'package:hiemal/widgets/shell/account_link.dart';
+import 'package:hiemal/widgets/shell/black_ice.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 
 import '../../constant.dart';
 
@@ -362,8 +366,202 @@ class _AccountsSyncPageState extends State<AccountsSyncPage> {
     );
   }
 
+  // Desktop: the two accounts side by side, joined when they are kept the same.
+
+  Widget _shellPage(BuildContext context) {
+    final p = HiemalPalette.of(context);
+    final sync = AccountSync.instance;
+    final linked = user.hasBothAccounts && user.syncBothAccounts;
+    TextStyle quiet(double size) => TextStyle(
+        fontFamily: 'Geist', fontSize: size, height: 1.45, color: p.lantern);
+    return ListView(padding: const EdgeInsets.fromLTRB(20, 6, 28, 40),
+      children: [
+        Text('Accounts and sync',
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -1,
+              color: p.glacier,
+            )),
+        const SizedBox(height: 4),
+        Text('Use either one, or both.', style: quiet(14)),
+        const SizedBox(height: 24),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: _accountSlab(p, AccountProvider.mal)),
+            SizedBox(
+                width: 64,
+                child: AccountLink(on: linked, busy: sync.running)),
+            Expanded(child: _accountSlab(p, AccountProvider.anilist)),
+          ]),
+        ),
+        const SizedBox(height: 28),
+        _settingRow(
+          p,
+          title: 'Keep both lists the same',
+          body: 'What you change here goes to both. Where they differ, the '
+              'most recent change wins.',
+          value: user.syncBothAccounts,
+          onChanged: _toggleSync,
+        ),
+        _settingRow(
+          p,
+          title: 'Quick switch',
+          body: 'A button next to your name in the sidebar and on your profile.',
+          value: user.showAccountSwitch,
+          onChanged: _toggleSwitchVisibility,
+        ),
+        const SizedBox(height: 18),
+        Row(children: [
+          FilledButton(
+            onPressed: linked && !sync.running
+                ? () => confirmAndStartMerge(context: context)
+                : null,
+            child: const Text('Compare both lists now'),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              !user.hasBothAccounts
+                  ? 'Connect both to compare them.'
+                  : !user.syncBothAccounts
+                      ? 'Each keeps its own list.'
+                      : sync.message ?? '',
+              style: quiet(13),
+            ),
+          ),
+        ]),
+        if (sync.running) ...[
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              value: sync.total == 0 ? null : sync.progress,
+              minHeight: 4,
+              color: p.ice,
+              backgroundColor: p.snowbank,
+            ),
+          ),
+        ],
+        if (user.hasBothAccounts) ...[
+          const SizedBox(height: 28),
+          const MadeUpDatesCard(),
+        ],
+      ],
+    );
+  }
+
+  Widget _settingRow(
+    HiemalPalette p, {
+    required String title,
+    required String body,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: TextStyle(
+                        fontFamily: 'Geist',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: p.glacier)),
+                const SizedBox(height: 2),
+                Text(body,
+                    style: TextStyle(
+                        fontFamily: 'Geist',
+                        fontSize: 13,
+                        height: 1.4,
+                        color: p.lantern)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 20),
+          Semantics(
+              label: title, child: Switch(value: value, onChanged: onChanged)),
+        ]),
+      );
+
+  Widget _accountSlab(HiemalPalette p, AccountProvider provider) {
+    final connected = user.isConnected(provider);
+    final active = connected && user.provider == provider;
+    final waiting = user.status == AuthStatus.INPROGRESS;
+    return IceTilt(
+      radius: 18,
+      child: IceSurface(
+        opacity: connected ? 1 : .6,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedOpacity(
+                duration: HiemalMotion.standard,
+                opacity: connected ? 1 : .45,
+                child: Text(
+                  provider == AccountProvider.mal ? 'MAL' : 'AL',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 44,
+                    height: 1,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -2,
+                    color: p.glacier,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 26),
+              Text(_name(provider),
+                  style: TextStyle(
+                      fontFamily: 'Geist',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: p.glacier)),
+              const SizedBox(height: 2),
+              Text(
+                active
+                    ? 'The one you are looking at'
+                    : connected
+                        ? 'Connected'
+                        : 'Not connected',
+                style: TextStyle(
+                    fontFamily: 'Geist', fontSize: 13, color: p.lantern),
+              ),
+              const SizedBox(height: 20),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                if (!connected)
+                  FilledButton(
+                    onPressed: () => _connect(provider),
+                    child: Text(waiting ? 'Cancel sign-in' : 'Connect'),
+                  )
+                else ...[
+                  if (!active)
+                    FilledButton(
+                      onPressed: () => _activate(provider),
+                      child: const Text('Switch to it'),
+                    ),
+                  TextButton(
+                    onPressed: () => _disconnect(provider),
+                    child: const Text('Disconnect'),
+                  ),
+                ],
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (ShellScope.of(context)) return _shellPage(context);
     final palette = HiemalPalette.of(context);
     return Scaffold(
       backgroundColor: palette.frost,

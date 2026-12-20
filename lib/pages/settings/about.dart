@@ -5,7 +5,7 @@ import 'package:hiemal/pages/settings/optiontile.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/avatarwidget.dart';
 import 'package:hiemal/widgets/hiemal/frost_horse_background.dart';
-import 'package:hiemal/widgets/shell/black_ice.dart';
+import 'package:hiemal/widgets/shell/about_view.dart';
 import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:dio/dio.dart';
 import 'dart:math' as math;
@@ -183,6 +183,21 @@ class _AboutPageState extends State<AboutPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (ShellScope.of(context)) {
+      return AboutView(
+        onLicence: () => _openMalAgreement(context),
+        onThanks: () => showDialog<void>(
+          context: context,
+          builder: (context) => Dialog(
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480, maxHeight: 640),
+              child: _specialThanks(context),
+            ),
+          ),
+        ),
+      );
+    }
     final p = HiemalPalette.of(context);
     final body = TextStyle(
         fontFamily: 'Geist',
@@ -208,9 +223,6 @@ class _AboutPageState extends State<AboutPage> {
                         fontWeight: FontWeight.w700,
                         letterSpacing: -1.5,
                         color: p.glacier))),
-            const SizedBox(height: 4),
-            const BlackIceWordmark(size: 26),
-            const SizedBox(height: 8),
             Text('hiemal | ${_info?.version ?? ''}',
                 textAlign: TextAlign.center,
                 style: body.copyWith(color: p.flurry)),
@@ -234,9 +246,6 @@ class _AboutPageState extends State<AboutPage> {
                     'hiemal is an unofficial MyAnimeList client for tracking anime and manga.',
                     style: body))),
         const SettingHeader('Actions', inset: 4),
-        if (ShellScope.of(context))
-          const OptionTile(
-              text: "What's new in Black Ice", onPressed: BlackIceIntro.show),
         OptionTile(
             text: S.current.MAL_API_Licence,
             onPressed: () => _openMalAgreement(context)),

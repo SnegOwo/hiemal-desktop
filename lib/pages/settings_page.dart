@@ -29,7 +29,8 @@ import 'dart:io';
 import 'package:hiemal/user/user.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hiemal/pages/settings/accounts_sync.dart';
-import 'package:hiemal/widgets/shell/black_ice.dart';
+import 'package:hiemal/widgets/shell/identity_card.dart';
+import 'package:hiemal/widgets/shell/own_scroll.dart';
 import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:line_icons/line_icons.dart';
@@ -284,9 +285,276 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (ShellScope.of(context)) return _buildShellLayout();
     return AdaptiveLayout(
       compactBuilder: (context) => _buildCompactLayout(),
       expandedBuilder: (context) => _buildTabletLayout(),
+    );
+  }
+
+  static const double _menuRow = 38;
+  static const double _menuHeading = 40;
+  bool _opened = false;
+
+  /// What the desktop menu shows, group by group. Null is About, the page
+  /// Settings opens on.
+  List<(String, List<_SettingsItem?>)> _menuGroups(List<_SettingsItem> items) {
+    final groups = <(String, List<IconData>)>[
+      (
+        'You',
+        [
+          Icons.swap_horiz_rounded,
+          Icons.notifications,
+          Icons.settings_backup_restore,
+        ]
+      ),
+      (
+        'Look',
+        [
+          Icons.color_lens,
+          Icons.home_work,
+          Icons.list_alt,
+          LineIcons.columns,
+          Icons.language,
+        ]
+      ),
+    ];
+    final placed = groups.expand((group) => group.$2).toSet();
+    // Whatever is new or unplaced lands here, with leaving last.
+    final rest = items.where((e) => !placed.contains(e.iconData)).toList();
+    return [
+      if (_searchQuery.trim().isEmpty) ('', <_SettingsItem?>[null]),
+      for (final (title, icons) in groups)
+        (
+          title,
+          <_SettingsItem?>[
+            for (final icon in icons) ...items.where((e) => e.iconData == icon),
+          ]
+        ),
+      (
+        'More',
+        <_SettingsItem?>[
+          ...rest.where((e) => !e.authOnly),
+          ...rest.where((e) => e.authOnly),
+        ]
+      ),
+    ].where((group) => group.$2.isNotEmpty).toList();
+  }
+
+  Widget _buildShellLayout() {
+    final p = HiemalPalette.of(context);
+    final reduce = HiemalMotion.reduceMotion(context);
+    final visible = _getSettingsItems()
+        .where((item) =>
+            !item.authOnly || user.status == AuthStatus.AUTHENTICATED)
+        .toList();
+    _authVisibleItems = visible;
+    _displayedItems = _filterItems(visible)
+      ..removeWhere((item) => item.iconData == Icons.info);
+    if (!_opened) {
+      _opened = true;
+      _showAbout = true;
+    }
+    if (_selectedIndex < 0 || _selectedIndex >= visible.length) {
+      _selectedIndex = _defaultIndex(visible);
+    }
+    final selected = _showAbout ? null : visible[_selectedIndex];
+
+    // Fixed heights, so the highlight can glide to any row by arithmetic.
+    final rows = <Widget>[];
+    var y = 0.0;
+    double? markerTop;
+    for (final (title, items) in _menuGroups(_displayedItems)) {
+      if (title.isNotEmpty) {
+        rows.add(Container(
+          height: _menuHeading,
+          alignment: Alignment.bottomLeft,
+          padding: const EdgeInsets.fromLTRB(12, 0, 0, 7),
+          child: Text(title,
+              style: TextStyle(
+                  fontFamily: 'Geist',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: p.flurry)),
+        ));
+        y += _menuHeading;
+      }
+      for (final item in items) {
+        final isSelected = item?.text == selected?.text;
+        if (isSelected) markerTop = y;
+        rows.add(_menuRowFor(item, visible, isSelected, p));
+        y += _menuRow;
+      }
+    }
+    final accounts =
+        visible.indexWhere((e) => e.iconData == Icons.swap_horiz_rounded);
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          width: 252,
+          child: OwnScroll(child: FocusTraversalGroup(
+            policy: WidgetOrderTraversalPolicy(),
+            child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 0, 24),
+              children: [
+                IdentityCard(
+                    onTap: () => _openMenuItem(visible[accounts], accounts)),
+                const SizedBox(height: 14),
+                _menuSearch(p),
+                const SizedBox(height: 12),
+                if (rows.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text('No setting called that',
+                        style: TextStyle(
+                            fontFamily: 'Geist',
+                            fontSize: 13,
+                            color: p.flurry)),
+                  )
+                else
+                  Stack(children: [
+                    if (markerTop != null)
+                      AnimatedPositioned(
+                        duration: reduce ? Duration.zero : HiemalMotion.slow,
+                        curve: HiemalMotion.emphasized,
+                        top: markerTop,
+                        left: 0,
+                        right: 0,
+                        height: _menuRow,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: p.ice.withValues(alpha: .1),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                                color: p.ice.withValues(alpha: .08)),
+                          ),
+                        ),
+                      ),
+                    Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: rows),
+                  ]),
+              ],
+            ),
+          )),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: reduce ? Duration.zero : HiemalMotion.slow,
+            reverseDuration: reduce ? Duration.zero : HiemalMotion.fast,
+            switchInCurve: HiemalMotion.emphasized,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                        begin: const Offset(0, .025), end: Offset.zero)
+                    .animate(animation),
+                child: child,
+              ),
+            ),
+            layoutBuilder: (current, previous) => Stack(
+              fit: StackFit.expand,
+              children: [...previous, if (current != null) current],
+            ),
+            child: OwnScroll(
+              key: ValueKey(selected?.text ?? 'about'),
+              child: selected == null
+                  ? const AboutPage()
+                  : Align(
+                      alignment: Alignment.topLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 820),
+                        child: selected.contentBuilder(
+                            context, widget.onUiChange),
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _menuSearch(HiemalPalette p) {
+    TextStyle text(Color color) =>
+        TextStyle(fontFamily: 'Geist', fontSize: 13, color: color);
+    return Container(
+      height: 34,
+      padding: const EdgeInsets.symmetric(horizontal: 11),
+      decoration: BoxDecoration(
+        color: p.drift,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.rime),
+      ),
+      child: Row(children: [
+        Icon(Icons.search, size: 15, color: p.flurry),
+        const SizedBox(width: 9),
+        Expanded(
+          child: TextField(
+            controller: _searchController,
+            onChanged: (value) => setState(() => _searchQuery = value),
+            onSubmitted: (_) {
+              if (_displayedItems.isEmpty) return;
+              final first = _displayedItems.first;
+              _openMenuItem(first, _authVisibleItems.indexOf(first));
+            },
+            style: text(p.glacier),
+            decoration: InputDecoration(
+              isCollapsed: true,
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              hintText: 'Find a setting',
+              hintStyle: text(p.flurry),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _menuRowFor(_SettingsItem? item, List<_SettingsItem> visible,
+      bool selected, HiemalPalette p) {
+    final ink = selected ? p.glacier : p.lantern;
+    final name = item?.text ?? S.current.About;
+    return Semantics(
+      selected: selected,
+      child: Tooltip(
+        message: item?.desc ?? name,
+        waitDuration: const Duration(milliseconds: 700),
+        child: InkWell(
+          onTap: () => item == null
+              ? setState(() => _showAbout = true)
+              : _openMenuItem(item, visible.indexOf(item)),
+          borderRadius: BorderRadius.circular(10),
+          hoverColor:
+              selected ? Colors.transparent : p.ice.withValues(alpha: .05),
+          child: SizedBox(
+            height: _menuRow,
+            child: Row(children: [
+              const SizedBox(width: 12),
+              Icon(item?.iconData ?? Icons.ac_unit, size: 17, color: ink),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Geist',
+                      fontSize: 13.5,
+                      fontWeight:
+                          selected ? FontWeight.w600 : FontWeight.w500,
+                      color: ink,
+                    )),
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 
@@ -336,7 +604,7 @@ class _SettingsPageState extends State<SettingsPage> {
     // Desktop-wide only (ResponsiveHelper ScreenSize.large, >=1200): 1000dp
     // tablets keep the frost bands.
     final wide = MediaQuery.sizeOf(context).width >= 1200;
-    final desktopWide = isDesktop && (wide || ShellScope.of(context));
+    final desktopWide = isDesktop && wide;
 
     return Scaffold(
       backgroundColor: isDesktop ? Colors.transparent : null,
@@ -574,7 +842,6 @@ class _SettingsPageState extends State<SettingsPage> {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _menuAutofocusClaimed = true);
     }
-    if (ShellScope.of(context)) return _shellMenuTile(item, index, isSelected);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: OptionTile(
@@ -601,56 +868,6 @@ class _SettingsPageState extends State<SettingsPage> {
         _showAbout = false;
       });
     }
-  }
-
-  /// One quiet line per section, like the app's own sidebar.
-  Widget _shellMenuTile(_SettingsItem item, int index, bool selected) {
-    final p = HiemalPalette.of(context);
-    final ink = selected ? p.glacier : p.lantern;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 2),
-      child: Semantics(
-        selected: selected,
-        child: Tooltip(
-          message: item.desc ?? item.text,
-          waitDuration: const Duration(milliseconds: 600),
-          child: InkWell(
-            focusNode: _menuNodeFor(item),
-            onFocusChange: (focused) => _handleMenuFocus(item, focused),
-            onTap: () => _openMenuItem(item, index),
-            borderRadius: BorderRadius.circular(10),
-            hoverColor: p.ice.withValues(alpha: .05),
-            child: AnimatedContainer(
-              duration: HiemalMotion.fast,
-              height: 36,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: p.ice.withValues(alpha: selected ? .1 : 0),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(children: [
-                Icon(item.iconData, size: 17, color: ink),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    item.text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Geist',
-                      fontSize: 13.5,
-                      fontWeight:
-                          selected ? FontWeight.w600 : FontWeight.w500,
-                      color: ink,
-                    ),
-                  ),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   // Compact layout settings options (navigate to new pages).
@@ -911,7 +1128,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: p.glacier)),
-                          const BlackIceWordmark(size: 12),
                           AppVersionText(
                               maxLines: 1,
                               style: TextStyle(
