@@ -1,5 +1,4 @@
 import 'package:hiemal/api/auth/auth.dart';
-import 'package:hiemal/api/anilist/anilist_auth.dart';
 import 'package:hiemal/api/anilist/anilist_user.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -135,13 +134,6 @@ class HiemalPathUtils {
             widget = UserPopSlideOpenPage(username: username, isSelf: false);
           }
         default:
-          if (await AniListAuth.checkIfSignIn(uri)) {
-            if (user.pref.firstTime) {
-              return IntroScreen(index: 1);
-            } else {
-              return HomeScreen(pageIndex: userIndex);
-            }
-          }
           if (await MalAuth.checkIfSignIn(uri)) {
             if (user.pref.firstTime) {
               return IntroScreen(index: 1);

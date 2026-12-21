@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:hiemal/api/account_provider.dart';
+import 'package:hiemal/api/account_sync.dart';
 import 'package:hiemal/api/anilist/anilist_user.dart';
 import 'package:hiemal/api/auth/authresp.dart';
 import 'package:hiemal/api/credmal.dart';
@@ -192,6 +193,7 @@ class MalAuth {
         user.updateUserStatus();
         return false;
       }
+      await AccountSync.forget();
       user.malAuthResponse = authResponse;
       user.malAuthValid = true;
       // Connecting MAL while AniList is the active profile must not switch
@@ -323,22 +325,19 @@ class MalAuth {
   }
 
   static Future<void> signOut() async {
-    if (user.provider == AccountProvider.anilist) {
-      user.anilistAuthResponse = null;
-      user.anilistAuthValid = false;
-      AniListUser.reset();
-    } else {
-      user.malAuthResponse = null;
-      user.malAuthValid = false;
-    }
+    // All of it. One account at a time is "Disconnect" in Accounts and sync.
+    await AccountSync.forget();
+    user.anilistAuthResponse = null;
+    user.anilistAuthValid = false;
+    user.malAuthResponse = null;
+    user.malAuthValid = false;
+    AniListUser.reset();
     user.restoreSessionStatus();
     await user.setIntance();
     await CacheManager.instance.resetAccountData();
     // After the wipe above (it drops the local-choice key too): a local
-    // profile still on disk becomes active again only when no account remains.
-    if (!user.hasAnyAccount) {
-      await LocalProfileService.i.restoreLocalChoiceIfProfileExists();
-    }
+    // profile still on disk becomes active again.
+    await LocalProfileService.i.restoreLocalChoiceIfProfileExists();
   }
 
   // The route builder that calls checkIfSignIn can run again on rebuilds,

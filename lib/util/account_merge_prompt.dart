@@ -41,7 +41,11 @@ Future<bool> confirmAndStartMerge({BuildContext? context}) async {
         ],
       ),
     );
-    if (confirmed != true) return false;
+    if (confirmed != true) {
+      await AccountSync.forget();
+      return false;
+    }
+    await AccountSync.agree();
     unawaited(AccountSync.instance.syncNow());
     return true;
   } finally {

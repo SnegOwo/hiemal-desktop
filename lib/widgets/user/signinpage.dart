@@ -217,18 +217,6 @@ class _SigninWidgetState extends State<SigninWidget> {
       return;
     }
     AniListAuth.handleSignIn();
-    Future.delayed(Duration(seconds: 45)).then((value) {
-      if (user.status != AuthStatus.AUTHENTICATED) {
-        logHiemal("timed out");
-        showToast(S.current.Setup_timed_out);
-        if (mounted)
-          setState(() {
-            user.status = AuthStatus.UNAUTHENTICATED;
-          });
-      } else {
-        if (mounted) setState(() {});
-      }
-    });
   }
 
   Widget textWidget(String text) {

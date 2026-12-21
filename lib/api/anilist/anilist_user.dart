@@ -617,7 +617,9 @@ class AniListUser {
       _mediaIdCache[key] = id;
       return id;
     }
-    throw AniListException('no AniList media for MAL id $malId ($category)');
+    // 404 like AniList's own answer: nothing to retry, so a sync can finish.
+    throw AniListException('no AniList media for MAL id $malId ($category)',
+        statusCode: 404);
   }
 
   static const _noDate = {'year': null, 'month': null, 'day': null};

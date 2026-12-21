@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:hiemal/api/account_provider.dart';
+import 'package:hiemal/api/account_sync.dart';
+import 'package:hiemal/api/anilist/anilist_client.dart';
 import 'package:hiemal/api/anilist/anilist_user.dart';
 import 'package:hiemal/api/auth/auth.dart';
 import 'package:hiemal/api/auth/authresp.dart';
@@ -10,6 +12,7 @@ import 'package:hiemal/util/account_merge_prompt.dart';
 import 'package:hiemal/util/single_instance.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
+import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// AniList OAuth (implicit grant).
@@ -57,7 +60,8 @@ class AniListAuth {
     }
     final url = buildAuthorizeUrl();
     try {
-      if (!await checkIfSignIn(await _browserSignIn(url))) {
+      final link = await _browserSignIn(url);
+      if (!await _isWanted(link) || !await checkIfSignIn(link)) {
         logHiemal('No AniList token received from OAuth callback');
         user.restoreSessionStatus();
         user.updateUserStatus();
@@ -69,6 +73,37 @@ class AniListAuth {
         user.updateUserStatus();
       }
     }
+  }
+
+  /// A link like this can come from any web page, with somebody else's token
+  /// in it, and AniList offers nothing to tie it to our request. So the
+  /// account is named, and only a yes stores it.
+  static Future<bool> _isWanted(Uri? link) async {
+    final token = authResponseFromCallback(link)?.accessToken;
+    if (token == null) return false;
+    final name = await AniListClient.nameFor(token);
+    final context = MyApp.navigatorKey.currentContext;
+    if (name == null || context == null || !context.mounted) return false;
+    return await showDialog<bool>(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: Text('Are you $name on AniList?'),
+            content: const Text(
+                'Hiemal will read and change the list of this account.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('No, stop'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text("Yes, that's me"),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   /// AniList allows one return address per app, and this one is a link only
@@ -90,6 +125,7 @@ class AniListAuth {
   static Future<bool> applyAuthResponse(AuthResponse response) async {
     final token = response.accessToken;
     if (token == null || token.isEmpty) return false;
+    await AccountSync.forget();
     user.anilistAuthResponse = response;
     user.anilistAuthValid = true;
     // Connecting AniList while MAL is active keeps MAL visible; first sign-in

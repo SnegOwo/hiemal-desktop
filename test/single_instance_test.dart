@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiemal/util/single_instance.dart';
+import 'package:hiemal/util/windows_desktop_helper.dart';
 
 void main() {
   const back = 'com.sneg.hiemal://anilist-callback';
@@ -54,6 +56,15 @@ void main() {
     final link = first.waitForLink(back, cancel: never.future);
     expect(await launch(link: '$back#access_token=x'), 'ok');
     expect((await link)?.fragment, 'access_token=x');
+  });
+
+  test('the panel sits by the tray icon, whatever edge the taskbar is on', () {
+    const size = Size(300, 500);
+    const area = Rect.fromLTWH(0, 0, 1000, 800);
+    Offset at(Offset icon) => WindowsDesktopHelper.panelPlace(size, area, icon);
+    expect(at(const Offset(960, 820)), const Offset(688, 288));
+    expect(at(const Offset(960, -20)), const Offset(688, 12));
+    expect(at(const Offset(-20, 780)), const Offset(12, 288));
   });
 
   test('a link nobody asked for is dropped', () async {

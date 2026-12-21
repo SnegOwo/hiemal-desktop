@@ -123,35 +123,63 @@ class WindowsDesktopHelper extends TrayListener {
 
   /// Turns the window into the tray panel, in the corner by the tray icon.
   static Future<void> showMini() async {
-    if (!Platform.isWindows || _changing) return;
-    _changing = true;
-    try {
-      await _toPanel();
-      // The blur from hiding is delivered after the calls above return.
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-    } catch (e) {
-      print('WARNING: tray panel failed: $e');
-    } finally {
-      _changing = false;
-    }
+    if (!Platform.isWindows) return;
+    await _oneAtATime(_toPanel);
   }
 
+  static Future<void> _queue = Future.value();
+
+  /// A window change is a dozen calls. Two at once (a double-click on the
+  /// icon) would leave the window half one thing, half the other.
+  static Future<void> _oneAtATime(Future<void> Function() change) =>
+      _queue = _queue.then((_) async {
+        _changing = true;
+        try {
+          await change();
+          // The blur from hiding is delivered after those calls return.
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        } catch (e) {
+          print('WARNING: window change failed: $e');
+        } finally {
+          _changing = false;
+        }
+      });
+
+  static bool _wasMaximized = false;
+
   static Future<void> _toPanel() async {
+    if (mode == WindowsWindowMode.mini) return;
+    if (mode == WindowsWindowMode.full) {
+      _wasMaximized = await windowManager.isMaximized();
+    }
+    if (!WatchingNow.i.loaded) {
+      await WatchingNow.i
+          .load()
+          .timeout(const Duration(seconds: 1), onTimeout: () {});
+    }
     // Out of sight while it changes shape.
     await windowManager.hide();
     // Mode flips first so the bounds listener ignores the resize below.
     _setMode(WindowsWindowMode.mini);
     unawaited(WatchingNow.i.refresh());
     if (await windowManager.isMaximized()) await windowManager.unmaximize();
-    final size =
-        TrayPanel.sizeFor(WatchingNow.i.entries.length, note: explainTray);
-    await windowManager.setMinimumSize(size);
     await windowManager.setResizable(false);
     await windowManager.setAlwaysOnTop(true);
     await windowManager.setSkipTaskbar(true);
-    await windowManager.setBounds(await _panelPlace(size) & size);
+    await _fitPanel();
     await windowManager.show();
     await windowManager.focus();
+  }
+
+  static Size? _panelSize;
+  static Size get _wantedPanel =>
+      TrayPanel.sizeFor(WatchingNow.i.entries.length, note: explainTray);
+
+  static Future<void> _fitPanel() async {
+    if (mode != WindowsWindowMode.mini) return;
+    final size = _panelSize = _wantedPanel;
+    await windowManager.setMinimumSize(size);
+    await windowManager.setBounds(await _panelPlace(size) & size);
   }
 
   /// The corner of the work area nearest the tray icon, so the panel sits by
@@ -180,6 +208,10 @@ class WindowsDesktopHelper extends TrayListener {
   /// The normal window, back where it was, on the page it was on.
   static Future<void> showFull() async {
     if (!Platform.isWindows) return;
+    await _oneAtATime(_toFull);
+  }
+
+  static Future<void> _toFull() async {
     if (mode == WindowsWindowMode.full) {
       if (await windowManager.isMinimized()) await windowManager.restore();
       await windowManager.show();
@@ -199,6 +231,7 @@ class WindowsDesktopHelper extends TrayListener {
       await windowManager.setSize(const Size(1280, 720));
       await windowManager.center();
     }
+    if (_wasMaximized) await windowManager.maximize();
     // Last, so the pages are laid out once, at the size they get.
     _setMode(WindowsWindowMode.full);
     await windowManager.show();
@@ -268,7 +301,12 @@ class WindowsDesktopHelper extends TrayListener {
       await trayManager.setIcon(iconPath);
       await trayManager.setToolTip('Hiemal');
       trayManager.addListener(this);
-      WatchingNow.i.addListener(() => unawaited(_refreshTrayMenu()));
+      WatchingNow.i.addListener(() {
+        unawaited(_refreshTrayMenu());
+        if (mode == WindowsWindowMode.mini && _panelSize != _wantedPanel) {
+          unawaited(_oneAtATime(_fitPanel));
+        }
+      });
       _trayInitialized = true;
       await _refreshTrayMenu();
       // Only now that the tray can bring the window back may close hide

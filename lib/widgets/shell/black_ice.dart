@@ -242,7 +242,7 @@ class _IceEffectsHostState extends State<IceEffectsHost>
     }
     if (!mounted) {
       picture?.dispose();
-      return;
+      return onBroken?.call();
     }
     if (picture == null) {
       onBroken?.call();

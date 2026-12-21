@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:hiemal/api/account_provider.dart';
+import 'package:hiemal/api/account_sync.dart';
 import 'package:hiemal/api/auth/auth.dart';
 import 'package:hiemal/api/auth/authresp.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -125,6 +126,7 @@ class User with ChangeNotifier {
   }
 
   Future<void> disconnectAccount(AccountProvider target) async {
+    await AccountSync.forget();
     if (target == AccountProvider.anilist) {
       anilistAuthResponse = null;
       anilistAuthValid = false;

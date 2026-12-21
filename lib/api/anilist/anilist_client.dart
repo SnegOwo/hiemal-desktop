@@ -37,15 +37,24 @@ class AniListClient {
     }
   }
 
+  /// Whose token this is, asked without storing it. Null when AniList does
+  /// not accept it.
+  static Future<String?> nameFor(String token) async {
+    final data = await query('query { Viewer { name } }', null, token);
+    final viewer = data['Viewer'];
+    return viewer is Map ? viewer['name'] as String? : null;
+  }
+
   static Future<Map<String, dynamic>> query(
     String query, [
     Map<String, dynamic>? variables,
+    String? withToken,
   ]) async {
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
-    final token = _token;
+    final token = withToken ?? _token;
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }
@@ -78,7 +87,7 @@ class AniListClient {
     }
 
     if (response.statusCode == 401) {
-      if (_token != null) {
+      if (withToken == null && _token != null) {
         // AniList has no refresh tokens: a rejected token means the one-year
         // session is over (or revoked). The account is disconnected; if MAL
         // is also connected it becomes the active profile.

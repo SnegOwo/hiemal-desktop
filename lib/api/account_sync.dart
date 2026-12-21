@@ -315,6 +315,9 @@ class _PlannedWrite {
 /// updated; entries only on one side are added to the other.
 class AccountSync extends ChangeNotifier {
   static const _dirtyKey = 'accountSyncDirty';
+
+  /// Set once the owner of these two accounts agreed to merge them.
+  static const _agreedKey = 'accountSyncAgreed';
   static final AccountSync instance = AccountSync._();
   AccountSync._();
 
@@ -340,8 +343,21 @@ class AccountSync extends ChangeNotifier {
   Future<void> syncIfDirty() async {
     if (!user.hasBothAccounts || !user.syncBothAccounts) return;
     final prefs = await SharedPreferences.getInstance();
+    // Catching up is a full merge. Nobody gets one they did not agree to.
     if (prefs.getBool(_dirtyKey) != true) return;
+    if (prefs.getBool(_agreedKey) != true) return;
     await syncNow();
+  }
+
+  static Future<void> agree() async =>
+      (await SharedPreferences.getInstance()).setBool(_agreedKey, true);
+
+  /// Another pair of accounts, or a no: what was left to catch up on, and the
+  /// permission to do so, belonged to the old one.
+  static Future<void> forget() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_dirtyKey);
+    await prefs.remove(_agreedKey);
   }
 
   static Future<void> markDirty() async {

@@ -4,6 +4,8 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiemal/api/account_provider.dart';
+import 'package:hiemal/api/account_sync.dart';
+import 'package:hiemal/main.dart' as app;
 import 'package:hiemal/api/auth/authresp.dart';
 import 'package:hiemal/user/user.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,6 +55,26 @@ void main() {
     final next = await User.getInstance();
     expect(next.hasAnyAccount, isFalse);
     expect(next.status, AuthStatus.UNAUTHENTICATED);
+  });
+
+  test('a leftover sync never merges without a yes to these two accounts',
+      () async {
+    SharedPreferences.setMockInitialValues({'user': _userJson()});
+    FlutterSecureStorage.setMockInitialValues({
+      'authResponse_mal': _tokenJson(),
+      'authResponse_anilist': _tokenJson(),
+    });
+    app.user = await User.getInstance();
+    await AccountSync.markDirty();
+    await AccountSync.instance.syncIfDirty();
+    expect(AccountSync.instance.lastFinished, isNull);
+    expect(AccountSync.instance.message, isNull);
+
+    await AccountSync.agree();
+    await app.user.disconnectAccount(AccountProvider.anilist);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('accountSyncDirty'), isNull);
+    expect(prefs.getBool('accountSyncAgreed'), isNull);
   });
 
   test('both stored tokens load and the active one switches', () async {
