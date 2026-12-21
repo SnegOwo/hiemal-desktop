@@ -20,8 +20,8 @@ import 'package:hiemal/widgets/hiemal/stagger.dart';
 import 'package:hiemal/widgets/home/accordion.dart';
 import 'package:hiemal/widgets/loading/skeleton.dart';
 import 'package:hiemal/widgets/slivers.dart';
-import 'package:hiemal/widgets/shell/home_hero.dart' show untilLabel;
-import 'package:hiemal/widgets/shell/poster_card.dart';
+import 'package:hiemal/api/airing.dart';
+import 'package:hiemal/widgets/shell/calendar_view.dart';
 import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal_commons/commons.dart';
 import 'package:flutter/material.dart';
@@ -85,12 +85,16 @@ class AnimeCalendarWidget extends StatefulWidget {
 
 class _AnimeCalendarWidgetState extends State<AnimeCalendarWidget> {
   late Future<List<UpcomingRelease>> _releases;
+  bool _asked = false;
 
   void onClose() => Navigator.pop(context);
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The desktop view asks for its own weeks.
+    if (_asked || ShellScope.of(context)) return;
+    _asked = true;
     _setFutures();
   }
 
@@ -103,21 +107,11 @@ class _AnimeCalendarWidgetState extends State<AnimeCalendarWidget> {
     _releases = _loadReleases(fromCache);
   }
 
-  // Schedule view, independent of the notification toggle/permission:
-  // same release computation as the episode-alert planner (LiveChart
-  // preferred, MAL broadcast fallback), from MAL watching + plan-to-watch
-  // (plan-to-watch included because it costs one more call on the same
-  // fetch and the legacy calendar listed it) plus local-profile entries.
-  // No anti-spam shaping: every release in the horizon is listed.
-  Future<List<UpcomingRelease>> _loadReleases(bool fromCache) async {
+  /// Everything being watched or planned, by id, and which of those are only
+  /// in the local profile. Throws when no source answered.
+  static Future<(Map<int, Node>, Set<int>)> _myShows(bool fromCache) async {
     await LocalProfileService.i.load();
     final localOnly = LocalProfileService.i.useLocal;
-    var schedule = <int, ScheduleData>{};
-    try {
-      schedule = await HiemalApi.i.scheduleForMalIds;
-    } catch (e) {
-      logHiemal(e);
-    }
     final nodeById = <int, Node>{};
     final localIds = <int>{};
     var loadedAny = false;
@@ -171,6 +165,66 @@ class _AnimeCalendarWidgetState extends State<AnimeCalendarWidget> {
     if (!loadedAny && nodeById.isEmpty) {
       throw StateError('watching list unavailable');
     }
+    return (nodeById, localIds);
+  }
+
+  /// One week for the desktop view: AniList's full schedule matched against
+  /// the list, or the list's own release times when AniList is out of reach.
+  Future<CalendarWeek> _loadWeek(DateTime start, {bool fresh = false}) async {
+    var mine = <int, String>{};
+    try {
+      final (nodes, _) = await _myShows(!fresh);
+      mine = {
+        for (final MapEntry(:key, :value) in nodes.entries)
+          key: (value.myListStatus as MyAnimeListStatus?)?.status ?? 'watching',
+      };
+    } catch (e) {
+      logHiemal(e); // Everything can still be shown without a list.
+    }
+    // Only this week's page says what comes after it.
+    final current = DateUtils.isSameDay(start, DateTime.now());
+    try {
+      final (airings, upcoming) = await (
+        AiringSchedule.week(start, fresh: fresh),
+        current && mine.isNotEmpty
+            ? AiringSchedule.nextOf(mine.keys.toSet(), fresh: fresh)
+                .onError((e, _) {
+                logHiemal(e);
+                return const <Airing>[];
+              })
+            : Future.value(const <Airing>[]),
+      ).wait;
+      return CalendarWeek(
+          start: start, airings: airings, mine: mine, upcoming: upcoming);
+    } catch (e) {
+      logHiemal(e);
+      final end = dayAfter(start, 7);
+      final own = (await _loadReleases(!fresh)).map(Airing.fromRelease);
+      return CalendarWeek(
+        start: start,
+        airings: own
+            .where((e) => !e.at.isBefore(start) && e.at.isBefore(end))
+            .toList(),
+        mine: mine,
+        onlyMine: true,
+      );
+    }
+  }
+
+  // Schedule view, independent of the notification toggle/permission:
+  // same release computation as the episode-alert planner (LiveChart
+  // preferred, MAL broadcast fallback), from MAL watching + plan-to-watch
+  // (plan-to-watch included because it costs one more call on the same
+  // fetch and the legacy calendar listed it) plus local-profile entries.
+  // No anti-spam shaping: every release in the horizon is listed.
+  Future<List<UpcomingRelease>> _loadReleases(bool fromCache) async {
+    var schedule = <int, ScheduleData>{};
+    try {
+      schedule = await HiemalApi.i.scheduleForMalIds;
+    } catch (e) {
+      logHiemal(e);
+    }
+    final (nodeById, localIds) = await _myShows(fromCache);
     return buildUpcomingReleases(
       nodes: nodeById.values,
       scheduleById: schedule,
@@ -186,6 +240,12 @@ class _AnimeCalendarWidgetState extends State<AnimeCalendarWidget> {
 
   @override
   Widget build(BuildContext context) {
+    if (ShellScope.of(context)) {
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: CalendarView(load: _loadWeek),
+      );
+    }
     return FutureBuilder<List<UpcomingRelease>>(
       future: _releases,
       builder: (context, snapshot) {
@@ -482,7 +542,8 @@ class _ScheduleCustomList extends StatefulWidget {
   State<_ScheduleCustomList> createState() => __ScheduleCustomListState();
 }
 
-class __ScheduleCustomListState extends State<_ScheduleCustomList> {
+class __ScheduleCustomListState extends State<_ScheduleCustomList>
+    with CalendarExport<_ScheduleCustomList> {
   final _filters = [
     _Filter(
         displayText: S.current.All,
@@ -545,161 +606,8 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
         widget.header!(),
       ],
       _buildFilterHeader,
-      if (ShellScope.of(context))
-        SliverToBoxAdapter(child: _weekBoard())
-      else for (int index = 0; index < map.length; ++index) ..._weekChildren(index)
+      for (int index = 0; index < map.length; ++index) ..._weekChildren(index)
     ]);
-  }
-
-  /// Desktop: the coming week side by side, today first.
-  Widget _weekBoard() {
-    final palette = HiemalPalette.of(context);
-    final today = DateUtils.dateOnly(DateTime.now());
-    // Calendar arithmetic, not +24h: a clock change must not skip a day.
-    final days = [
-      for (var i = 0; i < 7; i++)
-        DateTime(today.year, today.month, today.day + i),
-    ];
-    final byDay = <DateTime, List<SchduledNode>>{};
-    for (final entry in widget.scheduleNodeData.entries) {
-      final day = DateUtils.dateOnly(
-          DateTime.fromMillisecondsSinceEpoch(entry.key * 1000));
-      byDay.putIfAbsent(day, () => []).addAll(
-          entry.value.where((e) => !e.currentDay && _filterScheduleNode(e)));
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
-      child: LayoutBuilder(builder: (context, box) {
-        const gap = 14.0;
-        final columns =
-            ((box.maxWidth + gap) / (104 + gap)).floor().clamp(2, 7);
-        final width = (box.maxWidth - gap * (columns - 1)) / columns;
-        Widget dayColumn(DateTime day, int index) {
-          final isToday = day == today;
-          final nodes = byDay[day] ?? const <SchduledNode>[];
-          return SizedBox(
-            width: width,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  height: 1.5,
-                  color: isToday ? palette.ice : palette.rime,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  isToday ? 'Today' : DateFormat.EEEE().format(day),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Geist',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: isToday ? palette.glacier : palette.lantern,
-                  ),
-                ),
-                Text(
-                  DateFormat.MMMd().format(day),
-                  style: TextStyle(
-                      fontFamily: 'Geist',
-                      fontSize: 12,
-                      color: palette.flurry),
-                ),
-                const SizedBox(height: 14),
-                if (nodes.isEmpty)
-                  Text(
-                    'Nothing airs',
-                    style: TextStyle(
-                        fontFamily: 'Geist',
-                        fontSize: 12,
-                        color: palette.flurry),
-                  ),
-                for (final node in nodes)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: HiemalStagger(
-                      index: index.clamp(0, HiemalMotion.staggerMaxItems),
-                      child: SizedBox(
-                        height: width * 1.42 + kPosterCaption,
-                        child: _boardCard(node, width),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        }
-
-        return Wrap(
-          spacing: gap,
-          runSpacing: 24,
-          children: [
-            for (final (index, day) in days.indexed) dayColumn(day, index),
-          ],
-        );
-      }),
-    );
-  }
-
-  Widget _boardCard(SchduledNode node, double width) {
-    final timestamp = node.scheduleData.timestamp!;
-    final episode = node.scheduleData.episode;
-    final url = node.anime.mainPicture?.large ?? '';
-    return PosterCard(
-      title: node.anime.title ?? '',
-      meta: [
-        _hourMinText(timestamp),
-        if (episode != null) 'Ep $episode',
-      ].join('  ·  '),
-      actionIcon: Icons.add_alert_outlined,
-      editLabel: S.current.Add_To_Calendar_Prompt,
-      onEdit: () => _addToCalendar(node),
-      art: HiemalHover(
-        child: InkWell(
-          onTap: () => gotoPage(
-              context: context,
-              newPage: ContentDetailedScreen(node: node.anime)),
-          child: url.isEmpty
-              ? const Center(child: Icon(Icons.movie_outlined))
-              : SizedBox.expand(
-                  child: CachedNetworkImage(
-                    imageUrl: url,
-                    fit: BoxFit.cover,
-                    memCacheWidth: decodeWidthFor(context, width: width),
-                    placeholder: (_, __) => const SizedBox.shrink(),
-                    errorWidget: (_, __, ___) =>
-                        const Center(child: Icon(Icons.movie_outlined)),
-                  ),
-                ),
-        ),
-      ),
-      overlays: [
-        Positioned(
-          left: 8,
-          top: 8,
-          child: IgnorePointer(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xCC000000),
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: Text(
-                untilLabel(
-                    DateTime.fromMillisecondsSinceEpoch(timestamp * 1000),
-                    DateTime.now()),
-                style: const TextStyle(
-                  fontFamily: 'Geist',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
   }
 
   List<Widget> _weekChildren(int weekIndex) {
@@ -906,7 +814,7 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
                           ),
                           IconButton(
                             tooltip: S.current.Add_To_Calendar_Prompt,
-                            onPressed: () => _addToCalendar(node),
+                            onPressed: () => addToCalendar(node),
                             icon: const Icon(Icons.add_alert_outlined, size: 18),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(
@@ -1101,12 +1009,11 @@ class __ScheduleCustomListState extends State<_ScheduleCustomList> {
     final index = list.indexOf(node);
     return list.tryAt(index + 1);
   }
+}
 
-  void _addToCalendar(SchduledNode node) {
-    _showAddToCalendarSheet(node);
-  }
-
-  void _showAddToCalendarSheet(SchduledNode node) {
+/// Puts an episode in the system calendar, or in a file for one.
+mixin CalendarExport<T extends StatefulWidget> on State<T> {
+  void addToCalendar(SchduledNode node) {
     final anime = node.anime;
     final schedule = node.scheduleData;
     final startDate =
