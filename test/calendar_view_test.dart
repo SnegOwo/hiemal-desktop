@@ -110,6 +110,9 @@ void main() {
     expect(tester.getTopLeft(other).dx,
         lessThan(tester.getTopLeft(find.text('Earlier today')).dx));
     expect(find.text('Spirit Circle'), findsNothing);
+    // Tonight's episode first, this afternoon's after it.
+    expect(tester.getTopLeft(find.text('Late tonight')).dy,
+        lessThan(tester.getTopLeft(find.text('Already out')).dy));
     await tester.tap(find.text('1'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));

@@ -401,34 +401,42 @@ class _CalendarViewState extends State<CalendarView>
     );
   }
 
-  // Everything, hour by hour.
+  // Everything, one day at a time.
 
   Widget _hours(CalendarWeek week, DateTime now) {
     final p = HiemalPalette.of(context);
     final days = [for (var i = 0; i < 7; i++) dayAfter(week.start, i)];
     final airings = week.on(days[_day], everything: true);
     final today = DateUtils.isSameDay(days[_day], now);
-    final slots = <DateTime, List<Airing>>{};
-    for (final airing in airings) {
-      slots.putIfAbsent(airing.at, () => []).add(airing);
-    }
     // Within one minute, what most people watch comes first.
-    for (final slot in slots.values) {
-      slot.sort((a, b) => b.popularity.compareTo(a.popularity));
+    airings.sort((a, b) {
+      final byTime = a.at.compareTo(b.at);
+      return byTime != 0 ? byTime : b.popularity.compareTo(a.popularity);
+    });
+    // Today starts at now; what is already out waits at the end.
+    final out = today
+        ? airings.where((e) => !e.at.isAfter(now)).toList()
+        : const <Airing>[];
+    final parts = <String, List<Airing>>{};
+    for (final airing in airings.skip(out.length)) {
+      final part = switch (airing.at.hour) {
+        < 6 => 'Night',
+        < 12 => 'Morning',
+        < 18 => 'Afternoon',
+        _ => 'Evening',
+      };
+      parts.putIfAbsent(part, () => []).add(airing);
     }
-    final rows = <Widget>[];
-    var nowShown = !today;
-    for (final MapEntry(key: at, value: list) in slots.entries) {
-      if (!nowShown && at.isAfter(now)) {
-        nowShown = true;
-        rows.add(Padding(
+    final rows = <Widget>[
+      if (today)
+        Padding(
           padding: const EdgeInsets.only(bottom: 20),
           child: _NowLine(now, wide: true),
-        ));
-      }
-      rows.add(_slot(at, list, week, now, p));
-    }
-    if (!nowShown) rows.add(_NowLine(now, wide: true));
+        ),
+      for (final MapEntry(key: name, value: list) in parts.entries)
+        _part(name, list, week, now, p),
+      if (out.isNotEmpty) _part('Already out', out, week, now, p),
+    ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
@@ -456,32 +464,34 @@ class _CalendarViewState extends State<CalendarView>
     ]);
   }
 
-  Widget _slot(DateTime at, List<Airing> airings, CalendarWeek week,
-      DateTime now, HiemalPalette p) {
-    final gone = !at.isAfter(now);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(
-          width: 64,
-          child: Text(DateFormat.Hm().format(at),
+  Widget _part(String name, List<Airing> airings, CalendarWeek week,
+          DateTime now, HiemalPalette p) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 26),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(name,
               style: TextStyle(
-                fontFamily: 'Geist',
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: gone ? p.flurry : p.glacier,
-                fontFeatures: const [FontFeature.tabularFigures()],
+                fontFamily: 'Poppins',
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -.5,
+                color: p.glacier,
               )),
-        ),
-        Expanded(
-          child: Wrap(spacing: 14, runSpacing: 14, children: [
-            for (final airing in airings)
-              SizedBox(width: 128, child: _poster(airing, week, now, 128)),
-          ]),
-        ),
-      ]),
-    );
-  }
+          const SizedBox(height: 12),
+          LayoutBuilder(builder: (context, box) {
+            const gap = 14.0;
+            final across = math.max(1, (box.maxWidth + gap) ~/ (138 + gap));
+            final width = (box.maxWidth - gap * (across - 1)) / across;
+            return Wrap(spacing: gap, runSpacing: gap, children: [
+              for (final airing in airings)
+                SizedBox(
+                    // Rounding must not push the last one to the next line.
+                    width: width - .01,
+                    child: _poster(airing, week, now, width)),
+            ]);
+          }),
+        ]),
+      );
 
   // One episode.
 
@@ -524,7 +534,7 @@ class _CalendarViewState extends State<CalendarView>
           meta: [
             if (dated)
               DateFormat.E().format(airing.at)
-            else if (!_everything)
+            else
               DateFormat.Hm().format(airing.at),
             if (airing.episodeLabel.isNotEmpty) airing.episodeLabel,
           ].join('  ·  '),

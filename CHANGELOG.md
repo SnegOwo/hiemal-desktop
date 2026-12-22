@@ -28,7 +28,7 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
 - Finish a show and you'll know.
 - **A calendar worth checking.** Your week side by side, the next episode on its
   own artwork counting down the seconds, and a line where now is. Flip through
-  weeks, or switch to everything that airs, hour by hour. Between seasons it
+  weeks, or switch to everything that airs, day by day. Between seasons it
   looks ahead to what comes back next.
 - Ctrl+1 to Ctrl+7 for the sections, Ctrl+comma for settings, and the back
   button on your mouse goes back.

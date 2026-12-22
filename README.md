@@ -50,7 +50,7 @@ MyAnimeList, and it does not use their logo.
 - **seasonal, ranked, discovered** — seasonal anime with a pick-year-and-season flow, top rankings, news, animated genre boards, studios and recommendations.
 - **ctrl+k, from anywhere** - any anime, manga or page, as you type, without touching the mouse.
 - **keep watching** - home opens on the show you're in the middle of, next episode one click away, with an undo.
-- **a calendar worth checking** - your week side by side, a live countdown to the next episode, or everything that airs, hour by hour. add-to-calendar too.
+- **a calendar worth checking** - your week side by side, a live countdown to the next episode, or everything that airs, day by day. add-to-calendar too.
 - **rich detail pages** - artwork across the top, then synopsis, episodes, characters & voice actors, videos, stats and forums on one page.
 - **a profile that breathes** — frosted pills and tab strip, a quiet frost/snow canvas behind the dashboard, skeleton loading, and a monthly watch panel with a 12-month timeline below the hero numbers.
 - **a sidebar that stays** - sections and what you're watching, always there, even inside a title. ctrl+b folds it down to icons.
