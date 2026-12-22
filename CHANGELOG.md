@@ -26,8 +26,10 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
   episodes too.
 - **About is a slab of black ice** with the logo frozen in it. Move the light.
 - Finish a show and you'll know.
-- **Your week, side by side.** The calendar is seven columns of posters with a
-  countdown on each.
+- **A calendar worth checking.** Your week side by side, the next episode on its
+  own artwork counting down the seconds, and a line where now is. Flip through
+  weeks, or switch to everything that airs, hour by hour. Between seasons it
+  looks ahead to what comes back next.
 - Ctrl+1 to Ctrl+7 for the sections, Ctrl+comma for settings, and the back
   button on your mouse goes back.
 - A few cracks for whoever pokes at the ice.
