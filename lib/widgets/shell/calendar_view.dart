@@ -288,26 +288,36 @@ class _CalendarViewState extends State<CalendarView>
           const slim = 52.0;
           final busy = byDay.where((e) => e.isNotEmpty).length;
           final quiet = 7 - busy;
-          final room = box.maxWidth - gap * 6;
+          // With only a day or two to show, a day's posters sit side by side.
+          final across = busy <= 2;
+          int posters(int i) =>
+              across ? byDay[i].length : math.min(1, byDay[i].length);
+          final count =
+              [for (var i = 0; i < 7; i++) posters(i)].fold(0, (a, b) => a + b);
+          final room = box.maxWidth - gap * (6 + count - busy);
           // Quiet days give their room away, up to a sensible poster, and
           // share what is left. Too narrow even so: a strip to push sideways.
           final wide =
-              ((room - slim * quiet) / busy).clamp(118.0, 176.0).toDouble();
+              ((room - slim * quiet) / count).clamp(118.0, 176.0).toDouble();
           final folded =
-              quiet == 0 ? 0.0 : math.max(slim, (room - wide * busy) / quiet);
+              quiet == 0 ? 0.0 : math.max(slim, (room - wide * count) / quiet);
           final row = Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var i = 0; i < 7; i++) ...[
                 if (i > 0) const SizedBox(width: gap),
                 SizedBox(
-                  width: byDay[i].isEmpty ? folded : wide,
-                  child: _column(days[i], byDay[i], week, now, i, wide),
+                  width: byDay[i].isEmpty
+                      ? folded
+                      : wide * posters(i) + gap * (posters(i) - 1),
+                  child: _column(days[i], byDay[i], week, now, i, wide,
+                      across: across),
                 ),
               ],
             ],
           );
-          final total = wide * busy + folded * quiet + gap * 6;
+          final total =
+              wide * count + folded * quiet + gap * (6 + count - busy);
           if (total <= box.maxWidth + .5) return row;
           return SingleChildScrollView(
               primary: false, scrollDirection: Axis.horizontal, child: row);
@@ -341,8 +351,30 @@ class _CalendarViewState extends State<CalendarView>
   }
 
   Widget _column(DateTime day, List<Airing> airings, CalendarWeek week,
-      DateTime now, int index, double width) {
+      DateTime now, int index, double width,
+      {required bool across}) {
     final today = DateUtils.isSameDay(day, now);
+    if (across && airings.length > 1) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _DayHead(day: day, today: today, quiet: false),
+          const SizedBox(height: 14),
+          Row(children: [
+            for (final (i, airing) in airings.indexed) ...[
+              if (i > 0) const SizedBox(width: 14),
+              SizedBox(
+                width: width,
+                child: HiemalStagger(
+                  index: index + i,
+                  child: _poster(airing, week, now, width),
+                ),
+              ),
+            ],
+          ]),
+        ],
+      );
+    }
     final children = <Widget>[];
     var nowShown = !today;
     for (final airing in airings) {
@@ -473,11 +505,14 @@ class _CalendarViewState extends State<CalendarView>
     final soon = !aired && airing.at.difference(now).inHours < 24;
     final show =
         WatchingNow.i.entries.where((e) => e.id == airing.id).firstOrNull;
-    // Out, and exactly the next one to watch: it can be ticked off here.
+    // Out, and the next one to watch: it can be ticked off here.
+    final up = (show?.episodes ?? 0) + 1;
+    final last = airing.episode;
     final canTick = aired &&
         show != null &&
-        airing.episode != null &&
-        show.episodes + 1 == airing.episode;
+        last != null &&
+        up >= (airing.from ?? last) &&
+        up <= last;
     final mine = week.mine[airing.id];
     return AnimatedOpacity(
       duration: HiemalMotion.standard,
@@ -495,7 +530,7 @@ class _CalendarViewState extends State<CalendarView>
           ].join('  ·  '),
           actionIcon: canTick ? Icons.check : Icons.add_alert_outlined,
           editLabel: canTick
-              ? 'Watched episode ${airing.episode}'
+              ? 'Watched episode $up'
               : S.current.Add_To_Calendar_Prompt,
           onEdit: canTick
               ? () => stepWithNotice(show)

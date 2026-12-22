@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:hiemal/api/anilist/anilist_client.dart';
 import 'package:hiemal/main.dart';
@@ -12,6 +14,7 @@ class Airing {
     required this.title,
     required this.at,
     this.episode,
+    this.from,
     this.total,
     this.picture,
     this.banner,
@@ -25,6 +28,9 @@ class Airing {
   final String title;
   final DateTime at;
   final int? episode;
+
+  /// First episode, when several came out at once. [episode] is the last.
+  final int? from;
   final int? total;
   final String? picture;
   final String? banner;
@@ -36,13 +42,15 @@ class Airing {
       episode != null && total != null && total! > 1 && episode == total;
 
   /// "Premiere", "Finale", "Ep 7", or nothing when the number is unknown.
-  String get episodeLabel => isPremiere
-      ? 'Premiere'
-      : isFinale
-          ? 'Finale'
-          : episode == null
-              ? ''
-              : 'Ep $episode';
+  String get episodeLabel => from != null
+      ? 'Ep $from\u2013$episode'
+      : isPremiere
+          ? 'Premiere'
+          : isFinale
+              ? 'Finale'
+              : episode == null
+                  ? ''
+                  : 'Ep $episode';
 
   Node get node => Node(
         id: id,
@@ -83,6 +91,30 @@ class Airing {
       score: (media['averageScore'] as num?)?.toDouble(),
       popularity: media['popularity'] as int? ?? 0,
     );
+  }
+
+  /// Episodes of one show released in the same minute, as one.
+  static List<Airing> batched(List<Airing> list) {
+    final out = <(int, DateTime), Airing>{};
+    for (final e in list) {
+      final had = out[(e.id, e.at)];
+      final a = had?.episode, b = e.episode;
+      out[(e.id, e.at)] = had == null || a == null || b == null || a == b
+          ? had ?? e
+          : Airing(
+              id: e.id,
+              title: e.title,
+              at: e.at,
+              from: math.min(had.from ?? a, b),
+              episode: math.max(a, b),
+              total: e.total,
+              picture: e.picture,
+              banner: e.banner,
+              score: e.score,
+              popularity: e.popularity,
+            );
+    }
+    return out.values.toList();
   }
 
   static Airing fromRelease(UpcomingRelease release) => Airing(
@@ -202,8 +234,9 @@ query ($page: Int, $mal: [Int], $own: [Int]) {
       final info = body['pageInfo'];
       if (info is! Map || info['hasNextPage'] != true) break;
     }
-    _weeks[start] = (read: DateTime.now(), list: found);
-    return found;
+    final list = Airing.batched(found);
+    _weeks[start] = (read: DateTime.now(), list: list);
+    return list;
   }
 
   @visibleForTesting

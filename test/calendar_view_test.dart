@@ -36,7 +36,8 @@ CalendarWeek sample(DateTime start) => CalendarWeek(start: start, mine: {
       3: 'watching',
       4: 'watching',
     }, airings: [
-      airing(1, 'Earlier today', dayAfter(start, 0).add(const Duration(hours: 17)),
+      airing(
+          1, 'Earlier today', dayAfter(start, 0).add(const Duration(hours: 17)),
           episode: 6, total: 12),
       airing(9, 'Not on my list',
           dayAfter(start, 0).add(const Duration(hours: 17)),
@@ -47,7 +48,8 @@ CalendarWeek sample(DateTime start) => CalendarWeek(start: start, mine: {
       airing(2, 'Marriagetoxin 2nd Season',
           dayAfter(start, 2).add(const Duration(hours: 15)),
           episode: 1, total: 24),
-      airing(3, 'Spirit Circle', dayAfter(start, 5).add(const Duration(hours: 15)),
+      airing(
+          3, 'Spirit Circle', dayAfter(start, 5).add(const Duration(hours: 15)),
           episode: 9, total: 12),
     ]);
 
@@ -145,20 +147,49 @@ void main() {
       (tester) async {
     await show(
         tester,
-        (start, {fresh = false}) async => CalendarWeek(
-                start: start,
-                airings: const [],
-                mine: const {
-                  2: 'plan_to_watch'
-                }, upcoming: [
+        (start, {fresh = false}) async =>
+            CalendarWeek(start: start, airings: const [], mine: const {
+              2: 'plan_to_watch'
+            }, upcoming: [
               airing(2, 'Marriagetoxin 2nd Season', DateTime(2027, 1, 5, 15),
                   episode: 1, total: 12),
             ]));
     expect(find.text('Coming up later'), findsOneWidget);
-    expect(find.text('Tuesday, January 5 at 15:00  ·  Premiere'), findsOneWidget);
+    expect(
+        find.text('Tuesday, January 5 at 15:00  ·  Premiere'), findsOneWidget);
     expect(find.text('Jan 5'), findsOneWidget);
     expect(find.text('Marriagetoxin 2nd Season'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('one busy day: its posters sit side by side', (tester) async {
+    await show(
+        tester,
+        (start, {fresh = false}) async =>
+            CalendarWeek(start: start, mine: const {
+              1: 'watching',
+              2: 'watching'
+            }, airings: [
+              airing(1, 'One', DateTime(2026, 12, 27, 8), episode: 2),
+              airing(2, 'Two', DateTime(2026, 12, 27, 10), episode: 3),
+            ]));
+    final one = tester.getTopLeft(find.text('One'));
+    final two = tester.getTopLeft(find.text('Two'));
+    expect(two.dy, one.dy);
+    expect(two.dx, greaterThan(one.dx + 100));
+    expect(tester.takeException(), isNull);
+  });
+
+  test('episodes released together are one entry', () {
+    final at = DateTime(2026, 12, 27, 10);
+    final list = Airing.batched([
+      for (var i = 1; i <= 7; i++)
+        airing(1, 'Batch', at, episode: i, total: 12),
+      airing(2, 'Other', at, episode: 1, total: 12),
+      airing(1, 'Batch', DateTime(2027, 1, 1), episode: 8, total: 12),
+    ]);
+    expect([for (final e in list) e.episodeLabel],
+        ['Ep 1\u20137', 'Premiere', 'Ep 8']);
   });
 
   testWidgets('says so when nothing airs, and when nothing answers',
@@ -237,8 +268,8 @@ void main() {
       }
     });
     Future<void> shot(String name) async {
-      final box =
-          tester.renderObject<RenderRepaintBoundary>(find.byKey(const Key('shot')));
+      final box = tester
+          .renderObject<RenderRepaintBoundary>(find.byKey(const Key('shot')));
       await tester.runAsync(() async {
         final image = await box.toImage(pixelRatio: 1.25);
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
