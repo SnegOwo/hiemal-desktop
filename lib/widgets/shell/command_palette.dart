@@ -254,6 +254,15 @@ class _PaletteState extends State<_Palette> {
           icon: Icons.ac_unit,
           run: IceEffects.i.shatterAll,
         ),
+      if (_query.length >= 3 &&
+          const ['blizzard', 'snow', 'weather', 'winter']
+              .any((word) => word.startsWith(_query.toLowerCase())))
+        PaletteHit(
+          group: 'Black Ice',
+          title: 'Let there be a blizzard',
+          icon: Icons.cyclone,
+          run: IceEffects.i.blizzard,
+        ),
       ..._titles,
       if (_query.length >= 2)
         PaletteHit(

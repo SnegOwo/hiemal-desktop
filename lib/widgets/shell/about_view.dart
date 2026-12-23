@@ -8,6 +8,7 @@ import 'package:hiemal/widgets/hiemal/ice_surface.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/shell/black_ice.dart';
 import 'package:hiemal/widgets/shell/ice_slab.dart';
+import 'package:hiemal/widgets/shell/snow_friend.dart';
 
 /// About, on desktop: the slab, then what you may want to do or know.
 class AboutView extends StatelessWidget {
@@ -95,6 +96,8 @@ class AboutView extends StatelessWidget {
                   onTap: onThanks,
                 ),
               ]),
+              _heading(palette, 'Your snow friend'),
+              const SnowWardrobe(),
               _heading(palette, 'Keyboard'),
               _grid(width, 230, [
                 for (final (keys, what) in _keys)

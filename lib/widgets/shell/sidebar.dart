@@ -16,6 +16,7 @@ import 'package:hiemal/widgets/hiemal/hiemal_logo.dart';
 import 'package:hiemal/widgets/hiemal/ice_surface.dart';
 import 'package:hiemal/widgets/hiemal/profile_switch_transition.dart';
 import 'package:hiemal/widgets/shell/black_ice.dart';
+import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:line_icons/line_icons.dart';
 import 'package:window_manager/window_manager.dart';
@@ -83,89 +84,105 @@ class Sidebar extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(inset, inset, 0, inset),
       child: IceSurface(
         opacity: .95,
-        child: LayoutBuilder(builder: (context, box) {
-          final libraryTop =
-              _header + browse.length * (_row + _gap) + _label;
-          final watchTop = libraryTop + library.length * (_row + _gap);
-          final footerTop = box.maxHeight - _footer;
-          final watchRoom = footerTop - watchTop - _label - 8;
-          final watchCount = math.min(4, (watchRoom / _watchRow).floor());
+        child: ListenableBuilder(
+          listenable: SnowFriend.i,
+          builder: (context, _) => LayoutBuilder(builder: (context, box) {
+            final libraryTop = _header + browse.length * (_row + _gap) + _label;
+            final watchTop = libraryTop + library.length * (_row + _gap);
+            final footerTop = box.maxHeight - _footer;
+            final watchRoom = footerTop - watchTop - _label - 8;
+            // The snow friend moves in only when two shows still fit above it.
+            final friend = SnowFriend.i.home &&
+                watchRoom - SnowFriendHost.height >= _watchRow * 2;
+            final watchCount = math.min(
+                4,
+                ((watchRoom - (friend ? SnowFriendHost.height : 0)) / _watchRow)
+                    .floor());
 
-          double? markerTop;
-          var markerHeight = _row;
-          final b = browse.indexWhere((e) => e.index == selected);
-          final l = library.indexWhere((e) => e.index == selected);
-          if (b >= 0) {
-            markerTop = _header + b * (_row + _gap);
-          } else if (l >= 0) {
-            markerTop = libraryTop + l * (_row + _gap);
-          } else if (selected == profileIndex) {
-            markerTop = footerTop + _pad;
-            markerHeight = _row + 8;
-          } else if (selected == settingsIndex) {
-            markerTop = footerTop + _pad + _row + 8 + _gap;
-          }
+            double? markerTop;
+            var markerHeight = _row;
+            final b = browse.indexWhere((e) => e.index == selected);
+            final l = library.indexWhere((e) => e.index == selected);
+            if (b >= 0) {
+              markerTop = _header + b * (_row + _gap);
+            } else if (l >= 0) {
+              markerTop = libraryTop + l * (_row + _gap);
+            } else if (selected == profileIndex) {
+              markerTop = footerTop + _pad;
+              markerHeight = _row + 8;
+            } else if (selected == settingsIndex) {
+              markerTop = footerTop + _pad + _row + 8 + _gap;
+            }
 
-          return Stack(children: [
-            if (markerTop != null)
-              AnimatedPositioned(
-                key: const Key('sidebar-marker'),
-                duration: reduce ? Duration.zero : HiemalMotion.slow,
-                curve: HiemalMotion.emphasized,
-                left: _pad,
-                right: _pad,
-                top: markerTop,
-                height: markerHeight,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: palette.ice.withValues(alpha: .1),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: palette.ice.withValues(alpha: .08)),
+            return Stack(children: [
+              if (markerTop != null)
+                AnimatedPositioned(
+                  key: const Key('sidebar-marker'),
+                  duration: reduce ? Duration.zero : HiemalMotion.slow,
+                  curve: HiemalMotion.emphasized,
+                  left: _pad,
+                  right: _pad,
+                  top: markerTop,
+                  height: markerHeight,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: palette.ice.withValues(alpha: .1),
+                      borderRadius: BorderRadius.circular(10),
+                      border:
+                          Border.all(color: palette.ice.withValues(alpha: .08)),
+                    ),
+                  ),
+                ),
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: _pad),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Header(collapsed: collapsed, onToggle: onToggle),
+                      for (final item in browse) _nav(item),
+                      _SectionLabel('Library', collapsed: collapsed),
+                      for (final item in library) _nav(item),
+                      if (watchCount > 0)
+                        _WatchingList(
+                          collapsed: collapsed,
+                          count: watchCount,
+                          rowHeight: _watchRow,
+                        ),
+                      const Spacer(),
+                      Divider(height: 1, color: palette.rime),
+                      const SizedBox(height: _pad - 1),
+                      _ProfileRow(
+                        height: _row + 8,
+                        collapsed: collapsed,
+                        selected: selected == profileIndex,
+                        onTap: () => onSelect(profileIndex),
+                      ),
+                      const SizedBox(height: _gap),
+                      _NavRow(
+                        item: SidebarItem(
+                            settingsIndex, S.current.Settings, LineIcons.cog),
+                        height: _row,
+                        collapsed: collapsed,
+                        selected: selected == settingsIndex,
+                        onTap: () => onSelect(settingsIndex),
+                      ),
+                      const SizedBox(height: _pad),
+                    ],
                   ),
                 ),
               ),
-            Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: _pad),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Header(collapsed: collapsed, onToggle: onToggle),
-                    for (final item in browse) _nav(item),
-                    _SectionLabel('Library', collapsed: collapsed),
-                    for (final item in library) _nav(item),
-                    if (watchCount > 0)
-                      _WatchingList(
-                        collapsed: collapsed,
-                        count: watchCount,
-                        rowHeight: _watchRow,
-                      ),
-                    const Spacer(),
-                    Divider(height: 1, color: palette.rime),
-                    const SizedBox(height: _pad - 1),
-                    _ProfileRow(
-                      height: _row + 8,
-                      collapsed: collapsed,
-                      selected: selected == profileIndex,
-                      onTap: () => onSelect(profileIndex),
-                    ),
-                    const SizedBox(height: _gap),
-                    _NavRow(
-                      item: SidebarItem(settingsIndex, S.current.Settings,
-                          LineIcons.cog),
-                      height: _row,
-                      collapsed: collapsed,
-                      selected: selected == settingsIndex,
-                      onTap: () => onSelect(settingsIndex),
-                    ),
-                    const SizedBox(height: _pad),
-                  ],
+              if (friend)
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: _footer,
+                  child: SnowFriendHost(),
                 ),
-              ),
-            ),
-          ]);
-        }),
+            ]);
+          }),
+        ),
       ),
     );
   }
@@ -270,8 +287,7 @@ class _SectionLabel extends StatelessWidget {
     return SizedBox(
       height: Sidebar._label,
       child: collapsed
-          ? Center(
-              child: Container(width: 20, height: 1, color: palette.rime))
+          ? Center(child: Container(width: 20, height: 1, color: palette.rime))
           : Align(
               alignment: Alignment.bottomLeft,
               child: Padding(
@@ -322,8 +338,7 @@ class _NavRowState extends State<_NavRow> {
   @override
   Widget build(BuildContext context) {
     final palette = HiemalPalette.of(context);
-    final ink =
-        widget.selected || _hovered ? palette.glacier : palette.lantern;
+    final ink = widget.selected || _hovered ? palette.glacier : palette.lantern;
     return _RowTooltip(
       message: widget.collapsed ? widget.item.label : null,
       child: Semantics(
@@ -665,6 +680,7 @@ Future<void> stepWithNotice(WatchEntry entry) async {
   final saved = await WatchingNow.i.step(entry);
   final finished = saved && entry.atCap;
   if (finished) IceEffects.i.celebrate();
+  if (saved) SnowFriend.i.watched(entry.episodes, finished: finished);
   final bar = messenger.currentState;
   if (bar == null) return;
   bar
@@ -674,8 +690,8 @@ Future<void> stepWithNotice(WatchEntry entry) async {
       content: Text(finished
           ? 'You finished ${entry.title}.'
           : saved
-          ? '${entry.title}: episode ${entry.episodes}'
-          : "Couldn't save that episode. Nothing changed."),
+              ? '${entry.title}: episode ${entry.episodes}'
+              : "Couldn't save that episode. Nothing changed."),
       action: finished
           ? SnackBarAction(
               label: 'Rate it',
@@ -684,8 +700,12 @@ Future<void> stepWithNotice(WatchEntry entry) async {
                 if (nav != null) openWatchEntry(nav, entry);
               })
           : saved
-          ? SnackBarAction(
-              label: 'Undo', onPressed: () => WatchingNow.i.step(entry, -1))
-          : null,
+              ? SnackBarAction(
+                  label: 'Undo',
+                  onPressed: () {
+                    WatchingNow.i.step(entry, -1);
+                    SnowFriend.i.unwatched();
+                  })
+              : null,
     ));
 }

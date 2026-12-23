@@ -8,6 +8,7 @@ import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/util/image_decode.dart';
 import 'package:hiemal/widgets/hiemal/ice_surface.dart';
 import 'package:hiemal/widgets/shell/shell_controller.dart';
+import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Name of this desktop release. The intro, the wordmark and the "seen" flag
@@ -125,6 +126,13 @@ class IceEffects extends ChangeNotifier {
     if (!HiemalMotion.reduceMotionGlobal) _host?.burst();
   }
 
+  /// Eight seconds of proper weather.
+  void blizzard() {
+    if (HiemalMotion.reduceMotionGlobal) return;
+    _host?.storm();
+    SnowFriend.i.blizzard();
+  }
+
   /// [shatter] from the middle of the window.
   Future<void> shatterAll({VoidCallback? onBroken}) => shatter(
       _host?.context.size?.center(Offset.zero) ?? Offset.zero,
@@ -171,6 +179,7 @@ class _IceEffectsHostState extends State<IceEffectsHost>
   final List<_Crack> _cracks = [];
   AnimationController? _fall;
   AnimationController? _burst;
+  AnimationController? _storm;
   List<_Flake> _flakes = const [];
   ui.Image? _picture;
   List<List<Offset>> _shards = const [];
@@ -190,6 +199,7 @@ class _IceEffectsHostState extends State<IceEffectsHost>
     }
     _fall?.dispose();
     _burst?.dispose();
+    _storm?.dispose();
     _picture?.dispose();
     super.dispose();
   }
@@ -206,6 +216,18 @@ class _IceEffectsHostState extends State<IceEffectsHost>
     anim.forward().whenComplete(() {
       if (!mounted || _burst != anim) return;
       setState(() => _burst = null);
+      anim.dispose();
+    });
+  }
+
+  void storm() {
+    if (_storm != null) return;
+    final anim = AnimationController(
+        vsync: this, duration: const Duration(seconds: 8));
+    setState(() => _storm = anim);
+    anim.forward().whenComplete(() {
+      if (!mounted) return;
+      setState(() => _storm = null);
       anim.dispose();
     });
   }
@@ -278,6 +300,7 @@ class _IceEffectsHostState extends State<IceEffectsHost>
     final fall = _fall;
     final picture = _picture;
     final burst = _burst;
+    final storm = _storm;
     return Stack(fit: StackFit.expand, children: [
       RepaintBoundary(
         key: _pane,
@@ -289,6 +312,8 @@ class _IceEffectsHostState extends State<IceEffectsHost>
             ),
         ]),
       ),
+      if (storm != null)
+        IgnorePointer(child: CustomPaint(painter: _StormPainter(storm))),
       if (burst != null)
         IgnorePointer(
           child: LayoutBuilder(
@@ -312,6 +337,52 @@ class _IceEffectsHostState extends State<IceEffectsHost>
         ),
     ]);
   }
+}
+
+/// Snow driven sideways in three depths, with gusts. Comes up, blows itself
+/// out.
+class _StormPainter extends CustomPainter {
+  _StormPainter(this.anim) : super(repaint: anim);
+  final Animation<double> anim;
+
+  static final List<(double, double, double)> _flakes = () {
+    final random = math.Random(7);
+    return List.generate(
+        420,
+        (_) => (
+              random.nextDouble(),
+              random.nextDouble(),
+              .25 + math.pow(random.nextDouble(), 2) * .75
+            ));
+  }();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = anim.value;
+    final power =
+        math.min(1.0, math.min(t / .15, (1 - t) / .3)).clamp(0.0, 1.0);
+    final seconds = t * 8;
+    canvas.drawRect(Offset.zero & size,
+        Paint()..color = Colors.white.withValues(alpha: .07 * power));
+    final gust = seconds + math.sin(seconds * 1.7) * .22;
+    final paint = Paint()..strokeCap = StrokeCap.round;
+    final wide = size.width + 160, high = size.height + 80;
+    for (final (x, y, near) in _flakes) {
+      final at = Offset(
+        wide - (x * wide + gust * 900 * near) % wide - 80,
+        (y * high + gust * 260 * near + math.sin(seconds * 3 + x * 40) * 10) %
+                high -
+            40,
+      );
+      paint
+        ..strokeWidth = .8 + near * 2.6
+        ..color = Colors.white.withValues(alpha: (.2 + near * .65) * power);
+      canvas.drawLine(at, at + Offset(26, -8) * near, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StormPainter old) => old.anim != anim;
 }
 
 /// One crystal thrown off when a show is finished.

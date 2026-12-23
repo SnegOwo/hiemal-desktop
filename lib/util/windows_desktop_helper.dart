@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/tray/tray_panel.dart';
@@ -394,7 +395,9 @@ class WindowsDesktopHelper extends TrayListener {
         final id = int.parse(parts[1]);
         final show =
             WatchingNow.i.entries.where((e) => e.id == id).firstOrNull;
-        if (show != null) await WatchingNow.i.step(show);
+        if (show != null && await WatchingNow.i.step(show)) {
+          SnowFriend.i.watched(show.episodes, finished: show.atCap);
+        }
       case 'quit':
         await quit();
     }

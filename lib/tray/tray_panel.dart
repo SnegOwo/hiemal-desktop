@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/main.dart';
@@ -83,6 +84,9 @@ class _TrayPanelState extends State<TrayPanel> {
   Future<void> _watched(WatchEntry show) async {
     _notice(undo: show);
     final saved = await WatchingNow.i.step(show);
+    if (saved) {
+      SnowFriend.i.watched(show.episodes, finished: show.atCap);
+    }
     if (!mounted || saved) return;
     _notice(failed: "Couldn't save that episode.");
   }
@@ -90,6 +94,7 @@ class _TrayPanelState extends State<TrayPanel> {
   void _takeBack(WatchEntry show) {
     _notice();
     unawaited(WatchingNow.i.step(show, -1));
+    SnowFriend.i.unwatched();
   }
 
   Future<void> _open(int page) async {

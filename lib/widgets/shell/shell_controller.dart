@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The one place the window chrome (sidebar, title bar, palette) and the
@@ -58,6 +59,7 @@ class ShellController {
   Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
     collapsed.value = prefs.getBool(_collapsedKey) ?? false;
+    await SnowFriend.i.load();
   }
 
   Future<void> toggleSidebar() async {
