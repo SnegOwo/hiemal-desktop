@@ -390,8 +390,8 @@ class SnowFriendHost extends StatefulWidget {
 
   final DateTime Function() clock;
 
-  /// Floor space it needs.
-  static const double height = 66;
+  /// Room it needs under the shows. A tall hat may reach a little past it.
+  static const double height = 48;
 
   @override
   State<SnowFriendHost> createState() => _SnowFriendHostState();
@@ -861,10 +861,16 @@ class SnowWardrobe extends StatelessWidget {
                       : '${friend.episodes} episodes watched together.',
               style: quiet),
           const SizedBox(height: 14),
-          Wrap(spacing: 10, runSpacing: 10, children: [
-            for (final outfit in Outfit.values)
-              _piece(p, outfit, friend, quiet),
-          ]),
+          LayoutBuilder(builder: (context, box) {
+            // One row when it fits, two even ones when it does not.
+            final across = box.maxWidth >= 520 ? 6 : 3;
+            final width = math.min(
+                116.0, (box.maxWidth - 10 * (across - 1)) / across - .01);
+            return Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final outfit in Outfit.values)
+                SizedBox(width: width, child: _piece(p, outfit, friend, quiet)),
+            ]);
+          }),
           const SizedBox(height: 10),
           MergeSemantics(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -884,7 +890,7 @@ class SnowWardrobe extends StatelessWidget {
     final on = friend.wears == outfit;
     final left = outfit.episodes - friend.episodes;
     return SizedBox(
-      width: 108,
+      width: double.infinity,
       child: Semantics(
         button: owned,
         selected: on,

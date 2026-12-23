@@ -5,6 +5,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hiemal/util/watching_now.dart';
+import 'package:hiemal/widgets/shell/sidebar.dart';
 import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -57,6 +59,24 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     await friend.load();
     expect((friend.episodes, friend.wears), (3, Outfit.scarf));
+  });
+
+  test('it watches along, but only when the episode was really saved', () async {
+    final save = WatchingNow.i.save;
+    addTearDown(() => WatchingNow.i.save = save);
+    final show = WatchEntry(
+        id: 1,
+        title: 'Show',
+        picture: null,
+        episodes: 4,
+        total: 12,
+        isMal: false);
+    WatchingNow.i.save = (_, __, ___) async => false;
+    await stepWithNotice(show);
+    expect((show.episodes, friend.episodes), (4, 0));
+    WatchingNow.i.save = (_, __, ___) async => true;
+    await stepWithNotice(show);
+    expect((show.episodes, friend.episodes), (5, 1));
   });
 
   testWidgets('says something when poked and stops by itself', (tester) async {
