@@ -63,17 +63,17 @@ void main() {
   });
 
   Future<void> show(WidgetTester tester, CalendarLoader load,
-      {Size size = const Size(940, 680)}) async {
+      {Size size = const Size(940, 680), bool light = false}) async {
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(),
+      theme: light ? ThemeData.light() : ThemeData.dark(),
       localizationsDelegates: const [S.delegate],
       home: RepaintBoundary(
         key: const Key('shot'),
         child: Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: light ? Colors.white : Colors.black,
           body: CalendarView(load: load, clock: () => now),
         ),
       ),
@@ -287,5 +287,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await shot('cal-all');
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, loadSample, light: true);
+    await shot('cal-light');
+    await tester.tap(find.text('Everything'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await shot('cal-light-all');
   });
 }

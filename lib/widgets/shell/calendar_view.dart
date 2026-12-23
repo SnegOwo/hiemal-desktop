@@ -417,6 +417,10 @@ class _CalendarViewState extends State<CalendarView>
     final out = today
         ? airings.where((e) => !e.at.isAfter(now)).toList()
         : const <Airing>[];
+    final latest = [...out]..sort((a, b) {
+        final byTime = b.at.compareTo(a.at);
+        return byTime != 0 ? byTime : b.popularity.compareTo(a.popularity);
+      });
     final parts = <String, List<Airing>>{};
     for (final airing in airings.skip(out.length)) {
       final part = switch (airing.at.hour) {
@@ -435,7 +439,7 @@ class _CalendarViewState extends State<CalendarView>
         ),
       for (final MapEntry(key: name, value: list) in parts.entries)
         _part(name, list, week, now, p),
-      if (out.isNotEmpty) _part('Already out', out, week, now, p),
+      if (out.isNotEmpty) _part('Already out', latest, week, now, p),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
