@@ -28,6 +28,9 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
 - **Somebody lives in the sidebar.** A snowman. It watches along, and earns
   clothes for the episodes you see together. Poke it, pick it up, drop it from
   too high. It sleeps at night. You can send it outside in About, but why.
+- **Dig one up.** Can't pick? Something from your plan to watch is frozen in a
+  block. Hit it three times. Short, long or a film, if the evening has limits.
+  It's in Explore, and in Ctrl+K.
 - Finish a show and you'll know.
 - Ask Ctrl+K for a blizzard.
 - **A calendar worth checking.** Your week side by side, the next episode on its

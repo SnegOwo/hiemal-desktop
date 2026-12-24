@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hiemal/widgets/shell/dig_up.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/maluser.dart';
@@ -489,6 +490,15 @@ class _ExplorePageState extends State<ExplorePage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          if (isAnime && ShellScope.of(context)) ...[
+            _randomButton(
+              'Dig one up',
+              Icons.ac_unit,
+              () => gotoPage(context: context, newPage: const DigUpPage()),
+              primary: true,
+            ),
+            SB.w10,
+          ],
           _randomButton(
             S.current.Random,
             Icons.shuffle,
@@ -504,7 +514,7 @@ class _ExplorePageState extends State<ExplorePage> {
                 loadingBuilder: (_) => RandomLoadingSheet(text: text),
               );
             },
-            primary: true,
+            primary: !(isAnime && ShellScope.of(context)),
           ),
           SB.w10,
           _randomButton(

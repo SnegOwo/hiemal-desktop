@@ -326,7 +326,7 @@ class _IceEffectsHostState extends State<IceEffectsHost>
       if (fall != null && picture != null)
         IgnorePointer(
           child: CustomPaint(
-            painter: _ShardPainter(
+            painter: IceShardPainter(
               fall: fall,
               picture: picture,
               shards: _shards,
@@ -479,8 +479,9 @@ class _CrackPainter extends CustomPainter {
   bool shouldRepaint(_CrackPainter old) => old.crack != crack;
 }
 
-class _ShardPainter extends CustomPainter {
-  _ShardPainter({
+/// [picture] in pieces, falling away from [origin].
+class IceShardPainter extends CustomPainter {
+  IceShardPainter({
     required this.fall,
     required this.picture,
     required this.shards,
@@ -493,6 +494,7 @@ class _ShardPainter extends CustomPainter {
   final List<List<Offset>> shards;
   final Offset origin;
   final double pixelRatio;
+  List<Path>? _paths;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -500,6 +502,12 @@ class _ShardPainter extends CustomPainter {
         0, 0, picture.width.toDouble(), picture.height.toDouble());
     final target = Offset.zero & (source.size / pixelRatio);
     final reach = size.longestSide;
+    final paths = _paths ??= [
+      // The outer pieces reach past the pane; only what was there can fall.
+      for (final shard in shards)
+        Path.combine(PathOperation.intersect, Path()..addPolygon(shard, true),
+            Path()..addRect(target)),
+    ];
     for (var i = 0; i < shards.length; i++) {
       final shard = shards[i];
       final centre =
@@ -517,7 +525,7 @@ class _ShardPainter extends CustomPainter {
       canvas.rotate(spin * t * t);
       canvas.scale(1 - .12 * t);
       canvas.translate(-centre.dx, -centre.dy);
-      final path = Path()..addPolygon(shard, true);
+      final path = paths[i];
       canvas.save();
       canvas.clipPath(path);
       canvas.drawImageRect(
@@ -542,7 +550,7 @@ class _ShardPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ShardPainter old) =>
+  bool shouldRepaint(IceShardPainter old) =>
       old.picture != picture || old.shards != shards;
 }
 

@@ -1,6 +1,7 @@
 import 'dart:collection';
 import 'dart:io';
 
+import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal/cache/book_marks.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/enums.dart';
@@ -271,7 +272,7 @@ class _BookMarksWidgetState extends State<BookMarksWidget> {
         alignment: Alignment.topCenter,
         child: Padding(
           padding: const EdgeInsets.only(top: 35.0),
-          child: title('${S.current.Nothing_bookmarked_in} $type'),
+          child: SnowEmpty('${S.current.Nothing_bookmarked_in} $type'),
         ),
       );
     } else {

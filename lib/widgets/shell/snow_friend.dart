@@ -108,6 +108,9 @@ class SnowFriend extends ChangeNotifier {
   }
 
   void blizzard() => _host?._blizzard();
+
+  /// Something worth a word happened elsewhere in the window.
+  void say(String line) => _host?._remark(line);
 }
 
 /// How the snowman stands at one moment.
@@ -631,6 +634,12 @@ class _SnowFriendHostState extends State<SnowFriendHost>
     });
   }
 
+  void _remark(String line) {
+    _awakeAt = _now;
+    _hop(140);
+    _say(line);
+  }
+
   void _poke() {
     final slept = _pose.asleep;
     _awakeAt = _now;
@@ -924,6 +933,35 @@ class SnowWardrobe extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// An empty page, with somebody in it.
+class SnowEmpty extends StatelessWidget {
+  const SnowEmpty(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = HiemalPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ExcludeSemantics(
+          child: CustomPaint(
+            size: _size * 1.5,
+            painter: SnowmanPainter(
+                pose: SnowPose()..look = const Offset(-.6, .8),
+                outfit: SnowFriend.i.wears),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(text,
+            textAlign: TextAlign.center,
+            style:
+                TextStyle(fontFamily: 'Geist', fontSize: 14, color: p.lantern)),
+      ]),
     );
   }
 }

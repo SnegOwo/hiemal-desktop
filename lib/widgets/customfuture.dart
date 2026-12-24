@@ -1,3 +1,4 @@
+import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/extensions.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -316,7 +317,7 @@ class _InfinitePaginationState<T> extends State<InfinitePagination<T>> {
       final filtered =
           transformItems(widget.customFilterBuilder!(_itemList));
       if (filtered.expand((e) => e).isEmpty)
-        return SizedBox.expand(child: showNoContent());
+        return Center(child: SnowEmpty(S.current.No_Content));
       return ListView.builder(
         itemCount: filtered.length,
         controller: _scrollController,
@@ -336,7 +337,8 @@ class _InfinitePaginationState<T> extends State<InfinitePagination<T>> {
           firstPageErrorIndicatorBuilder:
               widget.firstPageErrorIndicatorBuilder ?? (_) => showErrorImage(),
           noItemsFoundIndicatorBuilder:
-              widget.noItemsFoundIndicatorBuilder ?? (_) => showNoContent(),
+              widget.noItemsFoundIndicatorBuilder ??
+                  (_) => SnowEmpty(S.current.No_Content),
           noMoreItemsIndicatorBuilder: (_) =>
               showNoContent(text: S.current.NoMoreItemsFound),
           itemBuilder: (_, item, index) =>

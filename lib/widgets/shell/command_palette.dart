@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hiemal/widgets/shell/dig_up.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -245,6 +246,16 @@ class _PaletteState extends State<_Palette> {
             run: () => _go(ContentDetailedScreen(
                 category: 'anime', id: entry.id, node: entry.detailNode)),
           ),
+      if (_query.isEmpty ||
+          _query.length >= 3 &&
+              const ['what should i watch', 'dig one up', 'random', 'pick']
+                  .any((words) => words.startsWith(_query.toLowerCase())))
+        PaletteHit(
+          group: 'Black Ice',
+          title: 'What should I watch?',
+          icon: Icons.ac_unit,
+          run: () => _go(const DigUpPage()),
+        ),
       if (_query.length >= 3 &&
           (kReleaseName.toLowerCase().startsWith(_query.toLowerCase()) ||
               'break the ice'.startsWith(_query.toLowerCase())))

@@ -133,6 +133,8 @@ void main() {
     shell.openPalette();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('palette-field')), findsOneWidget);
+    // Past "What should I watch?" and Home.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();

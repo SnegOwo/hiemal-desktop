@@ -1,3 +1,4 @@
+import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal/util/genre_lookup.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -1088,7 +1089,7 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
         var _results =
             (searchResult as AllSearchResult).allData![e.value] ?? [];
         if (_results.isEmpty) {
-          return showNoContent();
+          return Center(child: SnowEmpty(S.current.No_Content));
         } else {
           return ListView(
             padding: EdgeInsets.zero,
