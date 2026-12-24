@@ -1,3 +1,4 @@
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/api/auth/auth.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/constant.dart';
@@ -144,7 +145,7 @@ class _SeasonalScreenState extends State<SeasonalScreen>
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.transparent,
-      automaticallyImplyLeading: true,
+      automaticallyImplyLeading: !ShellScope.of(context),
       pinned: true,
       primary: true,
       toolbarHeight: kToolbarHeight,

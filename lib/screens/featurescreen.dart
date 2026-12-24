@@ -1,5 +1,6 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/shimmecolor.dart';
 import 'package:hiemal/util/image_decode.dart';
@@ -87,7 +88,7 @@ class _FeaturedScreenState extends State<FeaturedScreen> {
     return CFutureBuilder<Featured>(
       future: featuredArticleFuture,
       loadingChild: Scaffold(
-        appBar: AppBar(title: Text(widget.featureTitle ?? '')),
+        appBar: AppBar(automaticallyImplyLeading: !ShellScope.of(context), title: Text(widget.featureTitle ?? '')),
         body: ShimmerColor(
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,7 +128,8 @@ class _FeaturedScreenState extends State<FeaturedScreen> {
                         SizedBox(
                           height: kToolbarHeight,
                           child: AppBar(
-                            leading: BackButton(),
+                            automaticallyImplyLeading: !ShellScope.of(context),
+                            leading: ShellScope.of(context) ? null : BackButton(),
                             backgroundColor: Colors.transparent,
                             elevation: 0,
                           ),

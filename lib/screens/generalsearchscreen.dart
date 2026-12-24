@@ -1,3 +1,4 @@
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal/util/genre_lookup.dart';
 import 'dart:convert';
@@ -1867,7 +1868,7 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
                     isSpecialQuery = false;
                   });
                 }
-              } else {
+              } else if (!ShellScope.of(context)) {
                 if (widget.onClose != null) {
                   widget.onClose!();
                   return;
@@ -1877,7 +1878,10 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
             },
             icon: Icon(snapshot.data != null && snapshot.data!.isNotBlank
                 ? Icons.clear
-                : Icons.arrow_back),
+                // On desktop the way back is in the title bar.
+                : ShellScope.of(context)
+                    ? Icons.search
+                    : Icons.arrow_back),
           ),
         );
       },

@@ -1,4 +1,5 @@
 import 'package:auto_size_text/auto_size_text.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/api/malforum.dart';
@@ -456,7 +457,9 @@ class _ForumPostsScreenState extends State<ForumPostsScreen> {
         floating: false,
         snap: false,
         automaticallyImplyLeading:
-            widget.showAppbar && selectedPosts.length <= 0,
+            widget.showAppbar &&
+                selectedPosts.length <= 0 &&
+                !ShellScope.of(context),
         title: selectedPosts.length > 0
             ? _sharePrefix
             : (c.scrollOffset > 120 ? Text(forumTopic?.title ?? '') : null),

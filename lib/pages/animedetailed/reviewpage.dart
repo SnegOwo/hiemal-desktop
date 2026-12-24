@@ -1,3 +1,4 @@
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/stagger.dart';
@@ -240,6 +241,7 @@ class _ContentReviewPageState extends State<ContentReviewPage> {
 
   SliverAppBar _buildSliverAppBar(List<AnimeReviewHtml> filteredReviews) {
     return SliverAppBar(
+      automaticallyImplyLeading: !ShellScope.of(context),
       toolbarHeight: kToolbarHeight,
       pinned: true,
       floating: true,

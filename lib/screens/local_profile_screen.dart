@@ -5,6 +5,7 @@ import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/api/auth/auth.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -112,7 +113,7 @@ class _LocalProfileScreenState extends State<LocalProfileScreen> {
     if (widget.listOnly) {
       return Scaffold(
         backgroundColor: isDesktop ? Colors.transparent : scheme.frost,
-        appBar: AppBar(title: Text('your lists')),
+        appBar: AppBar(automaticallyImplyLeading: !ShellScope.of(context), title: Text('your lists')),
         body: service.watched.isEmpty
             ? LayoutBuilder(
                 builder: (context, constraints) {
@@ -218,6 +219,7 @@ class _LocalProfileScreenState extends State<LocalProfileScreen> {
     return Scaffold(
       backgroundColor: isDesktop ? Colors.transparent : scheme.frost,
       appBar: AppBar(
+        automaticallyImplyLeading: !ShellScope.of(context),
         title: Text('hiemal'),
         actions: [
           IconButton(

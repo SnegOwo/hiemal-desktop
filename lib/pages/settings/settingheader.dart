@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/main.dart';
 import 'package:hiemal/widgets/background.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
@@ -102,7 +103,8 @@ class SettingsSliverHeader extends StatelessWidget {
         return true;
       },
       child: SliverAppBar(
-        automaticallyImplyLeading: showBackButton && !expanded,
+        automaticallyImplyLeading:
+            showBackButton && !expanded && !ShellScope.of(context),
         pinned: true,
         // Static pinned (no expandedHeight/collapse), like the other
         // tabs. Backdrop spans the FULL pinned bar height and ends flush

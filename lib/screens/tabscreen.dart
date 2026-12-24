@@ -1,3 +1,4 @@
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/screens/plainscreen.dart';
 import 'package:hiemal/widgets/customfuture.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
@@ -73,6 +74,7 @@ class _TabScreenState<T> extends State<TabScreen<T>> {
       child: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           SliverAppBar(
+            automaticallyImplyLeading: !ShellScope.of(context),
             pinned: true,
             floating: true,
             expandedHeight: 340,

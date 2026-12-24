@@ -143,6 +143,7 @@ class AllRankingWidget extends StatelessWidget {
     if (fullScreen) {
       return Scaffold(
         appBar: AppBar(
+          automaticallyImplyLeading: !ShellScope.of(context),
           title: Text(
             '${S.current.Categories} $category',
           ),

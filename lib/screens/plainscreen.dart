@@ -1,3 +1,4 @@
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/screens/generalsearchscreen.dart';
 import 'package:hiemal/widgets/custombutton.dart';
@@ -22,7 +23,10 @@ class PlainScreen extends StatelessWidget {
 }
 
 AppBar simpleAppBar(String title, BuildContext context) {
-  return AppBar(title: Text(title), actions: [searchIconButton(context)]);
+  return AppBar(
+      automaticallyImplyLeading: !ShellScope.of(context),
+      title: Text(title),
+      actions: [searchIconButton(context)]);
 }
 
 IconButton searchIconButton(BuildContext context) =>
@@ -59,6 +63,7 @@ class TitlebarScreen extends StatelessWidget {
       floatingActionButton: floatingActionButton,
       appBar: useAppbar
           ? AppBar(
+              automaticallyImplyLeading: !ShellScope.of(context),
               actions: _actions,
               title: Text(appbarTitle ?? 'Hiemal', style: TextStyle()),
             )

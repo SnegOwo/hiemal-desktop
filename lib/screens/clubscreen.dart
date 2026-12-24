@@ -1,3 +1,4 @@
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/enums.dart';
@@ -192,6 +193,7 @@ class _ClubScreenState extends State<ClubScreen> {
             },
           );
     return SliverAppBar(
+      automaticallyImplyLeading: !ShellScope.of(context),
       expandedHeight: 240.0,
       pinned: true,
       // Transparent: flexible header backs the toolbar, tab gradient fades.

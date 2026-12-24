@@ -1,3 +1,4 @@
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/widgets/common/app_refresh_indicator.dart';
 import 'package:hiemal/api/auth/auth.dart';
 import 'package:hiemal/api/malforum.dart';
@@ -96,6 +97,7 @@ class _ForumTopicsScreenLessState extends State<ForumTopicsScreenLess> {
                   SizedBox(
                     height: kToolbarHeight + MediaQuery.of(context).padding.top,
                     child: AppBar(
+                      automaticallyImplyLeading: !ShellScope.of(context),
                       elevation: 0, scrolledUnderElevation: 0,
                       title: Text(widget.title ?? ''),
                       actions: widget.actions ?? [searchIconButton(context)],
@@ -141,6 +143,7 @@ class _ForumTopicsScreenLessState extends State<ForumTopicsScreenLess> {
             SizedBox(
               height: kToolbarHeight + MediaQuery.of(context).padding.top,
               child: AppBar(
+                automaticallyImplyLeading: !ShellScope.of(context),
                 elevation: 0, scrolledUnderElevation: 0,
                 title: Text(widget.title ?? ''),
                 actions: widget.actions ?? [searchIconButton(context)],
@@ -214,6 +217,7 @@ class _ForumTopicsScreenState extends State<ForumTopicsScreen> {
       appBar: isTablet
           ? null
             : AppBar(
+              automaticallyImplyLeading: !ShellScope.of(context),
               elevation: 0,
               scrolledUnderElevation: 0,
               title: Text(widget.title ?? ''),

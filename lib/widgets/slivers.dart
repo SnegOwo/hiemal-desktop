@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/widgets/hiemal/fade_strip.dart';
 
 class SliverWrapper extends StatelessWidget {
@@ -93,7 +94,7 @@ class SliverAppBarWrapper extends StatelessWidget {
           );
     return SliverLayoutBuilder(
       builder: (p0, c) => SliverAppBar(
-        automaticallyImplyLeading: implyLeading,
+        automaticallyImplyLeading: implyLeading && !ShellScope.of(p0),
         pinned: true,
         floating: true,
         snap: snap,
