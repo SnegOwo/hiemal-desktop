@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/enums.dart';
@@ -83,6 +86,12 @@ class AllRankingWidget extends StatelessWidget {
               'bypopularity' => Icons.trending_up_rounded,
               'favorite' => Icons.favorite_border,
               'all' => Icons.star_outline_rounded,
+              'airing' => Icons.sensors_rounded,
+              'movie' => Icons.movie_outlined,
+              'tv' => Icons.tv_rounded,
+              'ova' => Icons.album_outlined,
+              'ona' => Icons.language_rounded,
+              'special' => Icons.auto_awesome_outlined,
               _ => Icons.ac_unit_rounded,
             },
             text: text,
@@ -142,6 +151,13 @@ class AllRankingWidget extends StatelessWidget {
       );
     }
 
+    if (ShellScope.of(context)) {
+      return cardGrid([
+        for (final entry in _rankingMap.entries)
+          rankingTile(context, _rankingTypeMap[entry.key], entry.value),
+      ]);
+    }
+
     return Container(
       height: 108,
       child: ListView.builder(
@@ -161,6 +177,20 @@ class AllRankingWidget extends StatelessWidget {
   }
 }
 
+/// Desktop: all of them in view, in even columns, nothing off the edge.
+Widget cardGrid(List<Widget> cards) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: LayoutBuilder(builder: (context, box) {
+        const gap = 12.0;
+        final across = math.max(1, (box.maxWidth + gap) ~/ (190 + gap));
+        final width = (box.maxWidth - gap * (across - 1)) / across - .01;
+        return Wrap(spacing: gap, runSpacing: gap, children: [
+          for (final card in cards)
+            SizedBox(width: width, height: 60, child: card),
+        ]);
+      }),
+    );
+
 Widget imageTextCard({
   required BuildContext context,
   IconData icon = Icons.ac_unit_rounded,
@@ -171,9 +201,10 @@ Widget imageTextCard({
   String? meta,
 }) {
   final palette = HiemalPalette.of(context);
+  final dense = ShellScope.of(context);
   final fallback = ColoredBox(
     color: palette.drift,
-    child: Icon(icon, color: palette.glacier),
+    child: Icon(icon, size: dense ? 18 : null, color: palette.glacier),
   );
   return SizedBox(
     width: 232,
@@ -185,14 +216,14 @@ Widget imageTextCard({
           color: palette.snowbank,
           borderRadius: borderRadius,
         ),
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.all(dense ? 8 : 12),
         child: Row(
           children: [
             SizedBox(
-              width: 56,
-              height: 72,
+              width: dense ? 34 : 56,
+              height: dense ? 44 : 72,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(dense ? 8 : 16),
                 child: imageUrl == null
                     ? fallback
                     : Image.network(
@@ -209,7 +240,7 @@ Widget imageTextCard({
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Flexible(child: Text(text, maxLines: 3,
+                  Flexible(child: Text(text, maxLines: dense ? 1 : 3,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall)),
                   if (meta != null)

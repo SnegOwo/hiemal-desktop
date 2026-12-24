@@ -1,5 +1,6 @@
 import 'package:auto_size_text/auto_size_text.dart';
 
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/maps.dart';
@@ -70,29 +71,32 @@ class AllGenreWidget extends StatelessWidget {
       return map;
     });
 
+    final cards = [
+      for (final entry in map.entries)
+        imageTextCard(
+          context: context,
+          onTap: () =>
+              _showGenresDialog(context, entry.key, entry.value, category),
+          icon: switch (entry.key) {
+            'Genres' => Icons.category_outlined,
+            'Themes' => Icons.layers_outlined,
+            'Demographics' => Icons.people_outline,
+            _ => Icons.ac_unit_rounded,
+          },
+          text: entry.key,
+          meta: '${entry.value.length}',
+        ),
+    ];
+    if (ShellScope.of(context)) return cardGrid(cards);
     return SizedBox(
       height: 108,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20.0),
         children: [
-          for (final entry in map.entries)
+          for (final card in cards)
             Padding(
-              padding: const EdgeInsets.fromLTRB(5, 0, 5, 12),
-              child: imageTextCard(
-                context: context,
-                onTap: () => _showGenresDialog(
-                    context, entry.key, entry.value, category),
-                icon: switch (entry.key) {
-                  'Genres' => Icons.category_outlined,
-                  'Themes' => Icons.layers_outlined,
-                  'Demographics' => Icons.people_outline,
-                  _ => Icons.ac_unit_rounded,
-                },
-                text: entry.key,
-                meta: '${entry.value.length}',
-              ),
-            ),
+                padding: const EdgeInsets.fromLTRB(5, 0, 5, 12), child: card),
         ],
       ),
     );
@@ -155,8 +159,9 @@ class GenreSheet extends StatelessWidget {
               ),
               SB.lh20,
               SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount:
+                      (MediaQuery.sizeOf(context).width ~/ 260).clamp(2, 6),
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
                   // 128 (was 104): room for the 48dp info hit area in tiles.

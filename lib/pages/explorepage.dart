@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hiemal/widgets/shell/season_picker.dart';
 import 'package:hiemal/widgets/shell/dig_up.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/api/hiemalapi.dart';
@@ -86,6 +87,7 @@ class _ExplorePageState extends State<ExplorePage> {
     // Use isExpandedOrLarger for consistency with homescreen navigation logic
     // Medium screens (600-839dp) should still show AppBarHome
     final isTablet = ResponsiveHelper.isExpandedOrLarger(context);
+    final seasonsFirst = isAnime && ShellScope.of(context);
     return CustomScrollView(
       slivers: [
         if (ShellScope.of(context))
@@ -93,13 +95,16 @@ class _ExplorePageState extends State<ExplorePage> {
         else
           _buildAnimeMangaPicker(isTablet),
         _wrapSliver(_randomPickerWidget),
+        // The seasons come first where they are worth looking at.
+        if (seasonsFirst) _wrapSliver(slivers.first),
         _wrapSliver(_leadingWidget(VisibleSection(
             S.current.Categories, AllRankingWidget(category: category)))),
         _wrapSliver(AllGenreWidget(category: category)),
         SliverList(
           delegate: SliverChildBuilderDelegate(
-            (context, index) => slivers.elementAt(index),
-            childCount: slivers.length,
+            (context, index) =>
+                slivers.elementAt(index + (seasonsFirst ? 1 : 0)),
+            childCount: slivers.length - (seasonsFirst ? 1 : 0),
           ),
         ),
         SB.lh80,
@@ -111,7 +116,9 @@ class _ExplorePageState extends State<ExplorePage> {
 
   List<Widget> get _animeSlivers => [
         _leadingWidget(
-          VisibleSection(S.current.Seasonal, LayoutBuilder(
+          VisibleSection(S.current.Seasonal, ShellScope.of(context)
+              ? const SeasonPicker()
+              : LayoutBuilder(
             builder: (context, bounds) {
               // The shared seasonal row has two unconstrained buttons.
               final width = (bounds.maxWidth - 2 * horizPadding - 10) / 2;

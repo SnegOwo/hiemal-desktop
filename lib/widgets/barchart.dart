@@ -1,4 +1,4 @@
-﻿import 'package:collection/collection.dart';
+import 'package:collection/collection.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/widgets/loading/expandedwidget.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -56,7 +56,7 @@ class _ExpandedCardState extends State<ExpandedCard> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    Flexible(
+                    Expanded(
                       child: Text(
                         widget.title,
                         maxLines: 1,
@@ -65,7 +65,7 @@ class _ExpandedCardState extends State<ExpandedCard> {
                       ),
                     ),
                     if (widget.actions != null) ...[
-                      Expanded(child: SB.w10),
+                      SB.w10,
                       ...widget.actions!,
                     ],
                   ],

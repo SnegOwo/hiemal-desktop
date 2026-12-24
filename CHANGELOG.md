@@ -31,6 +31,8 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
 - **Dig one up.** Can't pick? Something from your plan to watch is frozen in a
   block. Hit it three times. Short, long or a film, if the evening has limits.
   It's in Explore, and in Ctrl+K.
+- **Seasons have weather.** Explore opens on snow, petals, sun and falling
+  leaves. One click and you're in that season.
 - Finish a show and you'll know.
 - Ask Ctrl+K for a blizzard.
 - **A calendar worth checking.** Your week side by side, the next episode on its
