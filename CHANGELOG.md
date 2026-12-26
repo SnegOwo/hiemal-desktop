@@ -34,7 +34,8 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
   It's in Explore, and in Ctrl+K.
 - **Seasons have weather.** Explore opens on snow, petals, sun and falling
   leaves. One click and you're in that season.
-- Finish a show and you'll know.
+- **Finishing a show is a moment.** The poster, the hours you gave it, and a
+  score in one click. Expect comments. Then dig up the next one.
 - Ask Ctrl+K for a blizzard.
 - **A calendar worth checking.** Your week side by side, the next episode on its
   own artwork counting down the seconds, and a line where now is. Flip through

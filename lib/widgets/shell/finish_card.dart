@@ -137,6 +137,7 @@ class _FinishCardState extends State<FinishCard> {
         constraints: const BoxConstraints(maxWidth: 480),
         child: IceSurface(
           radius: 26,
+          opacity: 1,
           child: Material(
             type: MaterialType.transparency,
             child: Padding(
@@ -149,9 +150,9 @@ class _FinishCardState extends State<FinishCard> {
                         borderRadius: HiemalShape.poster,
                         boxShadow: [
                           BoxShadow(
-                              color: Color(0x80000000),
-                              blurRadius: 36,
-                              offset: Offset(0, 16)),
+                              color: Color(0x59000000),
+                              blurRadius: 28,
+                              offset: Offset(0, 12)),
                         ],
                       ),
                       child: ClipRRect(
