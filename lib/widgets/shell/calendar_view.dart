@@ -171,16 +171,19 @@ class _CalendarViewState extends State<CalendarView>
       padding: const EdgeInsets.fromLTRB(20, 4, 16, 14),
       child: Row(children: [
         Flexible(
-          child: Text(S.current.Calendar,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -1,
-                color: p.glacier,
-              )),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(S.current.Calendar,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -1,
+                  color: p.glacier,
+                )),
+          ),
         ),
         const SizedBox(width: 18),
         ChromeButton(
@@ -202,15 +205,8 @@ class _CalendarViewState extends State<CalendarView>
             icon: Icons.chevron_right,
             label: 'The week after',
             onTap: () => _goTo(_week + 1)),
-        AnimatedOpacity(
-          opacity: _week == 0 ? 0 : 1,
-          duration: HiemalMotion.fast,
-          child: IgnorePointer(
-            ignoring: _week == 0,
-            child: TextButton(
-                onPressed: () => _goTo(0), child: const Text('Today')),
-          ),
-        ),
+        if (_week != 0)
+          TextButton(onPressed: () => _goTo(0), child: const Text('Today')),
         const Spacer(),
         _Segments(
           labels: const ['My list', 'Everything'],

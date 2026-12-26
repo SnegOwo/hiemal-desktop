@@ -78,6 +78,9 @@ class SnowFriend extends ChangeNotifier {
   /// Living in the sidebar, as opposed to sent outside.
   bool home = true;
 
+  /// Said hello already: once per launch, however often it is rebuilt.
+  bool greeted = false;
+
   _SnowFriendHostState? _host;
 
   Future<void> load() async {
@@ -526,9 +529,6 @@ class _SnowFriendHostState extends State<SnowFriendHost>
   double _petted = 0;
   double _nextLook = 0;
   bool _rang = false;
-
-  /// Once per launch, however often the sidebar is rebuilt.
-  static bool _greeted = false;
   final List<double> _pokes = [];
 
   String? _line;
@@ -659,8 +659,8 @@ class _SnowFriendHostState extends State<SnowFriendHost>
       pose.squash += math.sin(_now * (pose.asleep ? 1.6 : 3)) * .05 * dt * 3;
     }
 
-    if (!_greeted && _now > 2.5) {
-      _greeted = true;
+    if (!SnowFriend.i.greeted && _now > 2.5) {
+      SnowFriend.i.greeted = true;
       final show = WatchingNow.i.entries.firstOrNull;
       _remark(snowGreeting(widget.clock(),
           show: show?.title, next: show == null ? null : show.episodes + 1));

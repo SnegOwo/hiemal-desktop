@@ -17,6 +17,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    friend.greeted = true;
     await friend.load();
   });
 
@@ -74,6 +75,18 @@ void main() {
     expect(at(3, 4, 20), 'Haikyuu, episode 13?');
     expect(at(3, 5, 8), 'morning.');
     expect(Occasion.on(DateTime(2026, 12, 28)), isNull);
+  });
+
+  testWidgets('says hello once, not every time it is rebuilt', (tester) async {
+    friend.greeted = false;
+    await show(tester, hour: 8);
+    await run(tester, 3.5);
+    expect(find.text('morning.'), findsOneWidget);
+    await run(tester, 4);
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, hour: 8);
+    await run(tester, 4);
+    expect(find.text('morning.'), findsNothing);
   });
 
   testWidgets('rings in the new year, once', (tester) async {
