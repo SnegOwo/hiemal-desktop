@@ -1,5 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:hiemal/util/year_recap.dart';
+import 'package:hiemal/widgets/shell/year_in_ice.dart';
 import 'package:hiemal/widgets/common/app_refresh_indicator.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -210,6 +212,13 @@ class _HomePageState extends State<HomePage> {
               slivers: [
                 if (ShellScope.of(context)) ...[
                   const SliverToBoxAdapter(child: HomeHero()),
+                  if (YearRecap.yearFor(DateTime.now()) case final year?)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                        child: YearDoor(year: year),
+                      ),
+                    ),
                   SliverToBoxAdapter(child: _chipsRow()),
                 ] else
                   _buildAppBar(isTablet),

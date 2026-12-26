@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hiemal/widgets/shell/year_in_ice.dart';
 import 'package:hiemal/widgets/shell/dig_up.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/constant.dart';
@@ -223,8 +224,8 @@ class _PaletteState extends State<_Palette> {
         if (mean != null) '★ ${mean.toStringAsFixed(2)}',
       ].join('  ·  '),
       picture: node.mainPicture?.medium ?? node.mainPicture?.large,
-      run: () => _go(ContentDetailedScreen(
-          category: category, id: node.id, node: node)),
+      run: () => _go(
+          ContentDetailedScreen(category: category, id: node.id, node: node)),
     );
   }
 
@@ -255,6 +256,20 @@ class _PaletteState extends State<_Palette> {
           title: 'What should I watch?',
           icon: Icons.ac_unit,
           run: () => _go(const DigUpPage()),
+        ),
+      if (_query.length >= 3 &&
+          [
+            'my year in ice',
+            'year',
+            'recap',
+            'wrapped',
+            '${recapYear(DateTime.now())}'
+          ].any((words) => words.startsWith(_query.toLowerCase())))
+        PaletteHit(
+          group: 'Black Ice',
+          title: 'My year in ice',
+          icon: Icons.ac_unit,
+          run: () => _go(YearInIcePage(year: recapYear(DateTime.now()))),
         ),
       if (_query.length >= 3 &&
           (kReleaseName.toLowerCase().startsWith(_query.toLowerCase()) ||

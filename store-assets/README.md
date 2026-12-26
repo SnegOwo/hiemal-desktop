@@ -13,6 +13,7 @@ flat `#111111` background.
 | `desktop-03-calendar.png` | 1600x900 | airing calendar with countdowns |
 | `desktop-04-explore.png` | 1600x900 | explore: categories, genres, ranking |
 | `desktop-06-dig.png` | 1424x890 | dig one up: a show from plan to watch, in ice |
+| `desktop-07-year.png` | 1424x890 | your year in ice: the months |
 | `desktop-05-settings.png` | 1600x900 | settings: theme, notifications, preferences |
 | `feature-graphic.png` | 1024x500 | wordmark left, app window bleeding off right |
 
