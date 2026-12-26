@@ -27,7 +27,8 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
 - **About is a slab of black ice** with the logo frozen in it. Move the light.
 - **Somebody lives in the sidebar.** A snowman. It watches along, and earns
   clothes for the episodes you see together. Poke it, pick it up, drop it from
-  too high. It sleeps at night. You can send it outside in About, but why.
+  too high. It sleeps at night, says hello, and knows when it's New Year. You can
+  send it outside in About, but why.
 - **Dig one up.** Can't pick? Something from your plan to watch is frozen in a
   block. Hit it three times. Short, long or a film, if the evening has limits.
   It's in Explore, and in Ctrl+K.
@@ -52,6 +53,7 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
   posters as the window grows. Sizes you set yourself are left alone.
 - Edges catch the light as your pointer goes by, and posters lean towards it.
 - Settings are grouped, open on About, and glide from one to the next.
+- Pages you open have one back button, not two.
 - Update notices can carry the name of the release.
 
 ### Fixed

@@ -15,13 +15,14 @@ void main() {
       ),
     ));
     final year = MalApi.getCurrentSeasonYear();
-    expect(find.text('Now'), findsOneWidget);
+    final now = find.textContaining(RegExp(r'^(Now|Starting)$'));
+    expect(now, findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
 
     await tester.tap(find.byIcon(Icons.chevron_left));
     await tester.pumpAndSettle();
     expect(find.text('${year - 1}'), findsOneWidget);
-    expect(find.text('Now'), findsNothing);
+    expect(now, findsNothing);
     await tester.tap(find.text('Winter'));
     expect(opened, (SeasonType.WINTER, year - 1));
     await tester.pumpAndSettle();

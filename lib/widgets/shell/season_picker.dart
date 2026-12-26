@@ -232,7 +232,12 @@ class _SeasonCardState extends State<_SeasonCard>
                         decoration: BoxDecoration(
                             color: p.ice,
                             borderRadius: BorderRadius.circular(8)),
-                        child: Text('Now',
+                        // The app moves on to a new season a few days early.
+                        child: Text(
+                            (DateTime.now().month - 1) ~/ 3 ==
+                                    widget.season.index
+                                ? 'Now'
+                                : 'Starting',
                             style: TextStyle(
                                 fontFamily: 'Geist',
                                 fontSize: 11,

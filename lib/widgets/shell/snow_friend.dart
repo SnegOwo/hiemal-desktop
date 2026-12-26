@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/util/windows_desktop_helper.dart';
+import 'package:hiemal/util/watching_now.dart';
 import 'package:hiemal/widgets/hiemal/ice_surface.dart';
+import 'package:hiemal/widgets/shell/black_ice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// What the snow friend can wear, and how many episodes each one costs.
@@ -21,6 +23,43 @@ enum Outfit {
   const Outfit(this.episodes, this.label);
   final int episodes;
   final String label;
+}
+
+/// Days it dresses up for, whatever it is wearing.
+enum Occasion {
+  christmas,
+  newYear,
+  halloween;
+
+  static Occasion? on(DateTime day) => switch ((day.month, day.day)) {
+        (12, >= 24 && <= 26) => christmas,
+        (12, 31) || (1, 1) => newYear,
+        (10, 31) => halloween,
+        _ => null,
+      };
+}
+
+/// What it says when the app opens. [show] is what you are in the middle of.
+String snowGreeting(DateTime now, {String? show, int? next}) {
+  switch (Occasion.on(now)) {
+    case Occasion.christmas:
+      return 'merry christmas. i am very in season.';
+    case Occasion.newYear:
+      return now.month == 1 ? 'new year. same snow.' : 'last one of the year?';
+    case Occasion.halloween:
+      return 'boo.';
+    case null:
+  }
+  final hour = now.hour;
+  if (hour < 5) return 'still up?';
+  if (show != null && next != null && now.day.isEven) {
+    return '$show, episode $next?';
+  }
+  return hour < 11
+      ? 'morning.'
+      : hour < 18
+          ? 'you came back.'
+          : 'good evening. one episode?';
 }
 
 /// The snowman who lives in the sidebar. Counts the episodes you watch
@@ -136,12 +175,14 @@ class SnowmanPainter extends CustomPainter {
   SnowmanPainter({
     required this.pose,
     required this.outfit,
+    this.occasion,
     this.silhouette,
     super.repaint,
   });
 
   final SnowPose pose;
   final Outfit outfit;
+  final Occasion? occasion;
 
   /// Flat, in this colour: something not earned yet.
   final Color? silhouette;
@@ -302,6 +343,15 @@ class SnowmanPainter extends CustomPainter {
 
   void _hat(Canvas canvas) {
     final edge = _line(const Color(0xFF9A9A9A), 1);
+    switch (occasion) {
+      case Occasion.christmas:
+        return _floppyHat(canvas);
+      case Occasion.newYear:
+        return _partyHat(canvas);
+      case Occasion.halloween:
+        return _pumpkin(canvas);
+      case null:
+    }
     switch (outfit) {
       case Outfit.none || Outfit.scarf:
         break;
@@ -366,6 +416,53 @@ class SnowmanPainter extends CustomPainter {
     }
   }
 
+  void _floppyHat(Canvas canvas) {
+    final sway = math.sin(pose.time * 2) * 1.2;
+    canvas.drawPath(
+        Path()
+          ..moveTo(-10.5, -5)
+          ..quadraticBezierTo(-9, -21, 5, -20)
+          ..quadraticBezierTo(15, -18, 15 + sway, -7)
+          ..quadraticBezierTo(11, -13, 10.5, -5)
+          ..close(),
+        _fill(_cloth));
+    canvas.drawCircle(Offset(15 + sway, -6), 3, _fill(_pale));
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTRB(-12, -8.4, 12, -3.8),
+            const Radius.circular(2.3)),
+        _fill(_pale));
+  }
+
+  void _partyHat(Canvas canvas) {
+    canvas.save();
+    canvas.rotate(-.16);
+    final cone = Path()
+      ..moveTo(-8, -8.5)
+      ..lineTo(0, -26)
+      ..lineTo(8, -8.5)
+      ..close();
+    canvas.drawPath(cone, _fill(_cloth));
+    canvas.save();
+    canvas.clipPath(cone);
+    for (final y in const [-11.0, -17.0, -23.0]) {
+      canvas.drawLine(Offset(-9, y + 2), Offset(9, y - 2), _line(_pale, 2));
+    }
+    canvas.restore();
+    canvas.drawCircle(const Offset(0, -26), 2.6, _fill(_pale));
+    canvas.restore();
+  }
+
+  /// Not a pumpkin on its head: its head in a pumpkin's lid.
+  void _pumpkin(Canvas canvas) {
+    for (final x in const [-6.0, 6.0, 0.0]) {
+      canvas.drawOval(
+          Rect.fromCenter(center: Offset(x, -11), width: 12, height: 12),
+          _fill(x == 0 ? const Color(0xFF8E8E8E) : _cloth));
+    }
+    canvas.drawLine(const Offset(0, -16), const Offset(2.5, -21),
+        _line(const Color(0xFF5E5E5E), 2.6));
+  }
+
   void _snore(Canvas canvas) {
     for (var i = 0; i < 3; i++) {
       final t = (pose.time * .32 + i / 3) % 1;
@@ -383,7 +480,10 @@ class SnowmanPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SnowmanPainter old) =>
-      old.outfit != outfit || old.silhouette != silhouette || old.pose != pose;
+      old.outfit != outfit ||
+      old.occasion != occasion ||
+      old.silhouette != silhouette ||
+      old.pose != pose;
 }
 
 /// The room the snow friend moves in: from the floor (the bottom edge) up.
@@ -424,6 +524,11 @@ class _SnowFriendHostState extends State<SnowFriendHost>
   double _happyUntil = 0, _armsUntil = 0, _shadesUntil = 0, _windUntil = 0;
   double _apartAt = -100;
   double _petted = 0;
+  double _nextLook = 0;
+  bool _rang = false;
+
+  /// Once per launch, however often the sidebar is rebuilt.
+  static bool _greeted = false;
   final List<double> _pokes = [];
 
   String? _line;
@@ -554,6 +659,26 @@ class _SnowFriendHostState extends State<SnowFriendHost>
       pose.squash += math.sin(_now * (pose.asleep ? 1.6 : 3)) * .05 * dt * 3;
     }
 
+    if (!_greeted && _now > 2.5) {
+      _greeted = true;
+      final show = WatchingNow.i.entries.firstOrNull;
+      _remark(snowGreeting(widget.clock(),
+          show: show?.title, next: show == null ? null : show.episodes + 1));
+    }
+    if (_now > _nextLook) {
+      _nextLook = _now + 1;
+      final time = widget.clock();
+      final midnight = time.month == 1 &&
+          time.day == 1 &&
+          time.hour == 0 &&
+          time.minute == 0;
+      if (midnight && !_rang) {
+        IceEffects.i.celebrate();
+        _armsUntil = _now + 8;
+        _remark('HAPPY NEW YEAR.');
+      }
+      _rang = midnight;
+    }
     if (_now > _nextIdea) {
       _nextIdea = _now + 14 + _random.nextDouble() * 22;
       if (!pose.asleep && !_held && _line == null && apart > 4) {
@@ -760,6 +885,7 @@ class _SnowFriendHostState extends State<SnowFriendHost>
                         painter: SnowmanPainter(
                             pose: _pose,
                             outfit: SnowFriend.i.wears,
+                            occasion: Occasion.on(widget.clock()),
                             repaint: _frame),
                       ),
                     ),

@@ -1,3 +1,4 @@
+import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/custombutton.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:flutter/material.dart';
@@ -128,11 +129,18 @@ class HeaderWidget extends StatelessWidget {
   }
 
   Widget _textWidget(String pageName, int index, BuildContext context) {
-    final colorVal = applyTextColor
+    // On the button's own light fill the page's text colour disappears.
+    final onFill = selectedIndex == index &&
+            !applyTextColor &&
+            selectedColor == null &&
+            selectedBgColor == null
+        ? HiemalPalette.of(context).frost.value
+        : null;
+    final colorVal = onFill ?? (applyTextColor
         ? defaultTextColor?.value
         : (selectedIndex == index
             ? selectedColor?.value
-            : unselectedColor?.value);
+            : unselectedColor?.value));
     double opacity = selectedIndex == index ? 1.0 : unSelectedOpacity;
     return Text(
       (formatText ? pageName.replaceAll("_", " ") : pageName) ?? '',

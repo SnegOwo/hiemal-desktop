@@ -338,8 +338,10 @@ class AnimeGridCard extends StatelessWidget {
         if (time != null) _timeCard(time),
         if (addtionalWidget != null) addtionalWidget!,
       ],
-      editLabel: S.current.Edit,
-      onEdit: isEditable && showEdit ? () => _onEdit(context) : null,
+      onEdit: onClose ??
+          (isEditable && showEdit ? () => _onEdit(context) : null),
+      actionIcon: onClose == null ? Icons.edit_outlined : Icons.close,
+      editLabel: onClose == null ? S.current.Edit : 'Remove',
     );
   }
 
@@ -864,10 +866,15 @@ class AnimeGridCard extends StatelessWidget {
               image: DecorationImage(fit: BoxFit.cover, image: imageProvider)),
         ),
         if (onClose != null)
-          Positioned(
-            right: 0,
-            child:
-                IconButton.filled(onPressed: onClose!, icon: Icon(Icons.clear)),
+          // Desktop posters carry it on the hover button instead.
+          Builder(
+            builder: (context) => _compact && ShellScope.of(context)
+                ? SB.z
+                : Positioned(
+                    right: 0,
+                    child: IconButton.filled(
+                        onPressed: onClose!, icon: Icon(Icons.clear)),
+                  ),
           ),
       ],
     );

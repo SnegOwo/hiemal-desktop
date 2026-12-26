@@ -12,6 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   final friend = SnowFriend.i;
+  // Made here, outside any test's fake clock: its save queue waits on it.
+  final watching = WatchingNow.i;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -61,9 +63,38 @@ void main() {
     expect((friend.episodes, friend.wears), (3, Outfit.scarf));
   });
 
-  test('it watches along, but only when the episode was really saved', () async {
-    final save = WatchingNow.i.save;
-    addTearDown(() => WatchingNow.i.save = save);
+  test('knows what day it is', () {
+    String at(int month, int day, int hour) =>
+        snowGreeting(DateTime(2026, month, day, hour),
+            show: 'Haikyuu', next: 13);
+    expect(at(12, 25, 9), contains('christmas'));
+    expect(at(12, 31, 21), 'last one of the year?');
+    expect(at(1, 1, 0), 'new year. same snow.');
+    expect(at(3, 4, 2), 'still up?');
+    expect(at(3, 4, 20), 'Haikyuu, episode 13?');
+    expect(at(3, 5, 8), 'morning.');
+    expect(Occasion.on(DateTime(2026, 12, 28)), isNull);
+  });
+
+  testWidgets('rings in the new year, once', (tester) async {
+    var time = DateTime(2026, 12, 31, 23, 59, 58);
+    await tester.pumpWidget(MaterialApp(
+      home: SizedBox(
+          width: 204, height: 500, child: SnowFriendHost(clock: () => time)),
+    ));
+    await run(tester, 7);
+    expect(find.text('HAPPY NEW YEAR.'), findsNothing);
+    time = DateTime(2027, 1, 1);
+    await run(tester, 2);
+    expect(find.text('HAPPY NEW YEAR.'), findsOneWidget);
+    await run(tester, 6);
+    expect(find.text('HAPPY NEW YEAR.'), findsNothing);
+  });
+
+  test('it watches along, but only when the episode was really saved',
+      () async {
+    final save = watching.save;
+    addTearDown(() => watching.save = save);
     final show = WatchEntry(
         id: 1,
         title: 'Show',
@@ -71,10 +102,10 @@ void main() {
         episodes: 4,
         total: 12,
         isMal: false);
-    WatchingNow.i.save = (_, __, ___) async => false;
+    watching.save = (_, __, ___) async => false;
     await stepWithNotice(show);
     expect((show.episodes, friend.episodes), (4, 0));
-    WatchingNow.i.save = (_, __, ___) async => true;
+    watching.save = (_, __, ___) async => true;
     await stepWithNotice(show);
     expect((show.episodes, friend.episodes), (5, 1));
   });
@@ -172,6 +203,8 @@ void main() {
         ..time = 2,
       SnowPose()..headOff = 1,
     ];
+    await tester.binding.setSurfaceSize(const Size(900, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(
       home: Center(
         child: RepaintBoundary(
@@ -193,6 +226,13 @@ void main() {
                         size: const Size(106, 125),
                         painter: SnowmanPainter(
                             pose: mood, outfit: Outfit.values[i])),
+                  for (final occasion in Occasion.values)
+                    CustomPaint(
+                        size: const Size(106, 125),
+                        painter: SnowmanPainter(
+                            pose: SnowPose(),
+                            outfit: Outfit.scarf,
+                            occasion: occasion)),
                 ]),
               ),
           ]),

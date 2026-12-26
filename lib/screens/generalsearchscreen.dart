@@ -1,3 +1,4 @@
+import 'package:hiemal/widgets/shell/season_picker.dart';
 import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal/util/genre_lookup.dart';
@@ -1355,9 +1356,12 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
         showClear: false,
       ),
       SB.lh20,
-      SeasonalWidget(
-        useSlivers: true,
-      ),
+      if (ShellScope.of(context))
+        const SliverToBoxAdapter(child: SeasonPicker())
+      else
+        SeasonalWidget(
+          useSlivers: true,
+        ),
       const SliverWrapper(SizedBox(height: HiemalShape.gapSection)),
       _historyHeader(
         text: 'Anime Categories',
@@ -1533,6 +1537,37 @@ class _GeneralSearchScreenState extends State<GeneralSearchScreen>
     VoidCallback? onClear,
     required bool showClear,
   }) {
+    if (ShellScope.of(context)) {
+      final palette = HiemalPalette.of(context);
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 14, 0),
+          child: SizedBox(
+            height: 40,
+            child: Row(children: [
+              Expanded(
+                child: Text(text ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 21,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -.7,
+                        color: palette.glacier)),
+              ),
+              if (showClear)
+                TextButton(
+                  onPressed: onClear,
+                  style: TextButton.styleFrom(
+                      foregroundColor: palette.flurry),
+                  child: const Text('Clear'),
+                ),
+            ]),
+          ),
+        ),
+      );
+    }
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 7.0),

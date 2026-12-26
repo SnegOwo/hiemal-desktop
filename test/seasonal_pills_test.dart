@@ -101,7 +101,8 @@ void main() {
 
     final season = MalApi.getSeasonType();
     final seasonName = seasonLabel(season, const Locale('en'));
-    final prevYear = '${DateTime.now().year - 1}';
+    // The app's own idea of the year: it moves on in the last days of December.
+    final prevYear = '${MalApi.getCurrentSeasonYear() - 1}';
     expect(find.text(S.current.Search_By_Season), findsOneWidget);
 
     await tester.tap(find.text(prevYear));
@@ -131,7 +132,7 @@ void main() {
 
     Navigator.of(tester.element(find.byType(SeasonalScreen))).pop();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text(S.current.Search_By_Season), findsOneWidget);
     expect(find.text('pick a year and season, then tap search'), findsNothing);
