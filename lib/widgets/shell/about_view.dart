@@ -51,14 +51,21 @@ class AboutView extends StatelessWidget {
               left: 28,
               right: 28,
               bottom: 14,
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                const BlackIceWordmark(size: 40),
-                const Spacer(),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: AppVersionText(style: body),
-                ),
-              ]),
+              // Black ice in either theme: what stands on it stays light.
+              child: Theme(
+                data: Theme.of(context).copyWith(brightness: Brightness.dark),
+                child:
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  const BlackIceWordmark(size: 40),
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: AppVersionText(
+                        style: body.copyWith(
+                            color: HiemalPalette.dark.lantern)),
+                  ),
+                ]),
+              ),
             ),
           ]),
         ),

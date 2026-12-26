@@ -61,6 +61,15 @@ class WatchEntry {
   final Node? node;
   final DateTime? updatedAt;
 
+  /// The score it already has, if any.
+  int? get score {
+    final status = node?.myListStatus;
+    final value = status is MyAnimeListStatus
+        ? status.score
+        : (localEntry?['score'] as num?)?.toInt();
+    return value != null && value > 0 ? value : null;
+  }
+
   bool get atCap => total != null && episodes >= total!;
   double? get progress =>
       total == null ? null : (episodes / total!).clamp(0.0, 1.0);
@@ -185,6 +194,25 @@ Future<bool> saveWatchProgress(
   return true;
 }
 
+/// Persists [score] for a finished [row]. False when it was refused.
+Future<bool> saveScore(WatchEntry row, int score) async {
+  if (row.isMal) {
+    return await MalUser.updateMyAnimeListStatus(row.id, score: score) != null;
+  }
+  final entry = row.localEntry;
+  await LocalProfileService.i.recordWatched(
+    row.id,
+    entry?['title'] as String?,
+    episodes: row.episodes,
+    status: 'completed',
+    score: score,
+    genres: entry == null ? null : _entryGenres(entry),
+    picture: row.picture,
+    category: entry?['category'] as String?,
+  );
+  return true;
+}
+
 /// What you are watching right now, most recent first, shared by the
 /// sidebar and the Home hero so both move together on "+1".
 class WatchingNow extends ChangeNotifier {
@@ -272,6 +300,23 @@ class WatchingNow extends ChangeNotifier {
 
   @visibleForTesting
   Future<bool> Function(WatchEntry, int, String) save = saveWatchProgress;
+
+  @visibleForTesting
+  Future<bool> Function(WatchEntry, int) saveRating = saveScore;
+
+  /// Scores a show, after any episode of it still being saved.
+  Future<bool> rate(WatchEntry entry, int score) {
+    final result = _queue.then((_) async {
+      try {
+        return await saveRating(entry, score);
+      } catch (e) {
+        debugPrint('score update failed: $e');
+        return false;
+      }
+    });
+    _queue = result.then((_) {});
+    return result;
+  }
 
   Future<void> _queue = Future.value();
   final Map<WatchEntry, int> _latest = {};

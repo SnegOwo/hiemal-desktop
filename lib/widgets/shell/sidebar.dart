@@ -16,6 +16,7 @@ import 'package:hiemal/widgets/hiemal/hiemal_logo.dart';
 import 'package:hiemal/widgets/hiemal/ice_surface.dart';
 import 'package:hiemal/widgets/hiemal/profile_switch_transition.dart';
 import 'package:hiemal/widgets/shell/black_ice.dart';
+import 'package:hiemal/widgets/shell/finish_card.dart';
 import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:line_icons/line_icons.dart';
@@ -681,6 +682,14 @@ Future<void> stepWithNotice(WatchEntry entry) async {
   final finished = saved && entry.atCap;
   if (finished) IceEffects.i.celebrate();
   if (saved) SnowFriend.i.watched(entry.episodes, finished: finished);
+  final nav = MyApp.navigatorKey.currentContext;
+  if (finished && nav != null && nav.mounted) {
+    messenger.currentState?.hideCurrentSnackBar();
+    return showFinishCard(nav, entry, onUndo: () {
+      WatchingNow.i.step(entry, -1);
+      SnowFriend.i.unwatched();
+    });
+  }
   final bar = messenger.currentState;
   if (bar == null) return;
   bar
