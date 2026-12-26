@@ -43,11 +43,16 @@ MyAnimeList, and it does not use their logo.
 
 ![Hiemal explore](store-assets/desktop-04-explore.png)
 
+![Hiemal dig one up](store-assets/desktop-06-dig.png)
+
 ![Hiemal settings](store-assets/desktop-05-settings.png)
 
 ## features
 
-- **seasonal, ranked, discovered** — seasonal anime with a pick-year-and-season flow, top rankings, news, animated genre boards, studios and recommendations.
+- **somebody lives in the sidebar** - a snowman. watches along, earns clothes, has opinions. pick it up. don't drop it.
+- **dig one up** - can't choose? something from your plan to watch is frozen in a block. hit it three times.
+- **finishing a show is a moment** - the poster, the hours, a score in one click, and what's next.
+- **seasonal, ranked, discovered** - four seasons with their own weather, one click each, top rankings, news, animated genre boards, studios and recommendations.
 - **ctrl+k, from anywhere** - any anime, manga or page, as you type, without touching the mouse.
 - **keep watching** - home opens on the show you're in the middle of, next episode one click away, with an undo.
 - **a calendar worth checking** - your week side by side, a live countdown to the next episode, or everything that airs, day by day. add-to-calendar too.

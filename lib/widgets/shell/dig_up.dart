@@ -108,6 +108,10 @@ Future<List<Buried>> loadBuried() async {
       );
     }
   }
+  // The list may come from the cache: leave out what has begun since.
+  for (final entry in WatchingNow.i.entries) {
+    found.remove(entry.id);
+  }
   return found.values.toList();
 }
 
