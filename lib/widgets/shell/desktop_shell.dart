@@ -41,12 +41,14 @@ class _DesktopShellState extends State<DesktopShell> {
     super.initState();
     _shell.restore();
     _shell.index.addListener(_onPage);
+    WindowsDesktopHelper.focused.addListener(_onFocus);
     user.addListener(_onPage);
   }
 
   @override
   void dispose() {
     _shell.index.removeListener(_onPage);
+    WindowsDesktopHelper.focused.removeListener(_onFocus);
     user.removeListener(_onPage);
     super.dispose();
   }
@@ -54,6 +56,11 @@ class _DesktopShellState extends State<DesktopShell> {
   // Another section, another account, or an edit made elsewhere.
   void _onPage() {
     if (_shell.index.value != null) WatchingNow.i.refresh();
+  }
+
+  // Back at the window: an episode may have been ticked off on the phone.
+  void _onFocus() {
+    if (WindowsDesktopHelper.focused.value) _onPage();
   }
 
   @override

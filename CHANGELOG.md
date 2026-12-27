@@ -61,6 +61,8 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
 - Edges catch the light as your pointer goes by, and posters lean towards it.
 - Settings are grouped, open on About, and glide from one to the next.
 - Pages you open have one back button, not two.
+- Leave it open for days: the calendar and what you're watching catch up when you
+  come back.
 - Update notices can carry the name of the release.
 
 ### Fixed
