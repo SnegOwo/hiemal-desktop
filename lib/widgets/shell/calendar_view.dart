@@ -9,6 +9,7 @@ import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/screens/contentdetailedscreen.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/util/image_decode.dart';
+import 'package:hiemal/util/windows_desktop_helper.dart';
 import 'package:hiemal/util/watching_now.dart';
 import 'package:hiemal/widgets/hiemal/ice_surface.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
@@ -91,16 +92,40 @@ class _CalendarViewState extends State<CalendarView>
   bool _everything = false;
   late Future<CalendarWeek> _data;
 
+  /// The day [_data] was asked for on.
+  late DateTime _asked;
+
   @override
   void initState() {
     super.initState();
     _load();
+    WindowsDesktopHelper.focused.addListener(_back);
+  }
+
+  @override
+  void dispose() {
+    WindowsDesktopHelper.focused.removeListener(_back);
+    super.dispose();
+  }
+
+  /// The window can sit behind others, or in the tray, for days. Coming back
+  /// moves the time on, and a new day asks for a new week.
+  void _back() {
+    if (!mounted || !WindowsDesktopHelper.focused.value) return;
+    setState(() {
+      if (_asked == _today) return;
+      _day = 0;
+      _load();
+    });
   }
 
   DateTime get _today => DateUtils.dateOnly(widget.clock());
   DateTime get _start => dayAfter(_today, _week * 7);
 
-  void _load({bool fresh = false}) => _data = widget.load(_start, fresh: fresh);
+  void _load({bool fresh = false}) {
+    _asked = _today;
+    _data = widget.load(_start, fresh: fresh);
+  }
 
   void _goTo(int week) => setState(() {
         _direction = week >= _week ? 1 : -1;

@@ -10,6 +10,7 @@ import 'package:hiemal/screens/contentdetailedscreen.dart' show TitleLang;
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/main.dart' as app;
 import 'package:hiemal/user/user.dart';
+import 'package:hiemal/util/windows_desktop_helper.dart';
 import 'package:hiemal/util/watching_now.dart';
 import 'package:hiemal/widgets/shell/calendar_view.dart';
 import 'package:hiemal/widgets/shell/countdown.dart';
@@ -63,7 +64,9 @@ void main() {
   });
 
   Future<void> show(WidgetTester tester, CalendarLoader load,
-      {Size size = const Size(940, 680), bool light = false}) async {
+      {Size size = const Size(940, 680),
+      bool light = false,
+      DateTime Function()? clock}) async {
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(
@@ -74,7 +77,7 @@ void main() {
         key: const Key('shot'),
         child: Scaffold(
           backgroundColor: light ? Colors.white : Colors.black,
-          body: CalendarView(load: load, clock: () => now),
+          body: CalendarView(load: load, clock: clock ?? () => now),
         ),
       ),
     ));
@@ -144,6 +147,31 @@ void main() {
       DateTime(2026, 12, 20),
       today,
     ]);
+  });
+
+  testWidgets('left open overnight, it wakes up on the right day',
+      (tester) async {
+    addTearDown(() => WindowsDesktopHelper.focused.value = true);
+    var time = now;
+    final asked = <DateTime>[];
+    await show(tester, (start, {fresh = false}) async {
+      asked.add(start);
+      return sample(start);
+    }, clock: () => time);
+    Future<void> away() async {
+      WindowsDesktopHelper.focused.value = false;
+      await tester.pump();
+      WindowsDesktopHelper.focused.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await away();
+    expect(asked, [today], reason: 'same day, nothing to ask');
+    time = DateTime(2026, 12, 28, 9);
+    await away();
+    expect(asked, [today, DateTime(2026, 12, 28)]);
+    expect(find.textContaining('Dec 28'), findsOneWidget);
   });
 
   testWidgets('between seasons: the banner and the row look further ahead',

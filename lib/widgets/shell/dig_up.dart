@@ -228,7 +228,11 @@ class _DigUpPageState extends State<DigUpPage> with TickerProviderStateMixin {
     }
     final upcoming = _deck.isEmpty ? null : _deck.last.node.mainPicture?.large;
     if (upcoming != null) {
-      unawaited(precacheImage(CachedNetworkImageProvider(upcoming), context,
+      unawaited(precacheImage(
+          // The size it is shown at, so it is not decoded twice.
+          ResizeImage.resizeIfNeeded(
+              730, null, CachedNetworkImageProvider(upcoming)),
+          context,
           onError: (_, __) {}));
     }
   }
