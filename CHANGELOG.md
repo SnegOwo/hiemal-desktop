@@ -40,6 +40,8 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
   leaves. One click and you're in that season.
 - **Finishing a show is a moment.** The poster, the hours you gave it, and a
   score in one click. Expect comments. Then dig up the next one.
+- Shows on hold frost over in your list. Dropped ones are cracked. Your pointer
+  clears both.
 - Ask Ctrl+K for a blizzard.
 - **A calendar worth checking.** Your week side by side, the next episode on its
   own artwork counting down the seconds, and a line where now is. Flip through

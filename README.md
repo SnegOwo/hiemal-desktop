@@ -53,7 +53,7 @@ MyAnimeList, and it does not use their logo.
 
 - **somebody lives in the sidebar** - a snowman. watches along, earns clothes, has opinions. pick it up. don't drop it.
 - **dig one up** - can't choose? something from your plan to watch is frozen in a block. hit it three times.
-- **your year in ice** - in december your year is frozen on home. break it, walk through it, keep the picture.
+- **ice all the way down** - shows on hold frost over in your list, dropped ones are cracked. ctrl+k, ` - in december your year is frozen on home. break it, walk through it, keep the picture.
 - **finishing a show is a moment** - the poster, the hours, a score in one click, and what's next.
 - **seasonal, ranked, discovered** - four seasons with their own weather, one click each, top rankings, news, animated genre boards, studios and recommendations.
 - **ctrl+k, from anywhere** - any anime, manga or page, as you type, without touching the mouse.

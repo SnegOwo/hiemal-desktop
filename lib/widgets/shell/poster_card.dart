@@ -39,6 +39,7 @@ class PosterCard extends StatefulWidget {
     this.meta = '',
     this.ownScore,
     this.progress,
+    this.veil,
     this.overlays = const [],
     this.onEdit,
     this.editLabel = 'Edit',
@@ -50,6 +51,9 @@ class PosterCard extends StatefulWidget {
   final String meta;
   final int? ownScore;
   final double? progress;
+
+  /// Lies over the art and clears under the pointer.
+  final Widget? veil;
 
   /// Already positioned children for the poster's own Stack.
   final List<Widget> overlays;
@@ -92,6 +96,17 @@ class _PosterCardState extends State<PosterCard> {
                 fit: StackFit.expand,
                 children: [
                   widget.art,
+                  if (widget.veil case final veil?)
+                    IgnorePointer(
+                      child: AnimatedOpacity(
+                        opacity: showEdit ? 0 : 1,
+                        duration: HiemalMotion.reduceMotion(context)
+                            ? Duration.zero
+                            : HiemalMotion.slow,
+                        curve: HiemalMotion.emphasized,
+                        child: RepaintBoundary(child: veil),
+                      ),
+                    ),
                   IgnorePointer(
                     child: AnimatedContainer(
                       duration: HiemalMotion.fast,

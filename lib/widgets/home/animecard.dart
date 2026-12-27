@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hiemal/widgets/shell/poster_veil.dart';
 import 'package:hiemal/api/malapi.dart';
 import 'package:hiemal/cache/dubinfomanager.dart';
 import 'package:hiemal/constant.dart';
@@ -333,6 +334,7 @@ class AnimeGridCard extends StatelessWidget {
       ].join('  ·  '),
       ownScore: score != null && score > 0 ? score : null,
       progress: _watchFraction(myListStatus),
+      veil: posterVeil((myListStatus as dynamic)?.status as String?, node.id),
       overlays: [
         _dubStatusIcon(),
         if (time != null) _timeCard(time),
