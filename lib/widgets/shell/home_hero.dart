@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -82,15 +83,34 @@ class _HomeHeroState extends State<HomeHero> {
                     AnimatedSwitcher(
                       duration: HiemalMotion.reduceMotion(context)
                           ? Duration.zero
-                          : HiemalMotion.slow,
-                      switchInCurve: HiemalMotion.emphasized,
-                      transitionBuilder: (child, animation) => FadeTransition(
-                        opacity: animation,
-                        child: ScaleTransition(
-                          scale: Tween<double>(begin: .96, end: 1)
-                              .animate(animation),
-                          child: child,
-                        ),
+                          : const Duration(milliseconds: 620),
+                      // Two halves of one turn: the old side leaves edge on
+                      // before the new one comes round.
+                      transitionBuilder: (child, animation) => AnimatedBuilder(
+                        animation: animation,
+                        child: child,
+                        builder: (context, child) {
+                          final coming = child!.key == ValueKey(current.id);
+                          final t =
+                              const Interval(.5, 1).transform(animation.value);
+                          final left = 1 -
+                              (coming ? Curves.easeOutBack : Curves.easeIn)
+                                  .transform(t);
+                          return Visibility(
+                            visible: t > 0,
+                            maintainSize: true,
+                            maintainAnimation: true,
+                            maintainState: true,
+                            child: Transform(
+                              alignment: Alignment.center,
+                              transform: Matrix4.identity()
+                                ..setEntry(3, 2, .0011)
+                                ..rotateY(
+                                    math.pi / 2 * left * (coming ? -1 : 1)),
+                              child: child,
+                            ),
+                          );
+                        },
                       ),
                       child: _Poster(key: ValueKey(current.id), show: current),
                     ),

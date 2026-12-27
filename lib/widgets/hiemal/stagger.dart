@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/theme/design_system.dart';
 
 /// Entrance for list items and cards: fade in and drift 12dp from
@@ -27,8 +28,13 @@ class HiemalStagger extends StatefulWidget {
 
 class _HiemalStaggerState extends State<HiemalStagger>
     with SingleTickerProviderStateMixin {
-  late final Duration _delay = HiemalMotion.staggerDelay(widget.index);
-  late final Duration _total = _delay + HiemalMotion.standard;
+  /// On desktop there is room to make an entrance.
+  bool _shell = false;
+  late final Duration _delay = _shell
+      ? const Duration(milliseconds: 38) * widget.index.clamp(0, 14)
+      : HiemalMotion.staggerDelay(widget.index);
+  late final Duration _total = _delay +
+      (_shell ? const Duration(milliseconds: 560) : HiemalMotion.standard);
   late final AnimationController _controller =
       AnimationController(vsync: this, duration: _total)..forward();
   late final Animation<double> _animation = CurvedAnimation(
@@ -41,6 +47,12 @@ class _HiemalStaggerState extends State<HiemalStagger>
   );
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _shell = ShellScope.of(context);
+  }
+
+  @override
   void dispose() {
     (_animation as CurvedAnimation).dispose();
     _controller.dispose();
@@ -50,6 +62,27 @@ class _HiemalStaggerState extends State<HiemalStagger>
   @override
   Widget build(BuildContext context) {
     if (HiemalMotion.reduceMotion(context)) return widget.child;
+    if (_shell) {
+      return AnimatedBuilder(
+        animation: _animation,
+        child: widget.child,
+        builder: (context, child) {
+          final left = 1 - _animation.value;
+          // Settled: out of the way, not a layer that stays around.
+          return Opacity(
+            opacity: _animation.value.clamp(0.0, 1.0),
+            child: Transform(
+              alignment: Alignment.bottomCenter,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, .0012)
+                ..translateByDouble(0, 34 * left, 0, 1)
+                ..rotateX(-.55 * left),
+              child: child,
+            ),
+          );
+        },
+      );
+    }
     Widget child = FadeTransition(
       opacity: _animation,
       child: SlideTransition(
@@ -62,8 +95,8 @@ class _HiemalStaggerState extends State<HiemalStagger>
     );
     if (widget.beginScale == 1) return child;
     return ScaleTransition(
-      scale: Tween<double>(begin: widget.beginScale, end: 1)
-          .animate(_animation),
+      scale:
+          Tween<double>(begin: widget.beginScale, end: 1).animate(_animation),
       child: child,
     );
   }

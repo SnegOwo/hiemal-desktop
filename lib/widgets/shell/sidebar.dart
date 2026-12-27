@@ -359,7 +359,11 @@ class _NavRowState extends State<_NavRow> {
             child: Row(children: [
               SizedBox(
                 width: 40,
-                child: Icon(widget.item.icon, size: 18, color: ink),
+                child: _Jump(
+                  picked: widget.selected,
+                  near: _hovered,
+                  child: Icon(widget.item.icon, size: 18, color: ink),
+                ),
               ),
               Expanded(
                 child: AnimatedOpacity(
@@ -383,6 +387,38 @@ class _NavRowState extends State<_NavRow> {
             ]),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Grows a little under the pointer and does a small jump when picked.
+class _Jump extends StatelessWidget {
+  const _Jump({required this.picked, required this.near, required this.child});
+  final bool picked;
+  final bool near;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (HiemalMotion.reduceMotion(context)) return child;
+    return AnimatedScale(
+      scale: near ? 1.14 : 1,
+      duration: HiemalMotion.standard,
+      curve: Curves.easeOutBack,
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey(picked),
+        tween: Tween(begin: picked ? 0 : 1, end: 1),
+        duration: const Duration(milliseconds: 620),
+        builder: (context, t, child) {
+          final up = math.sin(math.min(1, t * 1.8) * math.pi);
+          final wobble = math.sin(t * math.pi * 5) * (1 - t);
+          return Transform.translate(
+            offset: Offset(0, -6 * up),
+            child: Transform.rotate(angle: .3 * wobble, child: child),
+          );
+        },
+        child: child,
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/theme/design_system.dart';
 
 /// A section stack with one live element per visited tab.
@@ -136,7 +137,11 @@ class _HomeTabStackState extends State<HomeTabStack>
     }
     layers.add(incoming);
     _layers = layers;
-    _controller.duration = _reduce ? _reduceDuration : _duration;
+    _controller.duration = _reduce
+        ? _reduceDuration
+        : ShellScope.of(context)
+            ? HiemalMotion.slow
+            : _duration;
     _controller.forward(from: 0);
   }
 
@@ -222,7 +227,11 @@ class _HomeTabStackState extends State<HomeTabStack>
               child: Opacity(
                 opacity: visible ? opacity : 1,
                 child: Transform.translate(
-                  offset: Offset(visible ? visual.dx : 0, 0),
+                  offset: !visible
+                      ? Offset.zero
+                      : ShellScope.of(context)
+                          ? Offset(0, visual.dx * 3)
+                          : Offset(visual.dx, 0),
                   child: RepaintBoundary(child: child),
                 ),
               ),
