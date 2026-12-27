@@ -31,8 +31,18 @@ class HomeHero extends StatefulWidget {
 class _HomeHeroState extends State<HomeHero> {
   static const int _maxShows = 7;
   int? _selectedId;
-  late final Future<Map<int, ScheduleData>> _schedule =
-      HiemalApi.i.scheduleForMalIds;
+  DateTime? _scheduleDay;
+  late Future<Map<int, ScheduleData>> _kept;
+
+  /// Asked for once a day, not once per launch.
+  Future<Map<int, ScheduleData>> get _schedule {
+    final today = DateUtils.dateOnly(DateTime.now());
+    if (_scheduleDay != today) {
+      _scheduleDay = today;
+      _kept = HiemalApi.i.scheduleForMalIds;
+    }
+    return _kept;
+  }
 
   @override
   void initState() {

@@ -34,7 +34,13 @@ class HiemalApi {
     return _hiemalConfigFuture;
   }
 
+  DateTime _scheduleAsked = DateTime.now();
+
   Future<Map<int, ScheduleData>> get scheduleForMalIds async {
+    // The desktop app stays open for days; the schedule does not keep.
+    if (DateTime.now().difference(_scheduleAsked) > const Duration(hours: 12)) {
+      resetScheduleForMalIds();
+    }
     return await _scheduleForMalIds.then((value) {
       _scheduleForMalIdsSync = value;
       return value;
@@ -61,6 +67,7 @@ class HiemalApi {
   }
 
   void resetScheduleForMalIds() {
+    _scheduleAsked = DateTime.now();
     _scheduleForMalIds = _getScheduleForMalIds(fromCache: false);
   }
 

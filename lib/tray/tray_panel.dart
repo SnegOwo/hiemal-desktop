@@ -51,8 +51,18 @@ class TrayPanel extends StatefulWidget {
 }
 
 class _TrayPanelState extends State<TrayPanel> {
-  late final Future<Map<int, ScheduleData>> _schedule =
-      HiemalApi.i.scheduleForMalIds;
+  DateTime? _scheduleDay;
+  late Future<Map<int, ScheduleData>> _kept;
+
+  /// Asked for once a day, not once per launch.
+  Future<Map<int, ScheduleData>> get _schedule {
+    final today = DateUtils.dateOnly(DateTime.now());
+    if (_scheduleDay != today) {
+      _scheduleDay = today;
+      _kept = HiemalApi.i.scheduleForMalIds;
+    }
+    return _kept;
+  }
 
   /// The show whose last click can still be taken back.
   WatchEntry? _undo;
