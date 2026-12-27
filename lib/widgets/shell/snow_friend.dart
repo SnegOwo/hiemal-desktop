@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/util/windows_desktop_helper.dart';
 import 'package:hiemal/util/watching_now.dart';
@@ -27,21 +28,31 @@ enum Outfit {
 
 /// Days it dresses up for, whatever it is wearing.
 enum Occasion {
+  birthday,
   christmas,
   newYear,
   halloween;
 
-  static Occasion? on(DateTime day) => switch ((day.month, day.day)) {
-        (12, >= 24 && <= 26) => christmas,
-        (12, 31) || (1, 1) => newYear,
-        (10, 31) => halloween,
-        _ => null,
-      };
+  /// [born] on a leap day celebrates on the first of March in other years.
+  static Occasion? on(DateTime day, {DateTime? born}) {
+    if (born != null &&
+        DateUtils.isSameDay(day, DateTime(day.year, born.month, born.day))) {
+      return birthday;
+    }
+    return switch ((day.month, day.day)) {
+      (12, >= 24 && <= 26) => christmas,
+      (12, 31) || (1, 1) => newYear,
+      (10, 31) => halloween,
+      _ => null,
+    };
+  }
 }
 
 /// What it says when the app opens. [show] is what you are in the middle of.
-String snowGreeting(DateTime now, {String? show, int? next}) {
-  switch (Occasion.on(now)) {
+String snowGreeting(DateTime now, {String? show, int? next, DateTime? born}) {
+  switch (Occasion.on(now, born: born)) {
+    case Occasion.birthday:
+      return 'happy birthday. i made you some snow.';
     case Occasion.christmas:
       return 'merry christmas. i am very in season.';
     case Occasion.newYear:
@@ -77,6 +88,9 @@ class SnowFriend extends ChangeNotifier {
 
   /// Living in the sidebar, as opposed to sent outside.
   bool home = true;
+
+  /// From the profile, when it is on there. Stays in memory.
+  DateTime? born;
 
   /// Said hello already: once per launch, however often it is rebuilt.
   bool greeted = false;
@@ -349,7 +363,7 @@ class SnowmanPainter extends CustomPainter {
     switch (occasion) {
       case Occasion.christmas:
         return _floppyHat(canvas);
-      case Occasion.newYear:
+      case Occasion.newYear || Occasion.birthday:
         return _partyHat(canvas);
       case Occasion.halloween:
         return _pumpkin(canvas);
@@ -539,6 +553,7 @@ class _SnowFriendHostState extends State<SnowFriendHost>
   void initState() {
     super.initState();
     SnowFriend.i._host = this;
+    unawaited(_meet());
     GestureBinding.instance.pointerRouter.addGlobalRoute(_follow);
     WindowsDesktopHelper.focused.addListener(_run);
   }
@@ -558,6 +573,25 @@ class _SnowFriendHostState extends State<SnowFriendHost>
     _ticker.dispose();
     _frame.dispose();
     super.dispose();
+  }
+
+  bool get _birthday =>
+      Occasion.on(widget.clock(), born: SnowFriend.i.born) == Occasion.birthday;
+
+  /// Looks up whose snowman it is.
+  Future<void> _meet() async {
+    if (SnowFriend.i.born != null || !malLibraryActive) return;
+    try {
+      final who = await MalUser.getUserInfo(fromCache: true);
+      SnowFriend.i.born = who.birthday;
+    } catch (e) {
+      debugPrint('snow friend: no profile: $e');
+      return;
+    }
+    // The hello came first: say it properly after all.
+    if (mounted && _birthday && SnowFriend.i.greeted) {
+      SnowFriend.i.greeted = false;
+    }
   }
 
   bool get _still => HiemalMotion.reduceMotion(context);
@@ -662,8 +696,11 @@ class _SnowFriendHostState extends State<SnowFriendHost>
     if (!SnowFriend.i.greeted && _now > 2.5) {
       SnowFriend.i.greeted = true;
       final show = WatchingNow.i.entries.firstOrNull;
+      if (_birthday) IceEffects.i.celebrate();
       _remark(snowGreeting(widget.clock(),
-          show: show?.title, next: show == null ? null : show.episodes + 1));
+          born: SnowFriend.i.born,
+          show: show?.title,
+          next: show == null ? null : show.episodes + 1));
     }
     if (_now > _nextLook) {
       _nextLook = _now + 1;
@@ -885,7 +922,8 @@ class _SnowFriendHostState extends State<SnowFriendHost>
                         painter: SnowmanPainter(
                             pose: _pose,
                             outfit: SnowFriend.i.wears,
-                            occasion: Occasion.on(widget.clock()),
+                            occasion: Occasion.on(widget.clock(),
+                                born: SnowFriend.i.born),
                             repaint: _frame),
                       ),
                     ),

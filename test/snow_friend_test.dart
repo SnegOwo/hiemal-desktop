@@ -75,6 +75,15 @@ void main() {
     expect(at(3, 4, 20), 'Haikyuu, episode 13?');
     expect(at(3, 5, 8), 'morning.');
     expect(Occasion.on(DateTime(2026, 12, 28)), isNull);
+    final born = DateTime(2000, 5, 13);
+    expect(Occasion.on(DateTime(2027, 5, 13, 22), born: born),
+        Occasion.birthday);
+    expect(Occasion.on(DateTime(2027, 5, 14), born: born), isNull);
+    final leap = DateTime(2000, 2, 29);
+    expect(Occasion.on(DateTime(2027, 3), born: leap), Occasion.birthday);
+    expect(Occasion.on(DateTime(2028, 2, 29), born: leap), Occasion.birthday);
+    expect(snowGreeting(DateTime(2027, 5, 13, 9), born: born),
+        startsWith('happy birthday'));
   });
 
   testWidgets('says hello once, not every time it is rebuilt', (tester) async {
