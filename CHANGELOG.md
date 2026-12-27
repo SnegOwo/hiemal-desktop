@@ -34,8 +34,8 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
   It's in Explore, and in Ctrl+K.
 - **Your year in ice.** From mid December to the end of January, Home has your
   year frozen in a block. Break it: the hours, the month it all piled up, your
-  favourites, where everyone else is wrong, and one picture to keep. Any other
-  time, ask Ctrl+K for your year.
+  favourites, where everyone else is wrong, and one picture to keep. After that,
+  ask Ctrl+K for "my year".
 - **Seasons have weather.** Explore opens on snow, petals, sun and falling
   leaves. One click and you're in that season.
 - **Finishing a show is a moment.** The poster, the hours you gave it, and a

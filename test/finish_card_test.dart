@@ -5,11 +5,15 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hiemal/main.dart' as app;
+import 'package:hiemal/user/user.dart';
 import 'package:hiemal/util/watching_now.dart';
+import 'package:hiemal/widgets/shell/dig_up.dart';
 import 'package:hiemal/widgets/shell/finish_card.dart';
 
 void main() {
   final watching = WatchingNow.i;
+  setUp(() => app.user = User.fromJson({}));
   WatchEntry show() => WatchEntry(
       id: 1,
       title: 'Haikyuu!!',
@@ -78,6 +82,15 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(find.byType(FinishCard), findsNothing);
+  });
+
+  testWidgets('leads on to the next one', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Dig up the next one'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(FinishCard), findsNothing);
+    expect(find.byType(DigUpPage), findsOneWidget);
   });
 
   testWidgets('a misclick can be taken back', (tester) async {

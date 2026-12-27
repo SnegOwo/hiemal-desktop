@@ -254,16 +254,11 @@ class _TrayPanelState extends State<TrayPanel> {
 
   Widget _nothing(HiemalPalette palette) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(
-            WatchingNow.i.loaded ? 'Nothing in progress' : 'One moment',
-            style: _text(palette, 15)
-                .copyWith(fontWeight: FontWeight.w600, color: palette.glacier),
-          ),
-          if (WatchingNow.i.loaded) ...[
-            const SizedBox(height: 4),
-            Text('Start something and it shows up here.',
-                style: _text(palette, 12.5)),
-            const SizedBox(height: 14),
+          if (!WatchingNow.i.loaded)
+            Text('One moment', style: _text(palette, 15))
+          else ...[
+            const SnowEmpty(
+                'Nothing in progress.\nStart something and it shows up here.'),
             FilledButton(
               onPressed: () => _open(exploreIndex),
               child: const Text('Find something to watch'),
@@ -283,8 +278,8 @@ class _TrayPanelState extends State<TrayPanel> {
       height: TrayPanel._footer,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        border: Border(
-            top: BorderSide(color: palette.ice.withValues(alpha: .08))),
+        border:
+            Border(top: BorderSide(color: palette.ice.withValues(alpha: .08))),
       ),
       child: Row(children: [
         for (final item in items)

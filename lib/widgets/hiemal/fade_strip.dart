@@ -129,7 +129,30 @@ class HiemalFadeStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget result = child;
+    // Only the strip's own ends fade. The backing stays whole, or whatever
+    // scrolls past shows through at the sides.
+    if (edgeFade) {
+      result = ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) {
+          final f = rect.width > 0 ? (fade / rect.width).clamp(0.0, 0.45) : 0.0;
+          return LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: const [
+              Colors.transparent,
+              Colors.white,
+              Colors.white,
+              Colors.transparent,
+            ],
+            stops: [0, f, 1 - f, 1],
+          ).createShader(rect);
+        },
+        child: result,
+      );
+    }
     if (pinned) {
+      final strip = result;
       final frost = HiemalPalette.of(context).frost;
       result = LayoutBuilder(
         builder: (context, constraints) {
@@ -153,31 +176,11 @@ class HiemalFadeStrip extends StatelessWidget {
               ),
               Padding(
                 padding: EdgeInsets.only(bottom: tail),
-                child: child,
+                child: strip,
               ),
             ],
           );
         },
-      );
-    }
-    if (edgeFade) {
-      result = ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (rect) {
-          final f = rect.width > 0 ? (fade / rect.width).clamp(0.0, 0.45) : 0.0;
-          return LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: const [
-              Colors.transparent,
-              Colors.white,
-              Colors.white,
-              Colors.transparent,
-            ],
-            stops: [0, f, 1 - f, 1],
-          ).createShader(rect);
-        },
-        child: result,
       );
     }
     return result;

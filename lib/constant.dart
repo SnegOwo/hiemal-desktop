@@ -1209,6 +1209,8 @@ ThemeData hiemalThemeData(ColorScheme colorScheme, {bool glass = true}) {
       side: BorderSide.none,
     ),
     tabBarTheme: TabBarThemeData(
+      // No grey box behind a tab under the pointer.
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       indicatorColor: colorScheme.onSurface,
       indicatorSize: TabBarIndicatorSize.label,
       dividerColor: Colors.transparent,

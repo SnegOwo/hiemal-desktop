@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hiemal/widgets/shell/year_in_ice.dart';
 import 'package:hiemal/util/year_recap.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 BaseNode _done(
   int id, {
@@ -50,6 +51,8 @@ List<BaseNode> _aYear() => [
     ];
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   test('only shows up around new year', () {
     expect(YearRecap.yearFor(DateTime(2026, 12, 9)), isNull);
     expect(YearRecap.yearFor(DateTime(2026, 12, 25)), 2026);

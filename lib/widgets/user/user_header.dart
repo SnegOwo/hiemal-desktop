@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/api/external_api.dart';
@@ -119,7 +120,7 @@ class UserHeader {
           return Container(
             alignment: Alignment.center,
             padding: EdgeInsets.only(top: 20),
-            child: showNoContent(text: S.current.No_friends_found),
+            child: SnowEmpty(S.current.No_friends_found),
           );
         }
       },
@@ -183,7 +184,7 @@ class UserHeader {
             return Container(
               alignment: Alignment.center,
               padding: EdgeInsets.only(top: 20),
-              child: showNoContent(text: S.current.No_clubs_found),
+              child: SnowEmpty(S.current.No_clubs_found),
             );
           }
           return ListView.builder(
@@ -411,7 +412,7 @@ class _UserHistoryWidgetState extends State<UserHistoryWidget> {
           return Container(
             alignment: Alignment.center,
             padding: EdgeInsets.only(top: 20),
-            child: showNoContent(text: S.current.No_history_found),
+            child: SnowEmpty(S.current.No_history_found),
           );
         }
         final groupedHistory = groupBy(history, (datum) {

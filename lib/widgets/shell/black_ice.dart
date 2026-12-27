@@ -727,31 +727,32 @@ class _BlackIceIntroState extends State<BlackIceIntro>
   bool _unseen = false;
   bool _breaking = false;
 
-  static const List<({IconData icon, String title, String body})> _news = [
+  /// No icon: the snowman stands there itself.
+  static const List<({IconData? icon, String title, String body})> _news = [
     (
       icon: Icons.view_sidebar_outlined,
       title: 'A real desktop app',
-      body: 'The sidebar stays with you, even inside a title.',
-    ),
-    (
-      icon: Icons.search,
-      title: 'Ctrl K, from anywhere',
-      body: 'Any anime, any manga, any page. No mouse needed.',
-    ),
-    (
-      icon: Icons.play_circle_outline,
-      title: 'Pick up where you stopped',
-      body: 'Home opens on your show. One click for the next episode.',
-    ),
-    (
-      icon: Icons.calendar_view_week_outlined,
-      title: 'Your week, side by side',
-      body: 'Seven days of episodes, with a countdown on each.',
+      body: 'A sidebar that stays, and Ctrl K to find anything from anywhere.',
     ),
     (
       icon: Icons.swap_horiz_rounded,
       title: 'AniList is here',
       body: 'Use it instead of MyAnimeList, or keep both the same.',
+    ),
+    (
+      icon: null,
+      title: 'Somebody moved in',
+      body: 'It lives in the sidebar and watches along. Be nice to it.',
+    ),
+    (
+      icon: Icons.ac_unit,
+      title: "Can't pick? Dig one up",
+      body: 'A show you planned, frozen in a block. Hit it until it gives in.',
+    ),
+    (
+      icon: Icons.calendar_view_week_outlined,
+      title: 'A calendar that counts down',
+      body: 'Your week, everything else that airs, and what comes back next.',
     ),
     (
       icon: Icons.south_east,
@@ -925,14 +926,21 @@ class _BlackIceIntroState extends State<BlackIceIntro>
     );
   }
 
-  Widget _newsCard(({IconData icon, String title, String body}) item) {
+  Widget _newsCard(({IconData? icon, String title, String body}) item) {
     const palette = HiemalPalette.dark;
     return IceSurface(
       radius: 16,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(item.icon, size: 20, color: palette.glacier),
+          if (item.icon case final icon?)
+            Icon(icon, size: 20, color: palette.glacier)
+          else
+            CustomPaint(
+              size: const Size(34, 40),
+              painter: SnowmanPainter(
+                  pose: SnowPose()..arms = .8, outfit: Outfit.beanie),
+            ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

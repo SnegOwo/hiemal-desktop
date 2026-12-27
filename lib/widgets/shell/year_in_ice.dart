@@ -13,6 +13,7 @@ import 'package:hiemal/api/maluser.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/screens/contentdetailedscreen.dart';
 import 'package:hiemal/theme/design_system.dart';
+import 'package:hiemal/util/watching_now.dart';
 import 'package:hiemal/util/year_recap.dart';
 import 'package:hiemal/widgets/hiemal/ice_surface.dart';
 import 'package:hiemal/widgets/shell/black_ice.dart';
@@ -20,11 +21,14 @@ import 'package:hiemal/widgets/shell/sidebar.dart' show ChromeButton;
 import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal_commons/hiemal_commons.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The year on offer: this one from mid December, last year's after that.
 int recapYear(DateTime now) => YearRecap.yearFor(now) ?? now.year - 1;
 
 Future<YearRecap?> loadYear(int year) async {
+  // The local profile keeps no dates to tell a story with.
+  if (!malLibraryActive) return null;
   final list = await MalUser.getAllUserList('@me', 'anime');
   // When things were added fills in some of the missing dates. Nice to have.
   var added = const <int, DateTime>{};
@@ -81,6 +85,7 @@ class _YearInIcePageState extends State<YearInIcePage> {
   Future<void> _break() async {
     if (_breaking) return;
     _breaking = true;
+    unawaited(YearDoor.close(widget.year));
     await IceEffects.i.shatterAll(onBroken: () {
       if (mounted) setState(() => _at = 1);
     });
@@ -758,14 +763,61 @@ class _Everything extends StatelessWidget {
             onPressed: onSave,
             icon: const Icon(Icons.download_rounded, size: 18),
             label: const Text('Keep the picture')),
+        const SizedBox(height: 6),
+        Text('To see it again: Ctrl K, "my year".',
+            style: _small(context, 12)
+                .copyWith(color: HiemalPalette.of(context).flurry)),
       ]),
     );
   }
 }
 
-/// The way in, on Home while the year is ending.
-class YearDoor extends StatelessWidget {
+/// The way in, on Home while the year is ending. Gone once it was broken:
+/// after that Ctrl+K knows where it is.
+class YearDoor extends StatefulWidget {
   const YearDoor({super.key, required this.year});
+  final int year;
+
+  static const _key = 'year_in_ice_broken';
+
+  /// The last year somebody broke open here; null until that is known.
+  static final ValueNotifier<int?> _broken = ValueNotifier(null);
+
+  static Future<void> close(int year) async {
+    _broken.value = year;
+    await (await SharedPreferences.getInstance()).setInt(_key, year);
+  }
+
+  @override
+  State<YearDoor> createState() => _YearDoorState();
+}
+
+class _YearDoorState extends State<YearDoor> {
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      YearDoor._broken.value = prefs.getInt(YearDoor._key) ?? 0;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([YearDoor._broken, WatchingNow.i]),
+        builder: (context, _) {
+          final broken = YearDoor._broken.value;
+          if (broken == null || broken >= widget.year || !malLibraryActive) {
+            return const SizedBox.shrink();
+          }
+          return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+              child: _DoorCard(year: widget.year));
+        },
+      );
+}
+
+class _DoorCard extends StatelessWidget {
+  const _DoorCard({required this.year});
   final int year;
 
   @override

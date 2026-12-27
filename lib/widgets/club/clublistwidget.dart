@@ -1,3 +1,4 @@
+import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/api/malclubs.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/main.dart';
@@ -134,7 +135,9 @@ class ClubHtmlListWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
+      type: MaterialType.transparency,
       child: InkWell(
+        borderRadius: HiemalShape.poster,
         onTap: () {
           gotoPage(
               context: context,
@@ -177,7 +180,9 @@ class ClubHtmlListWidget extends StatelessWidget {
                         height: 10,
                       ),
                       Text(
-                        clubInfo?.desc ?? "",
+                        clubInfo.desc ?? "",
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelSmall,
                       ),
                       Row(
@@ -205,16 +210,20 @@ class ClubHtmlListWidget extends StatelessWidget {
                             ),
                           Expanded(child: SB.z),
                           if (clubInfo.noOfMembers != null)
-                            SizedBox(
-                              height: 30.0,
-                              child: ShadowButton(
-                                onPressed: () {},
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 15.0),
-                                child: iconAndText(Icons.people,
-                                    (clubInfo.noOfMembers ?? "?") + ""),
-                              ),
-                            ),
+                            // A number, not a button.
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(Icons.people_outline,
+                                  size: 15,
+                                  color: HiemalPalette.of(context).flurry),
+                              const SizedBox(width: 5),
+                              Text(clubInfo.noOfMembers!,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                          color: HiemalPalette.of(context)
+                                              .lantern)),
+                            ]),
                         ],
                       ),
                     ],

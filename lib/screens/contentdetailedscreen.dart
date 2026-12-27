@@ -1682,8 +1682,12 @@ class _ContentDetailedScreenState extends State<ContentDetailedScreen>
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        frost.withValues(alpha: .82),
-                        frost.withValues(alpha: .82),
+                        // Nothing blurs behind it on desktop: solid, or the
+                        // headings going past can be read through the tabs.
+                        frost.withValues(
+                            alpha: ShellScope.of(context) ? 1 : .82),
+                        frost.withValues(
+                            alpha: ShellScope.of(context) ? 1 : .82),
                         frost.withValues(alpha: 0),
                       ],
                       stops: [0, height / total, 1],
