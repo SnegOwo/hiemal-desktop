@@ -524,7 +524,11 @@ class ContentListWithDisplayType extends StatelessWidget {
       );
     }
     return SliverList.builder(
-      itemBuilder: (context, index) => buildItem(index, pageItems[index]),
+      // On desktop the first rows tip up one after the other.
+      itemBuilder: (context, index) => index < 4 && ShellScope.of(context)
+          ? HiemalStagger(
+              index: index * 3, child: buildItem(index, pageItems[index]))
+          : buildItem(index, pageItems[index]),
       itemCount: pageItems.length,
     );
   }

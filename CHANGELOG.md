@@ -38,6 +38,9 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
   the podium under fireworks, and freeze into one snow crystal. Press to scatter
   them, drag to look around, point at one to see what it is. The crystal is
   yours to keep. After that, ask Ctrl+K for "my year".
+- **Everything moves.** Posters tip up out of the page in a wave, sections glide
+  the way you went, the icon you pick jumps, and Home turns its poster over for
+  the next show. Less of it if Windows asks for less.
 - **Seasons have weather.** Explore opens on snow, petals, sun and falling
   leaves. One click and you're in that season.
 - **Finishing a show is a moment.** The poster, the hours you gave it, and a

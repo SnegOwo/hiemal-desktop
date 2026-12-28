@@ -30,8 +30,12 @@ class _HiemalStaggerState extends State<HiemalStagger>
     with SingleTickerProviderStateMixin {
   /// On desktop there is room to make an entrance.
   bool _shell = false;
+
+  /// Came in while scrolling: nobody waits for a turn then.
+  bool _scrolled = false;
   late final Duration _delay = _shell
-      ? const Duration(milliseconds: 38) * widget.index.clamp(0, 14)
+      ? const Duration(milliseconds: 38) *
+          (_scrolled ? 0 : widget.index.clamp(0, 14))
       : HiemalMotion.staggerDelay(widget.index);
   late final Duration _total = _delay +
       (_shell ? const Duration(milliseconds: 560) : HiemalMotion.standard);
@@ -50,6 +54,9 @@ class _HiemalStaggerState extends State<HiemalStagger>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _shell = ShellScope.of(context);
+    final position = Scrollable.maybeOf(context)?.position;
+    _scrolled =
+        position != null && position.hasPixels && position.pixels > 80;
   }
 
   @override
