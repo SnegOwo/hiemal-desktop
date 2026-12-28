@@ -4,7 +4,7 @@ Desktop release notes for Hiemal. Versions follow `pubspec.yaml`; the `+N`
 build number identifies a local build. For history before the Hiemal rename,
 see the upstream [DailyAL](https://github.com/JICA98/DailyAL) project.
 
-## 0.1.0-lambda - 2026-12-27
+## 0.1.0-lambda - 2026-12-28
 
 The BLACK ICE one. Hiemal stops being a phone app in a big window.
 
@@ -27,8 +27,8 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
 - **About is a slab of black ice** with the logo frozen in it. Move the light.
 - **Somebody lives in the sidebar.** A snowman. It watches along, and earns
   clothes for the episodes you see together. Poke it, pick it up, drop it from
-  too high. It sleeps at night, says hello, and knows when it's New Year, or your birthday. You can
-  send it outside in About, but why.
+  too high. It sleeps at night, says hello, and knows when it's New Year, or
+  your birthday. You can send it outside in About, but why.
 - **Dig one up.** Can't pick? Something from your plan to watch is frozen in a
   block. Hit it three times. Short, long or a film, if the evening has limits.
   It's in Explore, and in Ctrl+K.
@@ -49,18 +49,19 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
   clears both.
 - Ask Ctrl+K for a blizzard.
 - **A calendar worth checking.** Your week side by side, the next episode on its
-  own artwork counting down the seconds, and a line where now is. Flip through
+  own colour counting down the seconds, and a line where now is. Flip through
   weeks, or switch to everything that airs, day by day. Between seasons it
   looks ahead to what comes back next.
 - Ctrl+1 to Ctrl+7 for the sections, Ctrl+comma for settings, and the back
   button on your mouse goes back.
 - A few cracks for whoever pokes at the ice.
+- An installer, next to the zip. No administrator needed.
 
 ### Changed
 
 - Posters are just posters. Title and scores sit under them, and the edit
   button waits for your pointer.
-- A title's page is one page now, artwork across the top, not two panes.
+- A title's page is one page now, not two panes.
 - Your list keeps the switch and the status tabs on one line, and fits more
   posters as the window grows. Sizes you set yourself are left alone.
 - Posters lean towards your pointer.
@@ -86,6 +87,7 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
   twice, on the page you left.
 - The tray panel sits next to the tray, wherever your taskbar is.
 - No more blank window while it starts.
+- Starts on a PC without Microsoft's C++ runtime: it comes with the app now.
 - Signing out stays signed out.
 
 ## 0.0.2-lambda - 2026-12-18

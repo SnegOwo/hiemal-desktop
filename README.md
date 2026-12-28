@@ -79,8 +79,9 @@ MyAnimeList, and it does not use their logo.
 ## getting started
 
 Grab the latest **Windows build** from
-[Releases](https://github.com/SnegOwo/hiemal-desktop/releases/latest), or build
-from source (Flutter SDK plus Visual Studio 2022 with the “Desktop development
+[Releases](https://github.com/SnegOwo/hiemal-desktop/releases/latest): the
+`-setup.exe` installs it for you without asking for an administrator, the
+`.zip` runs from any folder. Or build from source (Flutter SDK plus Visual Studio 2022 with the “Desktop development
 with C++” workload):
 
 ```bash
