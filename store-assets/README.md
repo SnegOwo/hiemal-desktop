@@ -17,6 +17,8 @@ flat `#111111` background.
 | `desktop-08-profile.png` | 1424x890 | profile: the shelf and the numbers |
 | `desktop-05-settings.png` | 1600x900 | settings: theme, notifications, preferences |
 | `feature-graphic.png` | 1024x500 | wordmark left, app window bleeding off right |
+| `feature-graphic-black-ice.webp` | 1280x640 | 0.1.0 cover: the ice over the app breaks and freezes again |
+| `feature-graphic-black-ice.png` | 1280x640 | one moment of it, for the social preview |
 
 ## Captions
 

@@ -22,7 +22,7 @@ zero accent hues — the artwork brings every colour, hiemal keeps the room quie
 
 🌐 **[hiemal.vercel.app](https://hiemal.vercel.app/)** · 📖 **[docs](https://hiemal.vercel.app/docs)** · 📱 **[android app](https://github.com/SnegOwo/hiemal)** · 📝 **[changelog](CHANGELOG.md)**
 
-<img src="store-assets/feature-graphic.png" alt="Hiemal — anime & manga, without the noise" width="640"/>
+<img src="store-assets/feature-graphic-black-ice.webp" alt="hiemal 0.1.0-lambda, the BLACK ICE edition: three clicks break the ice over the app" width="800"/>
 
 </div>
 
