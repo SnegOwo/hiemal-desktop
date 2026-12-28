@@ -282,11 +282,7 @@ class _KeyCap extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(7),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [palette.rime, palette.drift],
-        ),
+        color: palette.snowbank,
         border: Border.all(color: palette.ice.withValues(alpha: .14)),
       ),
       child: Center(

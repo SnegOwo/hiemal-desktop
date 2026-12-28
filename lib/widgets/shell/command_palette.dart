@@ -363,7 +363,6 @@ class _PaletteState extends State<_Palette> {
           filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
           child: IceSurface(
             radius: 18,
-            opacity: .82,
             child: Focus(
               onKeyEvent: (_, event) => _onKey(hits, event),
               child: Column(mainAxisSize: MainAxisSize.min, children: [

@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:collection/collection.dart';
+import 'package:hiemal/util/list_status.dart';
+import 'package:hiemal/pages/userpage.dart';
+import 'package:hiemal/widgets/shell/profile_header.dart';
 import 'package:hiemal/api/account_provider.dart';
 import 'package:hiemal/util/account_links.dart';
 import 'package:hiemal/api/credmal.dart';
@@ -98,6 +101,9 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     "female": Icons.female
   };
   UserInsights? _insights;
+
+  /// How many entries stand where, for the desktop page.
+  Map<String, int> _standing = const {};
   MonthlyWatchStats? _monthlyStats;
   bool _monthlyLoading = false;
   int _profileRevision = 0;
@@ -182,6 +188,13 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
                 node.content?.mainPicture?.medium,
       };
       _insights = UserInsights(nodes, category);
+      _standing = {};
+      for (final node in nodes) {
+        final status = listStatusOf(node)?.status;
+        if (status != null) {
+          _standing.update(status, (n) => n + 1, ifAbsent: () => 1);
+        }
+      }
       _monthlyStats = null;
       _monthlyLoading = nodes.isNotEmpty;
     });
@@ -215,7 +228,16 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
   var mangaList = [S.current.Reading, 'CMPL', 'On Hold', 'Dropped', 'PTR'];
   var animeList = [S.current.Watching, 'CMPL', 'On Hold', 'Dropped', 'PTW'];
 
-  List<String> titleList(String category) =>
+  List<String> titleList(String category) => ShellScope.of(context)
+      // There is room for whole words.
+      ? [
+          category.equals('anime') ? S.current.Watching : S.current.Reading,
+          'Completed',
+          'On hold',
+          'Dropped',
+          'Planned',
+        ]
+      :
       (category.equals("anime") ? animeList : mangaList).toList();
 
   Widget _loading() =>
@@ -411,7 +433,85 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     ));
   }
 
+  /// The desktop page: numbers set in type, one bar for how the list stands.
+  Widget _numbers(UserProf prof) {
+    final soFar = _soFar(prof).split(' ');
+    final volumes = _soFar(prof).split('-').last.trim();
+    return ProfileNumbers(
+      count: _CountUpNumber(soFar.first,
+          key: ValueKey('numbers-$_category'),
+          style: ProfileNumbers.bigStyle(context)),
+      unit: _animeSelected ? 'episodes' : 'chapters',
+      facts: [
+        (_entries(prof), 'on the list'),
+        (_days(prof), 'days of it'),
+        (_meanScore(prof).trim(), 'on average'),
+        if (!_animeSelected && int.tryParse(volumes.split(' ').first) != null)
+          (volumes.split(' ').first, 'volumes'),
+      ].where((fact) => fact.$1 != '?').toList(),
+      statuses: [
+        for (final (status, label) in [
+          ('completed', 'Completed'),
+          _animeSelected ? ('watching', 'Watching') : ('reading', 'Reading'),
+          ('on_hold', 'On hold'),
+          ('dropped', 'Dropped'),
+          _animeSelected
+              ? ('plan_to_watch', 'Planned')
+              : ('plan_to_read', 'Planned'),
+        ])
+          (label, _standing[status] ?? 0),
+      ],
+      toggle: AnimeMangaChangeWidget(
+        dense: true,
+        category: _category,
+        onCategoryChange: (value) =>
+            _onCategoryChange(contentTypes.indexOf(value)),
+      ),
+    );
+  }
+
+  /// Two columns that fill themselves, so cards of different heights leave no
+  /// holes between them.
+  Widget _columns(UserInsights insights) {
+    Widget column(int first, List<Widget> cards) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, card) in cards.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: HiemalStagger(
+                      key: ValueKey('column-$_category-$first-$i'),
+                      index: first + i * 2,
+                      child: card),
+                ),
+            ],
+          ),
+        );
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      column(0, [
+        _StatsHoverCard(
+            child: FormatSummary(insights.distributionMap[Distribution.mediaType]!,
+                totalEntries: insights.entryCount, wide: true)),
+        _scoreDistribution(
+            insights.statusScoreDistributionMap, insights.unrankedShows ?? 0,
+            wide: true),
+        _studioAuthorDistribution(insights, wide: true),
+      ]),
+      const SizedBox(width: 12),
+      column(1, [
+        if (_animeSelected) _sourceDistribution(insights, wide: true),
+        _genreDistribution(insights, wide: true),
+        if (insights.iLikeItTheyHateIt.isNotEmpty)
+          _StatsHoverCard(
+              padding: const EdgeInsets.all(8),
+              child: _iLikeItTheyHateItWidget(insights, wide: true)),
+      ]),
+    ]);
+  }
+
   List<Widget> _wideSlivers(UserProf userProf) {
+    final shell = ShellScope.of(context) && !widget.showIdentity;
     final p = HiemalPalette.of(context);
     Widget stag(String tag, int i, Widget child) => HiemalStagger(
         key: ValueKey('wide-$tag-$_category-$i'), index: i, child: child);
@@ -462,6 +562,9 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     final insightsReady = insights != null && insights.category == _category;
     final hasIlike = insightsReady && insights!.iLikeItTheyHateIt.isNotEmpty;
     return [
+      if (shell)
+        _wideSliver(_numbers(userProf))
+      else ...[
       if (widget.showIdentity)
         SB.lh10
       else
@@ -559,10 +662,17 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
                     _animeSelected ? S.current.Episodes : S.current.Chapters,
                     sub: volumes)),
           ])),
+      ],
       if (_monthlyLoading || _monthlyStats != null) ...[
         SB.lh10,
         _wideSliver(_monthlyCard()),
       ],
+      if (shell) ...[
+        SB.lh10,
+        _wideSliver(insightsReady
+            ? _columns(insights!)
+            : const _ChartSkeletonCard(height: 320)),
+      ] else ...[
       SB.lh10,
       // Row 2: playing chart flex 2 + donut flex 1.
       _wideSliver(Row(
@@ -642,6 +752,7 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
             ],
           ])),
         ],
+      ],
       ],
       SB.lh40,
     ];
@@ -1198,6 +1309,14 @@ class _StatsHoverCardState extends State<_StatsHoverCard> {
   @override
   Widget build(BuildContext context) {
     final p = HiemalPalette.of(context);
+    if (ShellScope.of(context)) {
+      return Container(
+        padding: widget.padding ?? const EdgeInsets.all(HiemalShape.padCard),
+        decoration:
+            BoxDecoration(color: p.drift, borderRadius: HiemalShape.card),
+        child: widget.child,
+      );
+    }
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (e) => _set(true, e),
@@ -1825,7 +1944,10 @@ class _FormatSummaryState extends State<FormatSummary>
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 16,
           children: [
-            Text(S.current.Media, style: _caption(p)),
+            Text(S.current.Media,
+                style: ShellScope.of(context)
+                    ? Theme.of(context).textTheme.titleLarge
+                    : _caption(p)),
             if (widget.wide)
               LayoutBuilder(builder: (context, c) {
                 // Side legend only where the pane fits donut + ~90dp legend;

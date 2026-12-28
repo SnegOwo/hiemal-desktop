@@ -390,8 +390,10 @@ class _AccountsSyncPageState extends State<AccountsSyncPage> {
         IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(child: _accountSlab(p, AccountProvider.mal)),
-            SizedBox(
-                width: 64,
+            AnimatedContainer(
+                duration: HiemalMotion.slow,
+                curve: HiemalMotion.emphasized,
+                width: linked ? 56 : 14,
                 child: AccountLink(on: linked, busy: sync.running)),
             Expanded(child: _accountSlab(p, AccountProvider.anilist)),
           ]),
@@ -495,7 +497,6 @@ class _AccountsSyncPageState extends State<AccountsSyncPage> {
     return IceTilt(
       radius: 18,
       child: IceSurface(
-        opacity: connected ? 1 : .6,
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(

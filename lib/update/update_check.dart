@@ -219,7 +219,6 @@ class _UpdateDialog extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 460),
         child: IceSurface(
           radius: 22,
-          opacity: 1,
           child: Material(
             type: MaterialType.transparency,
             child: Padding(

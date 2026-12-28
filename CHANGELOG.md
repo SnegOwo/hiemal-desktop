@@ -63,8 +63,14 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
 - A title's page is one page now, artwork across the top, not two panes.
 - Your list keeps the switch and the status tabs on one line, and fits more
   posters as the window grows. Sizes you set yourself are left alone.
-- Edges catch the light as your pointer goes by, and posters lean towards it.
+- Posters lean towards your pointer.
 - Settings are grouped, open on About, and glide from one to the next.
+- **The wheel glides, everywhere.** It used to on some pages and jump on the
+  others.
+- **A profile that is yours.** What you scored highest across the top, your list
+  in numbers instead of boxes, and one bar for how it stands.
+- Flat panels. The grey fades and glows are gone, and artwork is shown as it is,
+  on a plain field of its own colour.
 - Pages you open have one back button, not two.
 - Leave it open for days: the calendar and what you're watching catch up when you
   come back.

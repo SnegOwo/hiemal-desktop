@@ -1,14 +1,13 @@
-import 'dart:ui';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hiemal/widgets/shell/art_colour.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/widgets/hiemal/pressable.dart';
 import 'package:hiemal/widgets/hiemal/skeleton.dart';
 import 'package:hiemal/widgets/shell/black_ice.dart';
 
-/// Top of a title's page on desktop: the artwork fills the width, blurred,
-/// and melts into the page; the sharp poster and the facts stand on it.
+/// Top of a title's page on desktop: the poster and the facts on a plain field
+/// in the poster's own colour.
 class DetailHeader extends StatelessWidget {
   const DetailHeader({
     super.key,
@@ -37,171 +36,132 @@ class DetailHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = HiemalPalette.of(context);
-    return SizedBox(
-      height: height,
-      child: Stack(fit: StackFit.expand, children: [
-        if (artUrl.isNotEmpty) _Art(url: artUrl, page: palette.frost),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              IceTilt(child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  borderRadius: HiemalShape.poster,
-                  boxShadow: [
-                    BoxShadow(
-                        color: Color(0x80000000),
-                        blurRadius: 44,
-                        offset: Offset(0, 20)),
-                  ],
-                ),
-                child: SizedBox(width: 216, height: 324, child: poster),
-              )),
-              const SizedBox(width: 32),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (trailing != null) trailing!,
-                    const Spacer(),
-                    Tooltip(
-                      message: title,
-                      waitDuration: const Duration(milliseconds: 700),
-                      child: Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: title.length > 44 ? 28 : 38,
-                          height: 1.14,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -1.2,
-                          color: palette.glacier,
-                        ),
-                      ),
+    // The field is dark in both themes.
+    const palette = HiemalPalette.dark;
+    return Theme(
+      data: Theme.of(context).copyWith(brightness: Brightness.dark),
+      child: Container(
+        height: height,
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+        child: ClipRRect(
+          borderRadius: HiemalShape.card,
+          child: Stack(fit: StackFit.expand, children: [
+            ArtColour(url: artUrl),
+            Padding(
+              padding: const EdgeInsets.all(26),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  IceTilt(
+                      child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      borderRadius: HiemalShape.poster,
                     ),
-                    const SizedBox(height: 8),
-                    HiemalLoadSwap(
-                      loading: loading,
-                      skeleton: const HiemalSkeletonShimmer(
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            HiemalSkeletonLine(width: 280, height: 14),
-                            SizedBox(height: 22),
-                            HiemalSkeletonLine(width: 360, height: 34),
-                          ],
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            byline,
-                            maxLines: 1,
+                    child: SizedBox(width: 216, height: 324, child: poster),
+                  )),
+                  const SizedBox(width: 32),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (trailing != null) trailing!,
+                        const Spacer(),
+                        Tooltip(
+                          message: title,
+                          waitDuration: const Duration(milliseconds: 700),
+                          child: Text(
+                            title,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontFamily: 'Geist',
-                              fontSize: 14,
-                              color: palette.lantern,
+                              fontFamily: 'Poppins',
+                              fontSize: title.length > 44 ? 28 : 38,
+                              height: 1.14,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -1.2,
+                              color: palette.glacier,
                             ),
                           ),
-                          const SizedBox(height: 20),
-                          Wrap(spacing: 32, runSpacing: 10, children: [
-                            for (final fact in facts)
-                              Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    fact.value,
-                                    style: TextStyle(
-                                      fontFamily: 'Geist',
-                                      fontSize: 22,
-                                      height: 1.15,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -.5,
-                                      color: palette.glacier,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures()
-                                      ],
-                                    ),
-                                  ),
-                                  Text(
-                                    fact.label,
-                                    style: TextStyle(
-                                      fontFamily: 'Geist',
-                                      fontSize: 12,
-                                      color: palette.lantern,
-                                    ),
-                                  ),
-                                ],
+                        ),
+                        const SizedBox(height: 8),
+                        HiemalLoadSwap(
+                          loading: loading,
+                          skeleton: const HiemalSkeletonShimmer(
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                HiemalSkeletonLine(width: 280, height: 14),
+                                SizedBox(height: 22),
+                                HiemalSkeletonLine(width: 360, height: 34),
+                              ],
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                byline,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Geist',
+                                  fontSize: 14,
+                                  color: palette.lantern,
+                                ),
                               ),
-                          ]),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    Row(children: [
-                      for (final action in actions) ...[
-                        action,
-                        const SizedBox(width: 10),
+                              const SizedBox(height: 20),
+                              Wrap(spacing: 32, runSpacing: 10, children: [
+                                for (final fact in facts)
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        fact.value,
+                                        style: TextStyle(
+                                          fontFamily: 'Geist',
+                                          fontSize: 22,
+                                          height: 1.15,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -.5,
+                                          color: palette.glacier,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures()
+                                          ],
+                                        ),
+                                      ),
+                                      Text(
+                                        fact.label,
+                                        style: TextStyle(
+                                          fontFamily: 'Geist',
+                                          fontSize: 12,
+                                          color: palette.lantern,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                              ]),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        Row(children: [
+                          for (final action in actions) ...[
+                            action,
+                            const SizedBox(width: 10),
+                          ],
+                        ]),
                       ],
-                    ]),
-                  ],
-                ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ]),
-    );
-  }
-}
-
-class _Art extends StatelessWidget {
-  const _Art({required this.url, required this.page});
-  final String url;
-  final Color page;
-
-  @override
-  Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: Stack(fit: StackFit.expand, children: [
-        ClipRect(
-          child: ImageFiltered(
-            imageFilter: ImageFilter.blur(
-                sigmaX: 36, sigmaY: 36, tileMode: TileMode.mirror),
-            child: CachedNetworkImage(
-              imageUrl: url,
-              memCacheWidth: 240,
-              fit: BoxFit.cover,
-              alignment: const Alignment(0, -.4),
-              fadeInDuration: HiemalMotion.large,
-              errorWidget: (_, __, ___) => const SizedBox.shrink(),
             ),
-          ),
+          ]),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: const [0, .45, .8, 1],
-              colors: [
-                page.withValues(alpha: .38),
-                page.withValues(alpha: .56),
-                page.withValues(alpha: .9),
-                page,
-              ],
-            ),
-          ),
-        ),
-      ]),
+      ),
     );
   }
 }

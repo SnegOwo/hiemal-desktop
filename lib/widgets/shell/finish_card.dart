@@ -137,7 +137,6 @@ class _FinishCardState extends State<FinishCard> {
         constraints: const BoxConstraints(maxWidth: 480),
         child: IceSurface(
           radius: 26,
-          opacity: 1,
           child: Material(
             type: MaterialType.transparency,
             child: Padding(

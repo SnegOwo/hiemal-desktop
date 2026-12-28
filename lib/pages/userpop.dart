@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hiemal/widgets/shell/profile_header.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/api/account_provider.dart';
 import 'package:hiemal/api/auth/auth.dart';
 import 'package:hiemal/api/maluser.dart';
@@ -143,6 +145,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
 
   void _startProfileFuture() {
     _profileFailed = false;
+    _favourites = null;
     _userProfFuture =
         _withProfileTimeout(_getUserProfileFuture()).then((value) {
       userProfSync = value;
@@ -258,6 +261,50 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
   static const double _collapseDistance =
       _bannerHeight - _collapsedBarHeight; // 112
 
+  /// The desktop page has a header of its own.
+  bool get _shell => widget.isFullScreen && ShellScope.of(context);
+  double get _banner => _shell ? ProfileHeader.expanded : _bannerHeight;
+  double get _folds => _banner - _collapsedBarHeight;
+
+  Future<List<Node>>? _favourites;
+
+  Widget _shellHeader(double folded) {
+    final prof = userProfSync;
+    if (_username.isNotEmpty) {
+      _favourites ??= loadFavourites(isSelf ? '@me' : _username);
+    }
+    return FutureBuilder<List<Node>>(
+      future: _favourites,
+      builder: (context, shelf) => StateFullFutureWidget<String?>(
+        refKey: '$_bgImageRefKey ${prof?.id}',
+        future: () => _getProfileImageUrlFuture(prof?.id),
+        loadingChild: _profileHeader(prof, shelf.data, null, folded),
+        done: (snap) => _profileHeader(prof, shelf.data, snap.data, folded),
+      ),
+    );
+  }
+
+  Widget _profileHeader(
+          UserProf? prof, List<Node>? shelf, String? background, double folded) =>
+      ProfileHeader(
+        profile: prof,
+        favourites: shelf ?? const [],
+        background: background,
+        folded: folded,
+        actions: [
+          if (isSelf) _profileBgEditWidget(background),
+          if (isSelf && user.hasBothAccounts && user.showAccountSwitch)
+            _headerPill(
+              key: const ValueKey('profile-switch'),
+              icon: Icons.swap_horiz_rounded,
+              label: 'Switch',
+              compact: true,
+              onPressed: _switchAccount,
+            ),
+          if (!isSelf && prof?.id != null) _reportUserWidget(prof!),
+        ],
+      );
+
   static double _collapseT(double scroll) =>
       (scroll / _fadeDistance).clamp(0.0, 1.0);
 
@@ -319,7 +366,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
                               ? outerScroll
                               : innerScroll)
                           : innerScroll;
-                      final shrink = scroll.clamp(0.0, _collapseDistance);
+                      final shrink = scroll.clamp(0.0, _folds);
                       // Fullscreen pages sit under the status bar; the sheet
                       // does not, so only fullscreen pays the extra top height.
                       // Pay the status inset only when the surface actually
@@ -330,7 +377,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
                       final topExtra = (widget.isFullScreen || _isFullScreen)
                           ? MediaQuery.viewPaddingOf(context).top
                           : 0.0;
-                      final bannerHeight = _bannerHeight + topExtra - shrink;
+                      final bannerHeight = _banner + topExtra - shrink;
                       final palette = HiemalPalette.of(context);
                       return SliverAppBar(
                         automaticallyImplyLeading: false,
@@ -347,7 +394,14 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
                         shadowColor: Colors.transparent,
                         toolbarHeight: _collapsedBarHeight + topExtra,
                         expandedHeight: bannerHeight + tabsHeight,
-                        flexibleSpace: FlexibleSpaceBar(
+                        flexibleSpace: _shell
+                            ? Align(
+                                alignment: Alignment.topCenter,
+                                child: SizedBox(
+                                    height: bannerHeight,
+                                    child: _shellHeader(shrink)),
+                              )
+                            : FlexibleSpaceBar(
                           collapseMode: CollapseMode.parallax,
                           expandedTitleScale: 1.0,
                           titlePadding: EdgeInsets.only(
@@ -587,6 +641,16 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
   }
 
   PreferredSizeWidget _headerWidget() {
+    if (_shell) {
+      return ProfileTabs(
+        sections: _profileHeaders,
+        current: _pageListner,
+        onPick: (page) => HiemalMotion.reduceMotion(context)
+            ? _pageController.jumpToPage(page)
+            : _pageController.animateToPage(page,
+                duration: HiemalMotion.large, curve: HiemalMotion.emphasized),
+      );
+    }
     return profileHeaderWidget(
       pageController: _pageController,
       pageListner: _pageListner,

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hiemal/theme/design_system.dart';
 
-/// The line between the two accounts: broken while they go their own way,
-/// solid when they are kept the same, with a light running along it while
-/// changes travel.
+/// The line between the two accounts. There is none while they go their own
+/// way; a dot runs along it while changes travel.
 class AccountLink extends StatefulWidget {
   const AccountLink({super.key, required this.on, required this.busy});
   final bool on;
@@ -76,25 +75,18 @@ class _LinkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final y = size.height / 2;
     final middle = size.width / 2;
-    final reach = middle * (.45 + .55 * join.value);
+    if (join.value < .01) return;
+    final reach = middle * join.value;
     final line = Paint()
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round
       ..color = Color.lerp(palette.rimeStrong, palette.ice, join.value)!;
     canvas
-      ..drawLine(Offset(4, y), Offset(4 + reach - 4, y), line)
-      ..drawLine(Offset(size.width - 4, y),
-          Offset(size.width - 4 - (reach - 4), y), line);
+      ..drawLine(Offset(0, y), Offset(reach, y), line)
+      ..drawLine(Offset(size.width, y), Offset(size.width - reach, y), line);
     if (join.value > .95 && run.isAnimating) {
       final at = Offset(4 + (size.width - 8) * run.value, y);
-      canvas.drawCircle(
-          at,
-          12,
-          Paint()
-            ..shader = RadialGradient(colors: [
-              palette.ice.withValues(alpha: .8),
-              palette.ice.withValues(alpha: 0),
-            ]).createShader(Rect.fromCircle(center: at, radius: 12)));
+      canvas.drawCircle(at, 5, Paint()..color = palette.ice);
     }
   }
 

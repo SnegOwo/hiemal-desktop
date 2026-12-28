@@ -84,7 +84,6 @@ class Sidebar extends StatelessWidget {
       width: (collapsed ? collapsedWidth : width) - inset,
       margin: const EdgeInsets.fromLTRB(inset, inset, 0, inset),
       child: IceSurface(
-        opacity: .95,
         child: ListenableBuilder(
           listenable: SnowFriend.i,
           builder: (context, _) => LayoutBuilder(builder: (context, box) {
@@ -127,10 +126,8 @@ class Sidebar extends StatelessWidget {
                   height: markerHeight,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: palette.ice.withValues(alpha: .1),
-                      borderRadius: BorderRadius.circular(10),
-                      border:
-                          Border.all(color: palette.ice.withValues(alpha: .08)),
+                      color: palette.rime,
+                    borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                 ),

@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/widgets/loading/expandedwidget.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -109,6 +110,13 @@ class _ExpandedCardState extends State<ExpandedCard> {
       );
     }
     final p = HiemalPalette.of(context);
+    if (ShellScope.of(context)) {
+      return DecoratedBox(
+        decoration:
+            BoxDecoration(color: p.drift, borderRadius: HiemalShape.card),
+        child: content,
+      );
+    }
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (e) {

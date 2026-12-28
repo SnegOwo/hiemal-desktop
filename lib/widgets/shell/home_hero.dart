@@ -1,8 +1,8 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hiemal/widgets/shell/art_colour.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/util/watching_now.dart';
@@ -68,13 +68,7 @@ class _HomeHeroState extends State<HomeHero> {
             height: height,
             child: IceSurface(
               child: Stack(fit: StackFit.expand, children: [
-                AnimatedSwitcher(
-                  duration: HiemalMotion.reduceMotion(context)
-                      ? Duration.zero
-                      : HiemalMotion.large,
-                  child: _Backdrop(
-                      key: ValueKey(current.id), picture: current.picture),
-                ),
+                ArtColour(url: current.picture),
                 Padding(
                   padding: const EdgeInsets.all(28),
                   child: Row(children: [
@@ -244,40 +238,6 @@ class _HomeHeroState extends State<HomeHero> {
   }
 }
 
-/// The show's own art, blurred once and kept as a cached layer.
-class _Backdrop extends StatelessWidget {
-  const _Backdrop({super.key, required this.picture});
-  final String? picture;
-
-  @override
-  Widget build(BuildContext context) {
-    if (picture == null) return const ColoredBox(color: Color(0xFF101010));
-    return RepaintBoundary(
-      child: Stack(fit: StackFit.expand, children: [
-        ImageFiltered(
-          imageFilter: ImageFilter.blur(
-              sigmaX: 44, sigmaY: 44, tileMode: TileMode.mirror),
-          child: CachedNetworkImage(
-            imageUrl: picture!,
-            memCacheWidth: 200,
-            fit: BoxFit.cover,
-            errorWidget: (_, __, ___) =>
-                const ColoredBox(color: Color(0xFF101010)),
-          ),
-        ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xD9000000), Color(0x8C000000), Color(0x40000000)],
-              stops: [0, .55, 1],
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
-}
-
 class _Poster extends StatelessWidget {
   const _Poster({super.key, required this.show});
   final WatchEntry show;
@@ -297,14 +257,6 @@ class _Poster extends StatelessWidget {
             child: DecoratedBox(
               decoration: const BoxDecoration(
                 borderRadius: HiemalShape.poster,
-                // The one place depth is worth a shadow: art lifted off its
-                // own reflection.
-                boxShadow: [
-                  BoxShadow(
-                      color: Color(0x99000000),
-                      blurRadius: 40,
-                      offset: Offset(0, 18)),
-                ],
               ),
               child: ClipRRect(
                 borderRadius: HiemalShape.poster,

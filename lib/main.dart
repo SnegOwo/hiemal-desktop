@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:hiemal/util/wheel_glide.dart';
 import 'package:hiemal/api/account_sync.dart';
 import 'package:hiemal/api/credmal.dart';
 import 'package:hiemal/cache/cachemanager.dart';
@@ -55,7 +56,7 @@ final int calendarIndex = 6;
 final int profileIndex = 7;
 final int settingsIndex = 8;
 GlobalKey<ScaffoldMessengerState> messenger = GlobalKey();
-final SmoothScrollController _smoothScroll = SmoothScrollController();
+final ScrollController _smoothScroll = ScrollController();
 
 /// Local API server start, errors logged like the old sequential block.
 Future<void> _runLocalApi() async {
@@ -84,7 +85,7 @@ void main() async {
   try {
     // Universal Log Config for Hiemal
     hiemalLogConfig.debugMode = kDebugMode;
-    WidgetsFlutterBinding.ensureInitialized();
+    HiemalBinding.ensureInitialized();
     // Credentials are never bundled: env.local on disk only.
     await loadEnvFrom([
       // Next to the executable first, then the per-user config, then the

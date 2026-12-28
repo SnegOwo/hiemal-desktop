@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:hiemal/util/app_scroll_behavior.dart';
 
-/// Gives [child]'s list its own smooth scrolling. Panes shown side by side
+/// Gives [child]'s list its own scroll controller. Panes shown side by side
 /// would otherwise all take the window's one controller and fight over it.
 class OwnScroll extends StatefulWidget {
   const OwnScroll({super.key, required this.child});
@@ -12,7 +11,7 @@ class OwnScroll extends StatefulWidget {
 }
 
 class _OwnScrollState extends State<OwnScroll> {
-  final SmoothScrollController _controller = SmoothScrollController();
+  final ScrollController _controller = ScrollController();
 
   @override
   void dispose() {

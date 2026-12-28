@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import 'package:collection/collection.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/generated/l10n.dart';
 import 'package:hiemal/util/insight_service.dart';
 import 'package:hiemal/widgets/barchart.dart';
@@ -150,7 +151,12 @@ class _ScoreItemDistributionWidgetState
     final rows = length.clamp(0, 8) + (length > 8 ? 1 : 0);
     return ExpandedCard(
       title: widget.title,
-      height: length >= 3 ? rows * 36.0 + 16 : 180,
+      // The bars are 33 tall each; more leaves a hole under the title.
+      height: length < 3
+          ? 180
+          : ShellScope.of(context)
+              ? rows * 33.0 + 8
+              : rows * 36.0 + 16,
       useCard: false,
       wide: widget.wide,
       child: _uniqueItemNameSet.length >= 3
@@ -414,8 +420,7 @@ List<RankedBarEntry> rankTopWithOthers(List<RankedBarEntry> input,
   if (sorted.length <= top) return sorted;
   return [
     ...sorted.take(top),
-    RankedBarEntry(
-        othersLabel, sorted.skip(top).map((e) => e.count).sum),
+    RankedBarEntry(othersLabel, sorted.skip(top).map((e) => e.count).sum),
   ];
 }
 
@@ -423,7 +428,10 @@ List<RankedBarEntry> rankTopWithOthers(List<RankedBarEntry> input,
 /// ranked horizontal bars, top 8 + Others, count and % at each bar end.
 class RankedBars extends StatelessWidget {
   const RankedBars(
-      {super.key, required this.entries, this.othersLabel = 'Others', this.onTap});
+      {super.key,
+      required this.entries,
+      this.othersLabel = 'Others',
+      this.onTap});
   final List<RankedBarEntry> entries;
   final String othersLabel;
   final void Function(ScoreItem item)? onTap;
@@ -446,8 +454,8 @@ class RankedBars extends StatelessWidget {
             fraction: max == 0 ? 0 : row.count / max,
             percent: total == 0 ? 0 : (100 * row.count / total).round(),
             index: i,
-            color: Color.lerp(
-                p.glacier, p.rimeStrong, rows.length <= 1 ? 0 : i / (rows.length - 1))!,
+            color: Color.lerp(p.glacier, p.rimeStrong,
+                rows.length <= 1 ? 0 : i / (rows.length - 1))!,
             isOthers: row.label == othersLabel,
             onTap: row.item == null || onTap == null
                 ? null
@@ -537,9 +545,7 @@ class _RankedBarRowState extends State<_RankedBarRow>
         SizedBox(
           width: 104,
           child: Text(widget.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textStyle),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle),
         ),
         Expanded(
           child: SizedBox(
@@ -547,17 +553,16 @@ class _RankedBarRowState extends State<_RankedBarRow>
             child: Stack(fit: StackFit.expand, children: [
               DecoratedBox(
                   decoration: BoxDecoration(
-                      color: p.rime,
-                      borderRadius: BorderRadius.circular(999))),
+                      color: p.rime, borderRadius: BorderRadius.circular(999))),
               AnimatedBuilder(
                 animation: _c,
                 builder: (_, __) => Align(
                   alignment: Alignment.centerLeft,
                   child: FractionallySizedBox(
                     key: ValueKey('ranked-bar-fill-${widget.label}'),
-                    widthFactor: (widget.fraction *
-                            Curves.easeOut.transform(_c.value))
-                        .clamp(0.0, 1.0),
+                    widthFactor:
+                        (widget.fraction * Curves.easeOut.transform(_c.value))
+                            .clamp(0.0, 1.0),
                     child: Container(
                       height: 14,
                       decoration: BoxDecoration(

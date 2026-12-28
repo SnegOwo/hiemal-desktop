@@ -1220,11 +1220,7 @@ class _ScenePainter extends CustomPainter {
       ..drawRRect(
           shape,
           Paint()
-            ..shader = const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF3A3A3A), Color(0xFF161616), Color(0xFF070707)],
-            ).createShader(box))
+            ..color = Color(const [0xFF2A2A2A, 0xFF1C1C1C, 0xFF161616][place]))
       ..drawRRect(
           shape.deflate(.75),
           Paint()

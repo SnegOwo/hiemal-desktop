@@ -1,8 +1,8 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hiemal/widgets/shell/art_colour.dart';
 import 'package:hiemal/api/airing.dart';
 import 'package:hiemal/constant.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -928,7 +928,8 @@ class _Segments extends StatelessWidget {
   }
 }
 
-/// The next episode on your list, on its own artwork, counting down.
+/// The next episode on your list, on its own colour, counting down. Wide
+/// artwork takes the right half when there is some, as it is.
 class _NextUp extends StatelessWidget {
   const _NextUp({
     required this.airing,
@@ -957,46 +958,39 @@ class _NextUp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final art = airing.banner ?? airing.picture;
+    final banner = airing.banner;
     const quiet = Color(0xCCFFFFFF);
     return SizedBox(
       height: 236,
       child: IceSurface(
         child: Stack(fit: StackFit.expand, children: [
-          if (art == null)
-            const ColoredBox(color: Color(0xFF101010))
-          else if (airing.banner != null)
-            CachedNetworkImage(
-                imageUrl: art,
-                fit: BoxFit.cover,
-                fadeInDuration: HiemalMotion.large,
-                errorWidget: (_, __, ___) =>
-                    const ColoredBox(color: Color(0xFF101010)))
-          else
-            RepaintBoundary(
-              child: ImageFiltered(
-                imageFilter: ImageFilter.blur(
-                    sigmaX: 40, sigmaY: 40, tileMode: TileMode.mirror),
-                child: CachedNetworkImage(
-                    imageUrl: art, memCacheWidth: 200, fit: BoxFit.cover),
+          ArtColour(url: airing.picture ?? banner),
+          if (banner != null)
+            FractionallySizedBox(
+              alignment: Alignment.centerRight,
+              widthFactor: .46,
+              child: Semantics(
+                button: true,
+                label: 'Open ${airing.title}',
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: onOpen,
+                    child: CachedNetworkImage(
+                        imageUrl: banner,
+                        fit: BoxFit.cover,
+                        height: double.infinity,
+                        fadeInDuration: HiemalMotion.large,
+                        errorWidget: (_, __, ___) => const SizedBox.shrink()),
+                  ),
+                ),
               ),
             ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                stops: [0, .5, 1],
-                colors: [
-                  Color(0xF0000000),
-                  Color(0xA6000000),
-                  Color(0x33000000)
-                ],
-              ),
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.all(26),
             child: Row(children: [
               Expanded(
+                flex: 54,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1054,7 +1048,9 @@ class _NextUp extends StatelessWidget {
                   ],
                 ),
               ),
-              if (airing.picture != null) ...[
+              if (banner != null)
+                const Spacer(flex: 46)
+              else if (airing.picture != null) ...[
                 const SizedBox(width: 24),
                 IceTilt(
                   child: Semantics(
@@ -1067,12 +1063,6 @@ class _NextUp extends StatelessWidget {
                         child: DecoratedBox(
                           decoration: const BoxDecoration(
                             borderRadius: HiemalShape.poster,
-                            boxShadow: [
-                              BoxShadow(
-                                  color: Color(0x99000000),
-                                  blurRadius: 32,
-                                  offset: Offset(0, 14)),
-                            ],
                           ),
                           child: ClipRRect(
                             borderRadius: HiemalShape.poster,

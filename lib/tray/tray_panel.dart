@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hiemal/widgets/shell/art_colour.dart';
 import 'package:hiemal/widgets/shell/snow_friend.dart';
 import 'package:hiemal/api/hiemalapi.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -130,14 +130,7 @@ class _TrayPanelState extends State<TrayPanel> {
         autofocus: true,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color.lerp(palette.drift, palette.snowbank, .3)!,
-                palette.frost,
-              ],
-            ),
+            color: palette.drift,
           ),
           child: ListenableBuilder(
             listenable: WatchingNow.i,
@@ -367,14 +360,7 @@ class _Hero extends StatelessWidget {
       child: ClipRRect(
         borderRadius: HiemalShape.card,
         child: Stack(fit: StackFit.expand, children: [
-          RepaintBoundary(
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(
-                  sigmaX: 26, sigmaY: 26, tileMode: TileMode.mirror),
-              child: _Art(show.picture, decodeWidth: 120),
-            ),
-          ),
-          const ColoredBox(color: Color(0x99000000)),
+          ArtColour(url: show.picture),
           Padding(
             padding: const EdgeInsets.all(14),
             child: Row(children: [
