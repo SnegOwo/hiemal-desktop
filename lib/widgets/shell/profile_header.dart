@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:hiemal/api/account_provider.dart';
 import 'package:hiemal/api/maluser.dart';
@@ -42,13 +43,12 @@ Future<List<Node>> loadFavourites(String username) async {
 }
 
 /// Top of the profile on desktop: a shelf of what they love, sharp and edge to
-/// edge, and who they are under it. Folds into a bar as the page scrolls.
+/// edge, and who they are under it.
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({
     super.key,
     required this.profile,
     required this.favourites,
-    required this.folded,
     this.background,
     this.actions = const [],
   });
@@ -59,8 +59,6 @@ class ProfileHeader extends StatelessWidget {
   /// A picture they chose themselves goes before the shelf.
   final String? background;
 
-  /// How far it is folded, from 0 to [expanded] - [bar].
-  final double folded;
   final List<Widget> actions;
 
   static const double expanded = 304;
@@ -83,21 +81,20 @@ class ProfileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = HiemalPalette.of(context);
     final name = profile?.name ?? '';
-    final barred = ((folded / (expanded - bar) - .72) / .28).clamp(0.0, 1.0);
-    return ClipRect(
+    return SizedBox(
+      height: expanded,
       child: ColoredBox(
         color: p.frost,
         child: Stack(children: [
+          Positioned(top: 0, left: 0, right: 0, height: _shelf, child: _top(p)),
           Positioned(
-              top: -folded, left: 0, right: 0, height: _shelf, child: _top(p)),
-          Positioned(
-            top: _shelf - 40 - folded,
+            top: _shelf - 40,
             left: 26,
             child:
                 _Face(url: profile?.picture, name: name, size: _face, ring: 6),
           ),
           Positioned(
-            top: _shelf + 12 - folded,
+            top: _shelf + 12,
             left: 26 + _face + 20,
             right: 24,
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -131,37 +128,6 @@ class ProfileHeader extends StatelessWidget {
               ],
             ]),
           ),
-          if (barred > 0)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: bar,
-              child: Opacity(
-                opacity: barred,
-                child: ColoredBox(
-                  color: p.frost,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 26),
-                    child: Row(children: [
-                      _Face(url: profile?.picture, name: name, size: 34),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -.4,
-                                color: p.glacier)),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
         ]),
       ),
     );
@@ -222,6 +188,137 @@ class ProfileHeader extends StatelessWidget {
         ],
       );
     });
+  }
+}
+
+/// The profile as one scroll. The page moves exactly as far as the wheel says:
+/// the header leaves with it, and a small bar and the tabs stay.
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({
+    super.key,
+    required this.header,
+    required this.name,
+    required this.picture,
+    required this.tabs,
+    required this.body,
+  });
+
+  /// [ProfileHeader.expanded] tall.
+  final Widget header;
+  final String name;
+  final String? picture;
+  final PreferredSizeWidget tabs;
+
+  /// The sections. Whatever scrolls in there has to use the controller.
+  final Widget Function(ScrollController controller) body;
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  static const double _way = ProfileHeader.expanded - ProfileHeader.bar;
+  final ScrollController _outer = ScrollController();
+  final ValueNotifier<double> _gone = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _outer.addListener(() => _gone.value = _outer.offset.clamp(0, _way));
+  }
+
+  @override
+  void dispose() {
+    _outer.dispose();
+    _gone.dispose();
+    super.dispose();
+  }
+
+  /// The header lies on top of the list, so it hands the wheel on.
+  void _wheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || !_outer.hasClients) return;
+    GestureBinding.instance.pointerSignalResolver.register(
+        event, (_) => _outer.position.pointerScroll(event.scrollDelta.dy));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = HiemalPalette.of(context);
+    return ColoredBox(
+      color: p.frost,
+      child: ClipRect(
+        child: Stack(children: [
+          Positioned.fill(
+            top: ProfileHeader.bar + widget.tabs.preferredSize.height,
+            child: NestedScrollView(
+              controller: _outer,
+              // Room for the header, which is drawn above.
+              headerSliverBuilder: (_, __) =>
+                  const [SliverToBoxAdapter(child: SizedBox(height: _way))],
+              body: Builder(
+                  builder: (context) =>
+                      widget.body(PrimaryScrollController.of(context))),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Listener(
+              onPointerSignal: _wheel,
+              child: AnimatedBuilder(
+                animation: _gone,
+                builder: (context, child) => Transform.translate(
+                    offset: Offset(0, -_gone.value), child: child),
+                child: RepaintBoundary(
+                  child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [widget.header, widget.tabs]),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: ProfileHeader.bar,
+            child: AnimatedBuilder(
+              animation: _gone,
+              builder: (context, child) {
+                // Comes in once the big name is on its way out.
+                final there = ((_gone.value / _way - .74) / .2).clamp(0.0, 1.0);
+                return IgnorePointer(
+                  child: Opacity(opacity: there, child: child),
+                );
+              },
+              child: ColoredBox(
+                color: p.frost,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 26),
+                  child: Row(children: [
+                    _Face(url: widget.picture, name: widget.name, size: 34),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(widget.name,
+                          key: const Key('profile-bar-name'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -.4,
+                              color: p.glacier)),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
   }
 }
 

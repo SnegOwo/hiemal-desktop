@@ -263,12 +263,10 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
 
   /// The desktop page has a header of its own.
   bool get _shell => widget.isFullScreen && ShellScope.of(context);
-  double get _banner => _shell ? ProfileHeader.expanded : _bannerHeight;
-  double get _folds => _banner - _collapsedBarHeight;
 
   Future<List<Node>>? _favourites;
 
-  Widget _shellHeader(double folded) {
+  Widget _shellHeader() {
     final prof = userProfSync;
     if (_username.isNotEmpty) {
       _favourites ??= loadFavourites(isSelf ? '@me' : _username);
@@ -278,19 +276,18 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
       builder: (context, shelf) => StateFullFutureWidget<String?>(
         refKey: '$_bgImageRefKey ${prof?.id}',
         future: () => _getProfileImageUrlFuture(prof?.id),
-        loadingChild: _profileHeader(prof, shelf.data, null, folded),
-        done: (snap) => _profileHeader(prof, shelf.data, snap.data, folded),
+        loadingChild: _profileHeader(prof, shelf.data, null),
+        done: (snap) => _profileHeader(prof, shelf.data, snap.data),
       ),
     );
   }
 
   Widget _profileHeader(
-          UserProf? prof, List<Node>? shelf, String? background, double folded) =>
+          UserProf? prof, List<Node>? shelf, String? background) =>
       ProfileHeader(
         profile: prof,
         favourites: shelf ?? const [],
         background: background,
-        folded: folded,
         actions: [
           if (isSelf) _profileBgEditWidget(background),
           if (isSelf && user.hasBothAccounts && user.showAccountSwitch)
@@ -309,6 +306,15 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
       (scroll / _fadeDistance).clamp(0.0, 1.0);
 
   Widget _customScrollView(ScrollController scrollController) {
+    if (_shell) {
+      return ProfilePage(
+        header: _shellHeader(),
+        name: _username,
+        picture: userProfSync?.picture,
+        tabs: _headerWidget(),
+        body: _body,
+      );
+    }
     final body = _body(scrollController);
     final tabs = _headerWidget();
     final tabsHeight = tabs.preferredSize.height;
@@ -366,7 +372,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
                               ? outerScroll
                               : innerScroll)
                           : innerScroll;
-                      final shrink = scroll.clamp(0.0, _folds);
+                      final shrink = scroll.clamp(0.0, _collapseDistance);
                       // Fullscreen pages sit under the status bar; the sheet
                       // does not, so only fullscreen pays the extra top height.
                       // Pay the status inset only when the surface actually
@@ -377,7 +383,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
                       final topExtra = (widget.isFullScreen || _isFullScreen)
                           ? MediaQuery.viewPaddingOf(context).top
                           : 0.0;
-                      final bannerHeight = _banner + topExtra - shrink;
+                      final bannerHeight = _bannerHeight + topExtra - shrink;
                       final palette = HiemalPalette.of(context);
                       return SliverAppBar(
                         automaticallyImplyLeading: false,
@@ -394,14 +400,7 @@ class _UserPopSlideOpenPageState extends State<UserPopSlideOpenPage> {
                         shadowColor: Colors.transparent,
                         toolbarHeight: _collapsedBarHeight + topExtra,
                         expandedHeight: bannerHeight + tabsHeight,
-                        flexibleSpace: _shell
-                            ? Align(
-                                alignment: Alignment.topCenter,
-                                child: SizedBox(
-                                    height: bannerHeight,
-                                    child: _shellHeader(shrink)),
-                              )
-                            : FlexibleSpaceBar(
+                        flexibleSpace: FlexibleSpaceBar(
                           collapseMode: CollapseMode.parallax,
                           expandedTitleScale: 1.0,
                           titlePadding: EdgeInsets.only(

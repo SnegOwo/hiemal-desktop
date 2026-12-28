@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hiemal/widgets/shell/shell_controller.dart';
 import 'package:hiemal/theme/design_system.dart';
 import 'package:hiemal/util/monthly_stats.dart';
 import 'package:hiemal/widgets/hiemal/fade_blur.dart';
@@ -95,9 +96,9 @@ class _MonthlyStatsCardState extends State<MonthlyStatsCard> {
                 ? const EdgeInsets.fromLTRB(24, 16, 24, 18)
                 : const EdgeInsets.fromLTRB(16, 12, 16, 14),
             decoration: BoxDecoration(
-              color: p.drift.withValues(alpha: .88),
+              color: ShellScope.of(context) ? p.drift : p.drift.withValues(alpha: .88),
               borderRadius: HiemalShape.card,
-              border: Border.all(color: p.rime),
+              border: ShellScope.of(context) ? null : Border.all(color: p.rime),
             ),
             child: wide
                 ? _buildWide(months, stat, maxTotal, monthLabel, unit, p,

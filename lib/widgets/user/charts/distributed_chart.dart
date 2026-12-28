@@ -151,11 +151,10 @@ class _ScoreItemDistributionWidgetState
     final rows = length.clamp(0, 8) + (length > 8 ? 1 : 0);
     return ExpandedCard(
       title: widget.title,
-      // The bars are 33 tall each; more leaves a hole under the title.
       height: length < 3
           ? 180
           : ShellScope.of(context)
-              ? rows * 33.0 + 8
+              ? null
               : rows * 36.0 + 16,
       useCard: false,
       wide: widget.wide,

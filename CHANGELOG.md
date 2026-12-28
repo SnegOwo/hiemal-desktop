@@ -68,7 +68,8 @@ The BLACK ICE one. Hiemal stops being a phone app in a big window.
 - **The wheel glides, everywhere.** It used to on some pages and jump on the
   others.
 - **A profile that is yours.** What you scored highest across the top, your list
-  in numbers instead of boxes, and one bar for how it stands.
+  in numbers instead of boxes, and one bar for how it stands. It scrolls as one
+  page.
 - Flat panels. The grey fades and glows are gone, and artwork is shown as it is,
   on a plain field of its own colour.
 - Pages you open have one back button, not two.

@@ -13,7 +13,8 @@ class ExpandedCard extends StatefulWidget {
   final Widget child;
   final Widget expandedChild;
   final Widget? bottom;
-  final double height;
+  /// Null: as tall as the child.
+  final double? height;
   final double? width;
   final bool useCard;
   final List<Widget>? actions;
@@ -44,15 +45,18 @@ class _ExpandedCardState extends State<ExpandedCard> {
   @override
   Widget build(BuildContext context) {
     final bottom = widget.bottom;
+    final shell = widget.wide && ShellScope.of(context);
     final content = conditional(
-        on: widget.useCard,
+        on: widget.useCard && !shell,
         parent: (p0) => Card(child: p0),
         child: Padding(
-          padding: const EdgeInsets.all(8.0),
+          padding: EdgeInsets.all(shell ? 20 : 8),
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(
+                padding: shell
+                    ? EdgeInsets.zero
+                    : const EdgeInsets.symmetric(
                     horizontal: 12.0, vertical: 10.0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.start,
@@ -80,7 +84,7 @@ class _ExpandedCardState extends State<ExpandedCard> {
               ),
               if (bottom != null) ...[
                 conditional(
-                  on: widget.useCard,
+                  on: widget.useCard && !shell,
                   parent: (p0) => Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: p0,
@@ -93,7 +97,7 @@ class _ExpandedCardState extends State<ExpandedCard> {
                     ],
                   ),
                 ),
-                SB.h15,
+                if (!shell) SB.h15,
               ],
               ExpandedSection(
                 expand: isExpanded,
@@ -110,7 +114,7 @@ class _ExpandedCardState extends State<ExpandedCard> {
       );
     }
     final p = HiemalPalette.of(context);
-    if (ShellScope.of(context)) {
+    if (shell) {
       return DecoratedBox(
         decoration:
             BoxDecoration(color: p.drift, borderRadius: HiemalShape.card),

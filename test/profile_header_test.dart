@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiemal/generated/l10n.dart';
@@ -73,22 +74,35 @@ void main() {
         const Color(0xFF242424));
   });
 
-  Future<void> header(WidgetTester tester, double width, double folded) async {
-    await tester.binding.setSurfaceSize(Size(width, 400));
+  Future<void> page(WidgetTester tester, Size size) async {
+    await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(
-      home: Align(
-        alignment: Alignment.topCenter,
-        child: SizedBox(
-          height: ProfileHeader.expanded - folded,
-          child: ProfileHeader(
+      home: Scaffold(
+        body: ProfilePage(
+          name: 'SnegOwo',
+          picture: null,
+          header: ProfileHeader(
             profile: UserProf(
                 name: 'SnegOwo',
                 location: 'Belgium',
                 joinedAt: '2023-12-04T00:00:00+00:00'),
             favourites: const [],
-            folded: folded,
           ),
+          tabs: const PreferredSize(
+              preferredSize: Size.fromHeight(50),
+              child: ColoredBox(
+                  color: Colors.black,
+                  child: SizedBox(
+                      height: 50,
+                      width: double.infinity,
+                      child: Text('tabs')))),
+          body: (controller) => ListView.builder(
+              controller: controller,
+              padding: EdgeInsets.zero,
+              itemExtent: 100,
+              itemCount: 60,
+              itemBuilder: (_, i) => Text('row $i')),
         ),
       ),
     ));
@@ -96,16 +110,43 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
-  testWidgets('who they are, open and folded, at any width', (tester) async {
+  testWidgets('says who they are, at any width', (tester) async {
     for (final width in [640.0, 1150.0, 1800.0]) {
-      await header(tester, width, 0);
-      expect(find.text('SnegOwo'), findsOneWidget);
+      await page(tester, Size(width, 700));
       expect(find.text('On MyAnimeList since December 2023, Belgium'),
           findsOneWidget);
-      await header(tester, width, ProfileHeader.expanded - ProfileHeader.bar);
-      expect(
-          tester.getSize(find.byType(ProfileHeader)).height, ProfileHeader.bar);
     }
+  });
+
+  testWidgets('one scroll: the page moves as far as the wheel, never more',
+      (tester) async {
+    await page(tester, const Size(1150, 900));
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    Future<void> wheel(double by, {Offset at = const Offset(500, 700)}) async {
+      final mouse = TestPointer(1, PointerDeviceKind.mouse)..hover(at);
+      await tester.sendEventToBinding(mouse.scroll(Offset(0, by)));
+      await tester.pumpAndSettle();
+    }
+
+    final tabs = top('tabs');
+    expect(top('row 2') - tabs, closeTo(50 + 200, .01));
+    // The first stretch used to go twice as fast.
+    await wheel(100);
+    expect(tabs - top('tabs'), closeTo(100, .01));
+    expect(top('row 2') - top('tabs'), closeTo(250, .01));
+
+    // On to the bar: the tabs stop under it, the list goes on.
+    await wheel(140);
+    expect(top('tabs'), closeTo(ProfileHeader.bar, .01));
+    final row = top('row 4');
+    await wheel(100);
+    expect(top('tabs'), closeTo(ProfileHeader.bar, .01));
+    expect(row - top('row 4'), closeTo(100, .01));
+
+    // The wheel works with the pointer on the header too, and all comes back.
+    await wheel(-340, at: const Offset(500, 80));
+    expect(top('tabs'), closeTo(tabs, .01));
+    expect(top('row 2') - tabs, closeTo(250, .01));
   });
 
   testWidgets('numbers fit, and empty shelves are not counted', (tester) async {

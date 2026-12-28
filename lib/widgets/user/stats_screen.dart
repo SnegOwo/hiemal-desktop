@@ -491,6 +491,7 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       column(0, [
         _StatsHoverCard(
+            padding: EdgeInsets.zero,
             child: FormatSummary(insights.distributionMap[Distribution.mediaType]!,
                 totalEntries: insights.entryCount, wide: true)),
         _scoreDistribution(
